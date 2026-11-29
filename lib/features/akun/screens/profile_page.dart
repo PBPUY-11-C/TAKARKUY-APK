@@ -7,6 +7,8 @@ import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
 import 'package:takarkuy_apk/core/widgets/async_state_view.dart';
 import 'package:takarkuy_apk/features/akun/data/auth_state.dart';
 
+import 'account_settings_page.dart';
+
 /// Ringkasan akun dari endpoint terproteksi serta aksi keluar yang mencabut token.
 class AccountProfilePage extends StatefulWidget {
   const AccountProfilePage({super.key});
@@ -16,6 +18,19 @@ class AccountProfilePage extends StatefulWidget {
 }
 
 class _AccountProfilePageState extends State<AccountProfilePage> {
+  Future<void> _openSetting(AccountSetting setting, AuthState auth) async {
+    final result = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            AccountSettingsPage(setting: setting, profile: auth.profile!),
+      ),
+    );
+    if (!mounted || result == null) return;
+    if (result) showAppSnackBar(context, 'Perubahan berhasil disimpan.');
+    await auth.loadProfile();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -83,6 +98,15 @@ class _AccountProfilePageState extends State<AccountProfilePage> {
                     value: _labels(preferences['allergens']),
                   ),
                   const SizedBox(height: 24),
+                  const Text('Pengaturan Akun'),
+                  for (final setting in AccountSetting.values)
+                    ListTile(
+                      title: Text(setting.title),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: auth.profileLoading || auth.isLoading
+                          ? null
+                          : () => _openSetting(setting, auth),
+                    ),
                   FilledButton.icon(
                     onPressed: auth.isLoading ? null : _logout,
                     icon: auth.isLoading
