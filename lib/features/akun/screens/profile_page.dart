@@ -8,6 +8,7 @@ import 'package:takarkuy_apk/core/widgets/async_state_view.dart';
 import 'package:takarkuy_apk/features/akun/data/auth_state.dart';
 
 import 'account_settings_page.dart';
+import '../../../core/api/api_client.dart';
 
 /// Ringkasan akun dari endpoint terproteksi serta aksi keluar yang mencabut token.
 class AccountProfilePage extends StatefulWidget {
@@ -18,19 +19,6 @@ class AccountProfilePage extends StatefulWidget {
 }
 
 class _AccountProfilePageState extends State<AccountProfilePage> {
-  Future<void> _openSetting(AccountSetting setting, AuthState auth) async {
-    final result = await Navigator.push<bool>(
-      context,
-      MaterialPageRoute(
-        builder: (_) =>
-            AccountSettingsPage(setting: setting, profile: auth.profile!),
-      ),
-    );
-    if (!mounted || result == null) return;
-    if (result) showAppSnackBar(context, 'Perubahan berhasil disimpan.');
-    await auth.loadProfile();
-  }
-
   @override
   void initState() {
     super.initState();
@@ -49,102 +37,237 @@ class _AccountProfilePageState extends State<AccountProfilePage> {
     }
   }
 
+  int _tab = 0;
+
+  Future<void> _deleteAccount() async {
+    final controller = TextEditingController();
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Hapus akun?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Akun dan data terkait akan dihapus permanen. Masukkan kata sandi untuk melanjutkan.',
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: controller,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: 'Kata sandi saat ini',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Hapus Akun'),
+          ),
+        ],
+      ),
+    );
+    final password = controller.text;
+    // Dialog closing animation may still use the controller.
+    if (accepted != true || !mounted) return;
+    try {
+      await context.read<ApiClient>().post('/api/auth/delete/', {
+        'current_password': password,
+      });
+      if (!mounted) return;
+      await context.read<AuthState>().logout();
+      if (mounted) context.go(AppRoutes.home);
+    } on ApiException catch (error) {
+      if (mounted) showAppSnackBar(context, error.message, error: true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Akun Saya')),
-      body: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Consumer<AuthState>(
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context).copyWith(
+      scaffoldBackgroundColor: dark
+          ? const Color(0xFF101E18)
+          : const Color(0xFFE9FFF4),
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: const Color(0xFF007452),
+        brightness: dark ? Brightness.dark : Brightness.light,
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: dark ? const Color(0xFF243A30) : const Color(0xFFE2F8ED),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide.none,
+        ),
+        contentPadding: const EdgeInsets.all(20),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size.fromHeight(56),
+          backgroundColor: const Color(0xFF00583F),
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+        ),
+      ),
+    );
+    return Theme(
+      data: theme,
+      child: Scaffold(
+        appBar: AppBar(
+          backgroundColor: theme.scaffoldBackgroundColor,
+          title: const Text('Akun'),
+          centerTitle: true,
+          leading: IconButton(
+            tooltip: 'Kembali',
+            icon: const Icon(Icons.arrow_back_ios_new),
+            onPressed: () => context.go(AppRoutes.dashboard),
+          ),
+          actions: const [
+            Padding(
+              padding: EdgeInsets.only(right: 20),
+              child: CircleAvatar(child: Icon(Icons.person_outline)),
+            ),
+          ],
+        ),
+        body: Consumer<AuthState>(
           builder: (context, auth, _) => AsyncStateView(
             loading: auth.profileLoading,
             hasData: auth.profile != null,
             error: auth.profileError,
             onRetry: auth.loadProfile,
-            builder: (context) {
-              final profile = auth.profile!;
-              final preferences = profile['preferences'] is Map
-                  ? Map<String, dynamic>.from(profile['preferences'] as Map)
-                  : const <String, dynamic>{};
-              return ListView(
-                children: [
-                  CircleAvatar(
-                    radius: 36,
-                    child: Text(_avatarInitial(profile['avatar'] as String?)),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    profile['full_name'] as String? ??
-                        auth.username ??
-                        'Pengguna TAKARKUY',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  Text(
-                    profile['email'] as String? ?? '',
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 24),
-                  _ProfileLine(
-                    label: 'Username',
-                    value: profile['username']?.toString() ?? '-',
-                  ),
-                  _ProfileLine(
-                    label: 'Target diet',
-                    value: _labels(preferences['targets']),
-                  ),
-                  _ProfileLine(
-                    label: 'Alergi',
-                    value: _labels(preferences['allergens']),
-                  ),
-                  const SizedBox(height: 24),
-                  const Text('Pengaturan Akun'),
-                  for (final setting in AccountSetting.values)
-                    ListTile(
-                      title: Text(setting.title),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: auth.profileLoading || auth.isLoading
-                          ? null
-                          : () => _openSetting(setting, auth),
+            builder: (context) => SingleChildScrollView(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SegmentedButton<int>(
+                          segments: const [
+                            ButtonSegment(
+                              value: 0,
+                              icon: Icon(Icons.manage_accounts_outlined),
+                              label: Text('Akun'),
+                            ),
+                            ButtonSegment(
+                              value: 1,
+                              icon: Icon(Icons.lock_outline),
+                              label: Text('Keamanan'),
+                            ),
+                            ButtonSegment(
+                              value: 2,
+                              icon: Icon(Icons.tune),
+                              label: Text('Preferensi'),
+                            ),
+                          ],
+                          selected: {_tab},
+                          showSelectedIcon: false,
+                          onSelectionChanged: (values) =>
+                              setState(() => _tab = values.first),
+                        ),
+                        const SizedBox(height: 28),
+                        Card(
+                          color: dark ? const Color(0xFF192D23) : Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(24),
+                          ),
+                          child: AccountSettingsPage(
+                            key: ValueKey('$_tab-${auth.profile!['version']}'),
+                            setting: [
+                              AccountSetting.account,
+                              AccountSetting.password,
+                              AccountSetting.preferences,
+                            ][_tab],
+                            profile: auth.profile!,
+                            embedded: true,
+                            onSaved: () async {
+                              showAppSnackBar(
+                                context,
+                                'Perubahan berhasil disimpan.',
+                              );
+                              await auth.loadProfile();
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        Card(
+                          elevation: 0,
+                          color: dark ? const Color(0xFF192D23) : Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(24),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(20),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Text(
+                                  'Aksi & Keamanan Akun',
+                                  style: theme.textTheme.titleLarge,
+                                ),
+                                const SizedBox(height: 16),
+                                ListTile(
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                  tileColor: dark
+                                      ? const Color(0xFF243A30)
+                                      : const Color(0xFFE2F8ED),
+                                  leading: const Icon(Icons.logout),
+                                  title: const Text('Keluar'),
+                                  subtitle: const Text(
+                                    'Akhiri sesi aktif di perangkat ini',
+                                  ),
+                                  trailing: const Icon(Icons.chevron_right),
+                                  onTap: auth.isLoading ? null : _logout,
+                                ),
+                                const SizedBox(height: 12),
+                                ListTile(
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                  tileColor: dark
+                                      ? const Color(0xFF402326)
+                                      : const Color(0xFFFFF0F1),
+                                  textColor: dark
+                                      ? const Color(0xFFFFACA6)
+                                      : const Color(0xFFB42318),
+                                  iconColor: dark
+                                      ? const Color(0xFFFFACA6)
+                                      : const Color(0xFFB42318),
+                                  leading: const Icon(Icons.delete_outline),
+                                  title: const Text('Hapus Akun'),
+                                  subtitle: const Text(
+                                    'Hapus akun dan data terkait selamanya',
+                                  ),
+                                  trailing: const Icon(Icons.chevron_right),
+                                  onTap: _deleteAccount,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  FilledButton.icon(
-                    onPressed: auth.isLoading ? null : _logout,
-                    icon: auth.isLoading
-                        ? const SizedBox.square(
-                            dimension: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.logout),
-                    label: const Text('Keluar'),
                   ),
-                ],
-              );
-            },
+                ),
+              ),
+            ),
           ),
         ),
       ),
     );
   }
-
-  String _labels(dynamic values) => values is List && values.isNotEmpty
-      ? values.map((value) => value.toString().replaceAll('_', ' ')).join(', ')
-      : 'Belum diatur';
-
-  String _avatarInitial(String? avatar) => avatar == null || avatar.isEmpty
-      ? 'T'
-      : avatar.substring(0, 1).toUpperCase();
-}
-
-class _ProfileLine extends StatelessWidget {
-  const _ProfileLine({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => ListTile(
-    contentPadding: EdgeInsets.zero,
-    title: Text(label),
-    subtitle: Text(value),
-  );
 }
