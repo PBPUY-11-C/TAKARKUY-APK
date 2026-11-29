@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'data/pantry_models.dart';
+export 'data/pantry_models.dart';
+
 import 'screens/edit_item.dart';
 import 'screens/input_manual.dart';
 import 'screens/scan_receipt.dart';
@@ -318,108 +321,6 @@ Widget _button(
   );
 }
 
-// ---------------------------------------------------------------------------
-// Model & data buatan
-// ---------------------------------------------------------------------------
-
-enum StockFilter {
-  all('Semua stok'),
-  expiringSoon('Segera kedaluwarsa'),
-  noDate('Tanggal belum diketahui'),
-  expired('Kedaluwarsa');
-
-  const StockFilter(this.label);
-  final String label;
-}
-
-enum StockSort {
-  expiry('Segera kedaluwarsa'),
-  name('Nama A–Z');
-
-  const StockSort(this.label);
-  final String label;
-
-  StockSort get next => this == expiry ? name : expiry;
-}
-
-class PantryItem {
-  const PantryItem({
-    required this.id,
-    required this.name,
-    required this.quantity,
-    required this.category,
-    required this.location,
-    this.unit = 'gram (g)',
-    this.expiresOn,
-  });
-
-  final String id;
-  final String name;
-  final double quantity;
-  final String unit;
-  final String category;
-  final String location;
-  final DateTime? expiresOn; // null = tanggal belum diketahui
-
-  /// Salinan dengan nilai baru (expiresOn null = tanggal dihapus).
-  PantryItem edited({
-    required String name,
-    required double quantity,
-    required String unit,
-    required String category,
-    required String location,
-    required DateTime? expiresOn,
-  }) =>
-      PantryItem(
-        id: id,
-        name: name,
-        quantity: quantity,
-        unit: unit,
-        category: category,
-        location: location,
-        expiresOn: expiresOn,
-      );
-
-  static const _months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-    'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
-  ];
-
-  /// "Jumlah: 620 gram (g)"
-  String get quantityLabel {
-    final q = quantity == quantity.roundToDouble()
-        ? quantity.toStringAsFixed(0)
-        : quantity.toString();
-    return 'Jumlah: $q $unit';
-  }
-
-  /// Selisih hari kalender (null jika tanggal belum diketahui).
-  int? daysLeft(DateTime today) {
-    final d = expiresOn;
-    if (d == null) return null;
-    final a = DateTime(today.year, today.month, today.day);
-    final b = DateTime(d.year, d.month, d.day);
-    return b.difference(a).inDays;
-  }
-
-  /// "1 hari lagi" / "Hari ini" / "Kedaluwarsa 2 hari lalu" / "Tanggal belum diketahui"
-  String expiryLabel(DateTime today) {
-    final n = daysLeft(today);
-    if (n == null) return 'Tanggal belum diketahui';
-    if (n < 0) return 'Kedaluwarsa ${-n} hari lalu';
-    if (n == 0) return 'Hari ini';
-    return '$n hari lagi';
-  }
-
-  /// "31 Okt 2026"
-  String? get expiryDateLabel {
-    final d = expiresOn;
-    if (d == null) return null;
-    return '${d.day} ${_months[d.month - 1]} ${d.year}';
-  }
-}
-
-/// Data buatan (angka dari frame Figma), kedaluwarsa dihitung dari [today].
 /// Ganti dengan data dari API Modul 2 kalau sudah tersambung.
 List<PantryItem> sampleItems(DateTime today) {
   DateTime? inDays(int? n) => n == null
