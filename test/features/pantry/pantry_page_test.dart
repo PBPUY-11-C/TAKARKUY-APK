@@ -142,12 +142,12 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('tombol urut berganti ke Nama A–Z lalu kembali', (tester) async {
+    testWidgets('tombol urut berganti ke Nama A-Z lalu kembali', (tester) async {
       await openPage(tester);
 
       await tester.tap(find.textContaining('Urut:'));
       await tester.pump();
-      expect(find.text('Urut: Nama A–Z'), findsOneWidget);
+      expect(find.text('Urut: Nama A-Z'), findsOneWidget);
 
       final bihun = tester.getTopLeft(find.text('Bihun')).dy;
       final dagingAyam = tester.getTopLeft(find.text('Daging Ayam')).dy;
