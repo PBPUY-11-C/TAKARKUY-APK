@@ -159,42 +159,74 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
-      child: TextFormField(
-        initialValue: secret ? null : _values[key]?.toString(),
-        decoration: InputDecoration(
-          labelText: label,
-          prefixIcon: Icon(
-            secret
-                ? Icons.lock_outline
-                : key == 'email'
-                ? Icons.mail_outline
-                : key == 'phone'
-                ? Icons.phone_outlined
-                : key == 'username'
-                ? Icons.alternate_email
-                : Icons.person_outline,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.labelMedium
+                  ?.copyWith(fontSize: 11, fontWeight: FontWeight.w500),
+            ),
           ),
-        ),
-        obscureText: secret,
-        keyboardType: key == 'servings'
-            ? TextInputType.number
-            : key == 'email'
-            ? TextInputType.emailAddress
-            : TextInputType.text,
-        enabled: !_saving,
-        validator: (value) {
-          if (!optional && (value == null || value.trim().isEmpty)) {
-            return 'Wajib diisi.';
-          }
-          if (key == 'servings') {
-            final count = int.tryParse(value?.trim() ?? '');
-            if (count == null || count < 1 || count > 10) {
-              return 'Isi 1–10 porsi.';
-            }
-          }
-          return null;
-        },
-        onSaved: (value) => _values[key] = secret ? value ?? '' : value?.trim(),
+          TextFormField(
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(fontSize: 12),
+            initialValue: secret ? null : _values[key]?.toString(),
+            decoration: InputDecoration(
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 12,
+              ),
+              floatingLabelBehavior: FloatingLabelBehavior.never,
+              prefixIconConstraints: const BoxConstraints(
+                minWidth: 36,
+                minHeight: 40,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
+              prefixIcon: Icon(
+                secret
+                    ? Icons.lock_outline
+                    : key == 'email'
+                    ? Icons.mail_outline
+                    : key == 'username'
+                    ? Icons.alternate_email
+                    : Icons.person_outline,
+                size: 18,
+              ),
+            ),
+            obscureText: secret,
+            keyboardType: key == 'servings'
+                ? TextInputType.number
+                : key == 'email'
+                ? TextInputType.emailAddress
+                : TextInputType.text,
+            enabled: !_saving,
+            validator: (value) {
+              if (!optional && (value == null || value.trim().isEmpty)) {
+                return 'Wajib diisi.';
+              }
+              if (key == 'servings') {
+                final count = int.tryParse(value?.trim() ?? '');
+                if (count == null || count < 1 || count > 10) {
+                  return 'Isi 1–10 porsi.';
+                }
+              }
+              return null;
+            },
+            onSaved: (value) =>
+                _values[key] = secret ? value ?? '' : value?.trim(),
+          ),
+        ],
       ),
     );
   }
@@ -306,9 +338,15 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
             if (widget.setting == AccountSetting.account) ...[
               Text(
                 'Data Pribadi',
-                style: Theme.of(context).textTheme.titleMedium,
+                style: Theme.of(context).textTheme.titleSmall
+                    ?.copyWith(fontSize: 14, fontWeight: FontWeight.w600),
               ),
-              const Text('Kelola identitas akun masakmu'),
+              const SizedBox(height: 4),
+              Text(
+                'Kelola identitas akun masakmu',
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(fontSize: 11),
+              ),
               const SizedBox(height: 16),
               _field('full_name', 'Nama Lengkap *'),
               _field('username', 'Username Dapur *'),
