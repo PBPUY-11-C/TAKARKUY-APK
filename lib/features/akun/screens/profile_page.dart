@@ -216,26 +216,46 @@ class _AccountProfilePageState extends State<AccountProfilePage> {
                               children: [
                                 Text(
                                   'Aksi & Keamanan Akun',
-                                  style: theme.textTheme.titleMedium,
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                                 const SizedBox(height: 16),
                                 ListTile(
+                                  dense: true,
+                                  minTileHeight: 48,
+                                  titleTextStyle: theme.textTheme.bodySmall
+                                      ?.copyWith(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w500,
+                                      ),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(16),
                                   ),
                                   tileColor: dark
                                       ? const Color(0xFF243A30)
                                       : const Color(0xFFE2F8ED),
-                                  leading: const Icon(Icons.logout),
+                                  leading: const Icon(Icons.logout, size: 18),
                                   title: const Text('Keluar'),
-                                  subtitle: const Text(
-                                    'Akhiri sesi aktif di perangkat ini',
+                                  trailing: const Icon(
+                                    Icons.chevron_right,
+                                    size: 18,
                                   ),
-                                  trailing: const Icon(Icons.chevron_right),
                                   onTap: auth.isLoading ? null : _logout,
                                 ),
                                 const SizedBox(height: 12),
                                 ListTile(
+                                  dense: true,
+                                  minTileHeight: 48,
+                                  titleTextStyle: theme.textTheme.bodySmall
+                                      ?.copyWith(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w500,
+                                        color: dark
+                                            ? const Color(0xFFFFACA6)
+                                            : const Color(0xFFB42318),
+                                      ),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(16),
                                   ),
@@ -248,12 +268,15 @@ class _AccountProfilePageState extends State<AccountProfilePage> {
                                   iconColor: dark
                                       ? const Color(0xFFFFACA6)
                                       : const Color(0xFFB42318),
-                                  leading: const Icon(Icons.delete_outline),
-                                  title: const Text('Hapus Akun'),
-                                  subtitle: const Text(
-                                    'Hapus akun dan data terkait selamanya',
+                                  leading: const Icon(
+                                    Icons.delete_outline,
+                                    size: 18,
                                   ),
-                                  trailing: const Icon(Icons.chevron_right),
+                                  title: const Text('Hapus Akun'),
+                                  trailing: const Icon(
+                                    Icons.chevron_right,
+                                    size: 18,
+                                  ),
                                   onTap: _deleteAccount,
                                 ),
                               ],
