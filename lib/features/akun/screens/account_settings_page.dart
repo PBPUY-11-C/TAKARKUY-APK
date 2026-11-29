@@ -68,6 +68,8 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
   bool _saving = false;
   bool _conflict = false;
   String? _error;
+  String _search = '';
+  final Map<String, String> _avoided = {};
 
   @override
   void initState() {
@@ -83,6 +85,12 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
           .toSet();
     }
     _values['servings'] = _preferences['servings']?.toString() ?? '1';
+    for (final item in (_preferences['avoided_ingredients'] as List? ?? [])) {
+      if (item is Map && item['code'] is String) {
+        _avoided[item['code'] as String] =
+            item['name']?.toString() ?? item['code'];
+      }
+    }
   }
 
   Future<void> _save() async {
@@ -104,11 +112,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
         for (final key in ['targets', 'meal_types', 'allergens'])
           key: (_values[key] as Set<String>).toList(),
         'servings': int.parse(_values['servings'] as String),
-        'avoided_ingredients': [
-          for (final item
-              in (_preferences['avoided_ingredients'] as List? ?? []))
-            if (item is Map && item['code'] is String) item['code'],
-        ],
+        'avoided_ingredients': _avoided.keys.toList(),
         'version': _values['version'],
       },
       AccountSetting.password => {
@@ -240,6 +244,81 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                 ..._checks('Target makan', 'targets', targets),
                 ..._checks('Waktu makan', 'meal_types', meals),
                 ..._checks('Alergi', 'allergens', allergens),
+                const SizedBox(height: 16),
+                Text('Bahan yang dihindari (${_avoided.length}/10)'),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final item in _avoided.entries)
+                      InputChip(
+                        label: Text(item.value),
+                        onDeleted: _saving
+                            ? null
+                            : () => setState(() => _avoided.remove(item.key)),
+                      ),
+                  ],
+                ),
+                if (widget.profile['ingredient_choices'] is List) ...[
+                  TextField(
+                    decoration: const InputDecoration(labelText: 'Cari bahan'),
+                    enabled: !_saving,
+                    onChanged: (value) =>
+                        setState(() => _search = value.trim().toLowerCase()),
+                  ),
+                  SizedBox(
+                    height: 220,
+                    child: Builder(
+                      builder: (context) {
+                        final choices =
+                            (widget.profile['ingredient_choices'] as List)
+                                .whereType<Map>()
+                                .where(
+                                  (item) => item['name']
+                                      .toString()
+                                      .toLowerCase()
+                                      .contains(_search),
+                                )
+                                .toList();
+                        if (choices.isEmpty) {
+                          return const Center(
+                            child: Text('Bahan tidak ditemukan.'),
+                          );
+                        }
+                        return ListView(
+                          children: [
+                            for (final item in choices)
+                              CheckboxListTile(
+                                title: Text(item['name'].toString()),
+                                value: _avoided.containsKey(
+                                  item['ingredient_code'],
+                                ),
+                                onChanged:
+                                    _saving ||
+                                        (_avoided.length >= 10 &&
+                                            !_avoided.containsKey(
+                                              item['ingredient_code'],
+                                            ))
+                                    ? null
+                                    : (checked) => setState(() {
+                                        final code =
+                                            item['ingredient_code'] as String;
+                                        if (checked == true) {
+                                          _avoided[code] = item['name']
+                                              .toString();
+                                        } else {
+                                          _avoided.remove(code);
+                                        }
+                                      }),
+                              ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ] else
+                  const Text(
+                    'Daftar bahan belum tersedia. Perbarui backend lalu muat ulang profil.',
+                  ),
               ],
               if (widget.setting == AccountSetting.password) ...[
                 _field('old_password', 'Kata sandi lama', secret: true),

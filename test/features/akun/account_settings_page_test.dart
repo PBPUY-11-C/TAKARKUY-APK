@@ -32,6 +32,10 @@ void main() {
                 'email': 'test@example.com',
                 'avatar': 'chef',
                 'version': 3,
+                'ingredient_choices': [
+                  {'ingredient_code': 'TEMPE', 'name': 'Tempe'},
+                  {'ingredient_code': 'WORTEL', 'name': 'Wortel'},
+                ],
                 'preferences': {
                   'targets': ['seimbang'],
                   'meal_types': ['sarapan'],
@@ -55,6 +59,19 @@ void main() {
       }
       if (setting == AccountSetting.preferences) {
         await tester.enterText(find.byType(TextFormField), '4');
+        await tester.ensureVisible(find.text('Cari bahan'));
+        await tester.enterText(find.byType(TextField).last, 'wortel');
+        await tester.pumpAndSettle();
+        expect(find.text('Tempe'), findsOneWidget);
+        await tester.ensureVisible(
+          find.widgetWithText(CheckboxListTile, 'Wortel'),
+        );
+        await tester.tap(find.widgetWithText(CheckboxListTile, 'Wortel'));
+        await tester.pumpAndSettle();
+        final chip = find.widgetWithText(InputChip, 'Tempe');
+        final remove = tester.widget<InputChip>(chip).onDeleted!;
+        remove();
+        await tester.pumpAndSettle();
       }
       await tester.ensureVisible(find.text('Simpan'));
       await tester.tap(find.text('Simpan'));
@@ -68,7 +85,7 @@ void main() {
           expect(body['version'], 3);
         case AccountSetting.preferences:
           expect(body['servings'], 4);
-          expect(body['avoided_ingredients'], ['TEMPE']);
+          expect(body['avoided_ingredients'], ['WORTEL']);
           expect(body['version'], 3);
         case AccountSetting.password:
           expect(body['old_password'], 'TestLama12!');
