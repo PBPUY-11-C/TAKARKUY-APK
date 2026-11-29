@@ -28,6 +28,25 @@ class _AccountProfilePageState extends State<AccountProfilePage> {
   }
 
   Future<void> _logout() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Keluar akun?'),
+        content: const Text('Kamu yakin ingin keluar?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Keluar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
     final auth = context.read<AuthState>();
     final success = await auth.logout();
     if (!mounted) return;
@@ -147,149 +166,168 @@ class _AccountProfilePageState extends State<AccountProfilePage> {
           ],
         ),
         body: Consumer<AuthState>(
-          builder: (context, auth, _) => AsyncStateView(
-            loading: auth.profileLoading,
-            hasData: auth.profile != null,
-            error: auth.profileError,
-            onRetry: auth.loadProfile,
-            builder: (context) => SingleChildScrollView(
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 480),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        SegmentedButton<int>(
-                          segments: const [
-                            ButtonSegment(
-                              value: 0,
-                              icon: Icon(Icons.manage_accounts_outlined),
-                              label: Text('Akun'),
-                            ),
-                            ButtonSegment(
-                              value: 1,
-                              icon: Icon(Icons.lock_outline),
-                              label: Text('Keamanan'),
-                            ),
-                            ButtonSegment(
-                              value: 2,
-                              icon: Icon(Icons.tune),
-                              label: Text('Preferensi'),
-                            ),
-                          ],
-                          selected: {_tab},
-                          showSelectedIcon: false,
-                          onSelectionChanged: (values) =>
-                              setState(() => _tab = values.first),
-                        ),
-                        const SizedBox(height: 18),
-                        AccountSettingsPage(
-                          key: ValueKey('$_tab-${auth.profile!['version']}'),
-                          setting: [
-                            AccountSetting.account,
-                            AccountSetting.password,
-                            AccountSetting.preferences,
-                          ][_tab],
-                          profile: auth.profile!,
-                          embedded: true,
-                          onSaved: () async {
-                            showAppSnackBar(
-                              context,
-                              'Perubahan berhasil disimpan.',
-                            );
-                            await auth.loadProfile();
-                          },
-                        ),
-                        const SizedBox(height: 24),
-                        Card(
-                          elevation: 0,
-                          color: dark ? const Color(0xFF192D23) : Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(24),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Text(
-                                  'Aksi & Keamanan Akun',
-                                  style: theme.textTheme.titleSmall?.copyWith(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
+          builder: (context, auth, _) => !auth.isAuthenticated
+              ? const SizedBox.shrink()
+              : AsyncStateView(
+                  loading: auth.profileLoading,
+                  hasData: auth.profile != null,
+                  error: auth.profileError,
+                  onRetry: auth.loadProfile,
+                  builder: (context) => SingleChildScrollView(
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 480),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              SegmentedButton<int>(
+                                segments: const [
+                                  ButtonSegment(
+                                    value: 0,
+                                    icon: Icon(Icons.manage_accounts_outlined),
+                                    label: Text('Akun'),
                                   ),
+                                  ButtonSegment(
+                                    value: 1,
+                                    icon: Icon(Icons.lock_outline),
+                                    label: Text('Keamanan'),
+                                  ),
+                                  ButtonSegment(
+                                    value: 2,
+                                    icon: Icon(Icons.tune),
+                                    label: Text('Preferensi'),
+                                  ),
+                                ],
+                                selected: {_tab},
+                                showSelectedIcon: false,
+                                onSelectionChanged: (values) =>
+                                    setState(() => _tab = values.first),
+                              ),
+                              const SizedBox(height: 18),
+                              AccountSettingsPage(
+                                key: ValueKey(
+                                  '$_tab-${auth.profile!['version']}',
                                 ),
-                                const SizedBox(height: 16),
-                                ListTile(
-                                  dense: true,
-                                  minTileHeight: 48,
-                                  titleTextStyle: theme.textTheme.bodySmall
-                                      ?.copyWith(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w500,
+                                setting: [
+                                  AccountSetting.account,
+                                  AccountSetting.password,
+                                  AccountSetting.preferences,
+                                ][_tab],
+                                profile: auth.profile!,
+                                embedded: true,
+                                onSaved: () async {
+                                  showAppSnackBar(
+                                    context,
+                                    'Perubahan berhasil disimpan.',
+                                  );
+                                  await auth.loadProfile();
+                                },
+                              ),
+                              const SizedBox(height: 24),
+                              Card(
+                                elevation: 0,
+                                color: dark
+                                    ? const Color(0xFF192D23)
+                                    : Colors.white,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(24),
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      Text(
+                                        'Aksi & Keamanan Akun',
+                                        style: theme.textTheme.titleSmall
+                                            ?.copyWith(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w600,
+                                            ),
                                       ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(16),
-                                  ),
-                                  tileColor: dark
-                                      ? const Color(0xFF243A30)
-                                      : const Color(0xFFE2F8ED),
-                                  leading: const Icon(Icons.logout, size: 18),
-                                  title: const Text('Keluar'),
-                                  trailing: const Icon(
-                                    Icons.chevron_right,
-                                    size: 18,
-                                  ),
-                                  onTap: auth.isLoading ? null : _logout,
-                                ),
-                                const SizedBox(height: 12),
-                                ListTile(
-                                  dense: true,
-                                  minTileHeight: 48,
-                                  titleTextStyle: theme.textTheme.bodySmall
-                                      ?.copyWith(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w500,
-                                        color: dark
+                                      const SizedBox(height: 16),
+                                      ListTile(
+                                        dense: true,
+                                        minTileHeight: 48,
+                                        titleTextStyle: theme
+                                            .textTheme
+                                            .bodySmall
+                                            ?.copyWith(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            16,
+                                          ),
+                                        ),
+                                        tileColor: dark
+                                            ? const Color(0xFF243A30)
+                                            : const Color(0xFFE2F8ED),
+                                        leading: const Icon(
+                                          Icons.logout,
+                                          size: 18,
+                                        ),
+                                        title: const Text('Keluar'),
+                                        trailing: const Icon(
+                                          Icons.chevron_right,
+                                          size: 18,
+                                        ),
+                                        onTap: auth.isLoading ? null : _logout,
+                                      ),
+                                      const SizedBox(height: 12),
+                                      ListTile(
+                                        dense: true,
+                                        minTileHeight: 48,
+                                        titleTextStyle: theme
+                                            .textTheme
+                                            .bodySmall
+                                            ?.copyWith(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w500,
+                                              color: dark
+                                                  ? const Color(0xFFFFACA6)
+                                                  : const Color(0xFFB42318),
+                                            ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            16,
+                                          ),
+                                        ),
+                                        tileColor: dark
+                                            ? const Color(0xFF402326)
+                                            : const Color(0xFFFFF0F1),
+                                        textColor: dark
                                             ? const Color(0xFFFFACA6)
                                             : const Color(0xFFB42318),
+                                        iconColor: dark
+                                            ? const Color(0xFFFFACA6)
+                                            : const Color(0xFFB42318),
+                                        leading: const Icon(
+                                          Icons.delete_outline,
+                                          size: 18,
+                                        ),
+                                        title: const Text('Hapus Akun'),
+                                        trailing: const Icon(
+                                          Icons.chevron_right,
+                                          size: 18,
+                                        ),
+                                        onTap: _deleteAccount,
                                       ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(16),
+                                    ],
                                   ),
-                                  tileColor: dark
-                                      ? const Color(0xFF402326)
-                                      : const Color(0xFFFFF0F1),
-                                  textColor: dark
-                                      ? const Color(0xFFFFACA6)
-                                      : const Color(0xFFB42318),
-                                  iconColor: dark
-                                      ? const Color(0xFFFFACA6)
-                                      : const Color(0xFFB42318),
-                                  leading: const Icon(
-                                    Icons.delete_outline,
-                                    size: 18,
-                                  ),
-                                  title: const Text('Hapus Akun'),
-                                  trailing: const Icon(
-                                    Icons.chevron_right,
-                                    size: 18,
-                                  ),
-                                  onTap: _deleteAccount,
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ),
-          ),
         ),
       ),
     );

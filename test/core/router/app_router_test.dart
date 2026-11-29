@@ -5,10 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:takarkuy_apk/app/menu_page.dart';
 import 'package:takarkuy_apk/core/router/app_router.dart';
 import 'package:takarkuy_apk/features/akun/screens/akun_page.dart';
+import 'package:takarkuy_apk/features/akun/screens/profile_page.dart';
 import 'package:takarkuy_apk/features/akun/screens/signup_page.dart';
 import 'package:takarkuy_apk/features/dashboard/screens/dashboard_screen.dart';
 import 'package:takarkuy_apk/features/pantry/pantry_page.dart';
@@ -18,6 +20,7 @@ import 'package:takarkuy_apk/main.dart';
 
 void main() {
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     final view =
         TestWidgetsFlutterBinding.instance.platformDispatcher.views.first;
     view.physicalSize = const Size(1080, 2400);
@@ -93,8 +96,13 @@ void main() {
   testWidgets('halaman akun memuat profil lewat token dan menyediakan logout', (
     tester,
   ) async {
+    var logoutRequests = 0;
     final client = MockClient((request) async {
       expect(request.headers['authorization'], 'Token token-123');
+      if (request.url.path.endsWith('/logout/')) {
+        logoutRequests++;
+        return http.Response('{}', 200);
+      }
       return http.Response(
         jsonEncode({
           'username': 'attarrais',
@@ -121,5 +129,22 @@ void main() {
 
     expect(find.text('Attar Rais'), findsOneWidget);
     expect(find.text('Keluar'), findsOneWidget);
+    await tester.ensureVisible(find.text('Keluar'));
+    await tester.tap(find.text('Keluar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Keluar akun?'), findsOneWidget);
+    expect(logoutRequests, 0);
+    await tester.tap(find.text('Batal'));
+    await tester.pumpAndSettle();
+    expect(logoutRequests, 0);
+    expect(find.byType(AccountProfilePage), findsOneWidget);
+
+    await tester.tap(find.text('Keluar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Keluar'));
+    await tester.pumpAndSettle();
+    expect(logoutRequests, 1);
+    expect(find.byType(AccountProfilePage), findsNothing);
+    expect(find.byType(MenuPage), findsOneWidget);
   });
 }
