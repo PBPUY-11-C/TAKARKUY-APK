@@ -108,7 +108,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
           'email',
           'avatar',
           'current_password',
-          'phone',
           'version',
         ])
           key: _values[key],
@@ -244,21 +243,24 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
     return Column(
       children: [
         CircleAvatar(
-          radius: 54,
+          radius: 36,
           child: selected == 'initials'
               ? Text(
                   initial,
                   style: const TextStyle(
-                    fontSize: 40,
+                    fontSize: 28,
                     fontWeight: FontWeight.bold,
                   ),
                 )
-              : Icon(icons[selected], size: 44),
+              : Icon(icons[selected], size: 30),
         ),
         const SizedBox(height: 16),
-        Text(avatars[selected]!, style: Theme.of(context).textTheme.titleLarge),
+        Text(
+          avatars[selected]!,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         const Text('Pilih karakter dapur favorit untuk profilmu'),
-        const SizedBox(height: 20),
+        const SizedBox(height: 12),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
@@ -282,28 +284,35 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
     );
   }
 
+  Widget _card(Widget child) => Card(
+    margin: EdgeInsets.zero,
+    color: Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFF192D23)
+        : Colors.white,
+    elevation: 0,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+    child: child,
+  );
+
   @override
   Widget build(BuildContext context) {
     final content = Form(
       key: _form,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (widget.setting == AccountSetting.account) ...[
-              _avatarPicker(),
-              const SizedBox(height: 24),
               Text(
                 'Data Pribadi',
-                style: Theme.of(context).textTheme.titleLarge,
+                style: Theme.of(context).textTheme.titleMedium,
               ),
               const Text('Kelola identitas akun masakmu'),
               const SizedBox(height: 16),
               _field('full_name', 'Nama Lengkap *'),
               _field('username', 'Username Dapur *'),
               _field('email', 'Alamat Email *'),
-              _field('phone', 'No. WhatsApp / HP', optional: true),
               _field(
                 'current_password',
                 'Kata sandi saat ini jika mengganti email',
@@ -420,7 +429,23 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
         ),
       ),
     );
-    if (widget.embedded) return content;
+    if (widget.embedded) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (widget.setting == AccountSetting.account) ...[
+            _card(
+              Padding(
+                padding: const EdgeInsets.all(18),
+                child: _avatarPicker(),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
+          _card(content),
+        ],
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: Text(widget.setting.title)),
       body: content,

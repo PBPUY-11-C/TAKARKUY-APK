@@ -106,11 +106,14 @@ class _AccountProfilePageState extends State<AccountProfilePage> {
           borderRadius: BorderRadius.circular(18),
           borderSide: BorderSide.none,
         ),
-        contentPadding: const EdgeInsets.all(20),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 14,
+        ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size.fromHeight(56),
+          minimumSize: const Size.fromHeight(46),
           backgroundColor: const Color(0xFF00583F),
           foregroundColor: Colors.white,
           shape: RoundedRectangleBorder(
@@ -124,7 +127,12 @@ class _AccountProfilePageState extends State<AccountProfilePage> {
       child: Scaffold(
         appBar: AppBar(
           backgroundColor: theme.scaffoldBackgroundColor,
-          title: const Text('Akun'),
+          title: Text(
+            'Akun',
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(fontWeight: FontWeight.w600),
+          ),
+          foregroundColor: theme.colorScheme.onSurface,
           centerTitle: true,
           leading: IconButton(
             tooltip: 'Kembali',
@@ -147,9 +155,9 @@ class _AccountProfilePageState extends State<AccountProfilePage> {
             builder: (context) => SingleChildScrollView(
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 560),
+                  constraints: const BoxConstraints(maxWidth: 480),
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -176,30 +184,23 @@ class _AccountProfilePageState extends State<AccountProfilePage> {
                           onSelectionChanged: (values) =>
                               setState(() => _tab = values.first),
                         ),
-                        const SizedBox(height: 28),
-                        Card(
-                          color: dark ? const Color(0xFF192D23) : Colors.white,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(24),
-                          ),
-                          child: AccountSettingsPage(
-                            key: ValueKey('$_tab-${auth.profile!['version']}'),
-                            setting: [
-                              AccountSetting.account,
-                              AccountSetting.password,
-                              AccountSetting.preferences,
-                            ][_tab],
-                            profile: auth.profile!,
-                            embedded: true,
-                            onSaved: () async {
-                              showAppSnackBar(
-                                context,
-                                'Perubahan berhasil disimpan.',
-                              );
-                              await auth.loadProfile();
-                            },
-                          ),
+                        const SizedBox(height: 18),
+                        AccountSettingsPage(
+                          key: ValueKey('$_tab-${auth.profile!['version']}'),
+                          setting: [
+                            AccountSetting.account,
+                            AccountSetting.password,
+                            AccountSetting.preferences,
+                          ][_tab],
+                          profile: auth.profile!,
+                          embedded: true,
+                          onSaved: () async {
+                            showAppSnackBar(
+                              context,
+                              'Perubahan berhasil disimpan.',
+                            );
+                            await auth.loadProfile();
+                          },
                         ),
                         const SizedBox(height: 24),
                         Card(
@@ -209,13 +210,13 @@ class _AccountProfilePageState extends State<AccountProfilePage> {
                             borderRadius: BorderRadius.circular(24),
                           ),
                           child: Padding(
-                            padding: const EdgeInsets.all(20),
+                            padding: const EdgeInsets.all(16),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 Text(
                                   'Aksi & Keamanan Akun',
-                                  style: theme.textTheme.titleLarge,
+                                  style: theme.textTheme.titleMedium,
                                 ),
                                 const SizedBox(height: 16),
                                 ListTile(
