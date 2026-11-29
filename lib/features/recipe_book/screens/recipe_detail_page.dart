@@ -8,9 +8,11 @@ import 'package:takarkuy_apk/core/widgets/async_state_view.dart';
 import '../data/recipe_models.dart';
 import '../data/recipe_repository.dart';
 import '../providers/recipe_detail_provider.dart';
+import '../widgets/cook_tracker_sheet.dart';
 import '../widgets/personal_note_card.dart';
 import '../widgets/portion_scaler_bar.dart';
 import '../widgets/recipe_nutrition_panel.dart';
+import 'cooking_mode_page.dart';
 
 /// Halaman/panel Detail Resep (`GET /api/recipes/{code}/`).
 /// Saat `embedded == true`, tampil sebagai panel kanan pada layar Tablet tanpa AppBar penuh.
@@ -70,6 +72,48 @@ class _RecipeDetailView extends StatelessWidget {
       actionLabel: 'Batal',
       onAction: provider.undoDeleteNote,
     );
+  }
+
+  Future<void> _openCookTrackerFlow(
+    BuildContext context,
+    RecipeDetailProvider provider,
+    RecipeDetail detail,
+  ) async {
+    if (onOpenCookTracker != null) {
+      onOpenCookTracker!(detail);
+      return;
+    }
+    final result = await showCookTrackerSheet(context, detail: detail);
+    if (result == null || !context.mounted) return;
+    showAppSnackBar(
+      context,
+      'Berhasil mencatat Sudah Masak untuk ${result.name}!',
+    );
+    await provider.load(servings: detail.servings);
+  }
+
+  Future<void> _openCookingModeFlow(
+    BuildContext context,
+    RecipeDetailProvider provider,
+    RecipeDetail detail,
+  ) async {
+    if (onStartCookingMode != null) {
+      onStartCookingMode!(detail);
+      return;
+    }
+    var proceedToTracker = false;
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CookingModePage(
+          detail: detail,
+          onFinishToCookTracker: () => proceedToTracker = true,
+        ),
+      ),
+    );
+    if (proceedToTracker && context.mounted) {
+      await _openCookTrackerFlow(context, provider, detail);
+    }
   }
 
   @override
@@ -176,8 +220,10 @@ class _RecipeDetailView extends StatelessWidget {
             ),
             _BottomActionBar(
               detail: data,
-              onStartCookingMode: onStartCookingMode,
-              onOpenCookTracker: onOpenCookTracker,
+              onStartCookingMode: (d) =>
+                  _openCookingModeFlow(context, provider, d),
+              onOpenCookTracker: (d) =>
+                  _openCookTrackerFlow(context, provider, d),
             ),
           ],
         );
