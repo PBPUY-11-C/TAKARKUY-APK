@@ -197,6 +197,17 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(RecipeDetailPage), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Ikan Tongkol Segar'),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(RecipeDetailPage),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
     expect(find.text('Ikan Tongkol Segar'), findsOneWidget);
   });
 

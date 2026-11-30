@@ -97,18 +97,26 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('2 porsi'), findsOneWidget);
+    expect(find.textContaining('Rp26.000 total'), findsOneWidget);
+    // Banner visual resep mendorong daftar bahan ke bawah layar HP.
+    await tester.scrollUntilVisible(find.text('500 g'), 200);
+    await tester.pumpAndSettle();
     expect(find.text('500 g'), findsOneWidget);
     expect(find.text('Kurang 100 g di Pantry'), findsOneWidget);
-    expect(find.textContaining('Rp26.000 total'), findsOneWidget);
 
     // Tambah porsi menjadi 3 -> memanggil endpoint dengan servings=3.
+    await tester.scrollUntilVisible(find.byTooltip('Tambah porsi'), -200);
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Tambah porsi'));
     await tester.pumpAndSettle();
 
     expect(requestedServings.last, '3');
     expect(find.text('3 porsi'), findsOneWidget);
-    expect(find.text('750 g'), findsOneWidget);
     expect(find.textContaining('Rp39.000 total'), findsOneWidget);
+
+    await tester.scrollUntilVisible(find.text('750 g'), 200);
+    await tester.pumpAndSettle();
+    expect(find.text('750 g'), findsOneWidget);
 
     // Toggle gizi dari Per porsi (300.0 kkal) ke Total (900.0 kkal).
     await tester.scrollUntilVisible(find.text('Total (3)'), 250);
