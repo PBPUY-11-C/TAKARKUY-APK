@@ -82,7 +82,7 @@ void main() {
     await provider.load();
 
     expect(provider.items.map((e) => e.name), ['Daging Ayam', 'Bihun']);
-    expect(provider.items.first.unit, 'g');
+    expect(provider.items.first.unit, 'gram (g)');
     expect(provider.items.first.quantity, 620);
     expect(provider.items.first.location, 'kulkas');
     expect(provider.items.first.version, 1);
@@ -136,7 +136,7 @@ void main() {
     final ok = await provider.update(provider.items.first.edited(
       name: 'Daging Ayam',
       quantity: 500,
-      unit: 'g',
+      unit: 'gram (g)',
       category: 'Daging & Seafood',
       location: 'kulkas',
       expiresOn: DateTime(2026, 12, 1),
@@ -148,7 +148,6 @@ void main() {
       'version': 1,
       'operation_key': matches(_uuid),
       'quantity': 500.0,
-      'category': 'Daging & Seafood',
     });
     expect(provider.items.first.quantity, 500);
     expect(provider.items.first.version, 2); // version baru dari server

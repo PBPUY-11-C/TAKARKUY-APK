@@ -135,7 +135,7 @@ void main() {
 
       expect(countText(4), findsOneWidget);
       expect(find.text('Daging Ayam'), findsOneWidget);
-      expect(find.text('Jumlah: 620 g'), findsOneWidget);
+      expect(find.text('Jumlah: 620 gram (g)'), findsOneWidget);
     });
 
     testWidgets('stok kosong: tampil pesan ajakan menambah bahan', (tester) async {
@@ -187,7 +187,7 @@ void main() {
       expect(find.text('3 hari lagi'), findsOneWidget);
       expect(find.text('Tanggal belum diketahui'), findsOneWidget);
       expect(find.text('Jumlah: 1.5 liter'), findsOneWidget); // desimal tetap tampil
-      expect(find.text('Jumlah: 100 g'), findsOneWidget); // bulat tanpa .0
+      expect(find.text('Jumlah: 100 gram (g)'), findsOneWidget); // bulat tanpa .0
     });
   });
 
@@ -311,8 +311,8 @@ void main() {
 
       await tester.tap(find.text('Daging Ayam'));
       await tester.pumpAndSettle();
-      expect(find.text('daging_seafood'), findsOneWidget);
-      expect(find.text('chiller'), findsOneWidget);
+      expect(find.text('Daging & Seafood'), findsOneWidget);
+      expect(find.text('Kulkas'), findsOneWidget);
       expect(find.text('Ubah'), findsOneWidget);
 
       await tester.tap(find.text('Daging Ayam'));
@@ -329,7 +329,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Ubah'), findsOneWidget);
-      expect(find.text('sayur_buah'), findsOneWidget); // kategori Jagung Manis
+      expect(find.text('Sayur & Buah'), findsOneWidget); // kategori Jagung Manis
     });
 
     testWidgets('tombol Ubah membuka form Edit bahan berisi data kartu', (tester) async {
