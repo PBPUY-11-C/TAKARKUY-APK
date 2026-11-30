@@ -128,6 +128,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Attar Rais'), findsOneWidget);
+    await tester.tap(find.text('Preferensi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Preferensi Makanan'), findsOneWidget);
+    expect(find.text('Simpan Preferensi Makanan'), findsOneWidget);
+    expect(find.text('Keluar'), findsNothing);
+    await tester.tap(find.text('Akun'));
+    await tester.pumpAndSettle();
+
     expect(find.text('Keluar'), findsOneWidget);
     await tester.ensureVisible(find.text('Keluar'));
     await tester.tap(find.text('Keluar'));

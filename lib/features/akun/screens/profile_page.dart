@@ -147,7 +147,7 @@ class _AccountProfilePageState extends State<AccountProfilePage> {
         appBar: AppBar(
           backgroundColor: theme.scaffoldBackgroundColor,
           title: Text(
-            'Akun',
+            _tab == 2 ? 'Preferensi' : 'Akun',
             style: Theme.of(context).textTheme.titleLarge
                 ?.copyWith(fontWeight: FontWeight.w600),
           ),
@@ -183,20 +183,36 @@ class _AccountProfilePageState extends State<AccountProfilePage> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               SegmentedButton<int>(
-                                segments: const [
-                                  ButtonSegment(
-                                    value: 0,
-                                    icon: Icon(Icons.manage_accounts_outlined),
-                                    label: Text('Akun'),
+                                style: ButtonStyle(
+                                  side: const WidgetStatePropertyAll(
+                                    BorderSide.none,
                                   ),
+                                  padding: const WidgetStatePropertyAll(
+                                    EdgeInsets.symmetric(horizontal: 6),
+                                  ),
+                                  backgroundColor:
+                                      WidgetStateProperty.resolveWith(
+                                        (states) =>
+                                            states.contains(
+                                              WidgetState.selected,
+                                            )
+                                            ? theme.colorScheme.surface
+                                            : theme
+                                                  .colorScheme
+                                                  .surfaceContainerHighest,
+                                      ),
+                                  foregroundColor: WidgetStatePropertyAll(
+                                    theme.colorScheme.onSurface,
+                                  ),
+                                ),
+                                segments: const [
+                                  ButtonSegment(value: 0, label: Text('Akun')),
                                   ButtonSegment(
                                     value: 1,
-                                    icon: Icon(Icons.lock_outline),
                                     label: Text('Keamanan'),
                                   ),
                                   ButtonSegment(
                                     value: 2,
-                                    icon: Icon(Icons.tune),
                                     label: Text('Preferensi'),
                                   ),
                                 ],
@@ -225,102 +241,105 @@ class _AccountProfilePageState extends State<AccountProfilePage> {
                                   await auth.loadProfile();
                                 },
                               ),
-                              const SizedBox(height: 24),
-                              Card(
-                                elevation: 0,
-                                color: dark
-                                    ? const Color(0xFF192D23)
-                                    : Colors.white,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(24),
-                                ),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(16),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      Text(
-                                        'Aksi & Keamanan Akun',
-                                        style: theme.textTheme.titleSmall
-                                            ?.copyWith(
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.w600,
+                              if (_tab != 2) const SizedBox(height: 24),
+                              if (_tab != 2)
+                                Card(
+                                  elevation: 0,
+                                  color: dark
+                                      ? const Color(0xFF192D23)
+                                      : Colors.white,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(24),
+                                  ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(16),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        Text(
+                                          'Aksi & Keamanan Akun',
+                                          style: theme.textTheme.titleSmall
+                                              ?.copyWith(
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                        ),
+                                        const SizedBox(height: 16),
+                                        ListTile(
+                                          dense: true,
+                                          minTileHeight: 48,
+                                          titleTextStyle: theme
+                                              .textTheme
+                                              .bodySmall
+                                              ?.copyWith(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w500,
+                                              ),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              16,
                                             ),
-                                      ),
-                                      const SizedBox(height: 16),
-                                      ListTile(
-                                        dense: true,
-                                        minTileHeight: 48,
-                                        titleTextStyle: theme
-                                            .textTheme
-                                            .bodySmall
-                                            ?.copyWith(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            16,
                                           ),
-                                        ),
-                                        tileColor: dark
-                                            ? const Color(0xFF243A30)
-                                            : const Color(0xFFE2F8ED),
-                                        leading: const Icon(
-                                          Icons.logout,
-                                          size: 18,
-                                        ),
-                                        title: const Text('Keluar'),
-                                        trailing: const Icon(
-                                          Icons.chevron_right,
-                                          size: 18,
-                                        ),
-                                        onTap: auth.isLoading ? null : _logout,
-                                      ),
-                                      const SizedBox(height: 12),
-                                      ListTile(
-                                        dense: true,
-                                        minTileHeight: 48,
-                                        titleTextStyle: theme
-                                            .textTheme
-                                            .bodySmall
-                                            ?.copyWith(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w500,
-                                              color: dark
-                                                  ? const Color(0xFFFFACA6)
-                                                  : const Color(0xFFB42318),
-                                            ),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            16,
+                                          tileColor: dark
+                                              ? const Color(0xFF243A30)
+                                              : const Color(0xFFE2F8ED),
+                                          leading: const Icon(
+                                            Icons.logout,
+                                            size: 18,
                                           ),
+                                          title: const Text('Keluar'),
+                                          trailing: const Icon(
+                                            Icons.chevron_right,
+                                            size: 18,
+                                          ),
+                                          onTap: auth.isLoading
+                                              ? null
+                                              : _logout,
                                         ),
-                                        tileColor: dark
-                                            ? const Color(0xFF402326)
-                                            : const Color(0xFFFFF0F1),
-                                        textColor: dark
-                                            ? const Color(0xFFFFACA6)
-                                            : const Color(0xFFB42318),
-                                        iconColor: dark
-                                            ? const Color(0xFFFFACA6)
-                                            : const Color(0xFFB42318),
-                                        leading: const Icon(
-                                          Icons.delete_outline,
-                                          size: 18,
+                                        const SizedBox(height: 12),
+                                        ListTile(
+                                          dense: true,
+                                          minTileHeight: 48,
+                                          titleTextStyle: theme
+                                              .textTheme
+                                              .bodySmall
+                                              ?.copyWith(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w500,
+                                                color: dark
+                                                    ? const Color(0xFFFFACA6)
+                                                    : const Color(0xFFB42318),
+                                              ),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              16,
+                                            ),
+                                          ),
+                                          tileColor: dark
+                                              ? const Color(0xFF402326)
+                                              : const Color(0xFFFFF0F1),
+                                          textColor: dark
+                                              ? const Color(0xFFFFACA6)
+                                              : const Color(0xFFB42318),
+                                          iconColor: dark
+                                              ? const Color(0xFFFFACA6)
+                                              : const Color(0xFFB42318),
+                                          leading: const Icon(
+                                            Icons.delete_outline,
+                                            size: 18,
+                                          ),
+                                          title: const Text('Hapus Akun'),
+                                          trailing: const Icon(
+                                            Icons.chevron_right,
+                                            size: 18,
+                                          ),
+                                          onTap: _deleteAccount,
                                         ),
-                                        title: const Text('Hapus Akun'),
-                                        trailing: const Icon(
-                                          Icons.chevron_right,
-                                          size: 18,
-                                        ),
-                                        onTap: _deleteAccount,
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                 ),
-                              ),
                             ],
                           ),
                         ),
