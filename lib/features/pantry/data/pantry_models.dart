@@ -14,7 +14,7 @@ bool _sameDay(DateTime? a, DateTime? b) {
 
 /// Satu pilihan dropdown: [label] untuk layar, [code] untuk backend Django.
 class PantryOption {
-  const PantryOption(this.label, this.code);
+  const PantryOption(this.code, this.label);
   final String label;
   final String code;
 }
