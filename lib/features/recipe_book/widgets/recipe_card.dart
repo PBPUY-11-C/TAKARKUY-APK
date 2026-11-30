@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
 
 import '../data/recipe_models.dart';
+import 'recipe_visual.dart';
 
 /// Kartu resep interaktif dengan efek tekan halus (`AnimatedScale`), indikator
 /// kecocokan stok Pantry, harga yang menghormati nilai `null`, serta tombol favorit beranimasi.
@@ -58,7 +59,7 @@ class _RecipeCardState extends State<RecipeCard> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _RecipeThumbnail(photoUrl: recipe.photo?.imageUrl),
+                    _RecipeThumbnail(recipe: recipe),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -149,32 +150,27 @@ class _RecipeCardState extends State<RecipeCard> {
 }
 
 class _RecipeThumbnail extends StatelessWidget {
-  const _RecipeThumbnail({this.photoUrl});
+  const _RecipeThumbnail({required this.recipe});
 
-  final String? photoUrl;
+  final RecipeSummary recipe;
 
   @override
   Widget build(BuildContext context) {
-    final url = photoUrl?.trim() ?? '';
     return Container(
-      width: 56,
-      height: 56,
+      width: 60,
+      height: 60,
       decoration: BoxDecoration(
         color: AppColors.soft,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.line),
       ),
       clipBehavior: Clip.antiAlias,
-      child: url.isEmpty
-          ? const Icon(Icons.restaurant_menu_rounded, color: AppColors.green)
-          : Image.network(
-              url,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => const Icon(
-                Icons.restaurant_menu_rounded,
-                color: AppColors.green,
-              ),
-            ),
+      child: RecipeVisual(
+        recipeName: recipe.name,
+        mealType: recipe.mealType,
+        apiPhoto: recipe.photo,
+        compact: true,
+      ),
     );
   }
 }

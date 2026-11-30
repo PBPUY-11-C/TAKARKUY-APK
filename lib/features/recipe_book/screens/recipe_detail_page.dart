@@ -12,6 +12,7 @@ import '../widgets/cook_tracker_sheet.dart';
 import '../widgets/personal_note_card.dart';
 import '../widgets/portion_scaler_bar.dart';
 import '../widgets/recipe_nutrition_panel.dart';
+import '../widgets/recipe_visual.dart';
 import 'cooking_mode_page.dart';
 
 /// Halaman/panel Detail Resep (`GET /api/recipes/{code}/`).
@@ -278,8 +279,11 @@ class _HeroHeaderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final photo = detail.photo;
-    final hasPhoto = photo != null && photo.imageUrl.trim().isNotEmpty;
+    final visual = resolveRecipeVisual(
+      recipeName: detail.name,
+      mealType: detail.mealType,
+      apiPhoto: detail.photo,
+    );
 
     return Container(
       decoration: BoxDecoration(
@@ -291,24 +295,15 @@ class _HeroHeaderCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (hasPhoto)
-            SizedBox(
-              height: 170,
-              width: double.infinity,
-              child: Image.network(
-                photo.imageUrl,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => Container(
-                  color: AppColors.soft,
-                  alignment: Alignment.center,
-                  child: const Icon(
-                    Icons.restaurant_menu_rounded,
-                    size: 42,
-                    color: AppColors.green,
-                  ),
-                ),
-              ),
+          SizedBox(
+            height: 170,
+            width: double.infinity,
+            child: RecipeVisual(
+              recipeName: detail.name,
+              mealType: detail.mealType,
+              apiPhoto: detail.photo,
             ),
+          ),
           Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -370,12 +365,10 @@ class _HeroHeaderCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                if (hasPhoto &&
-                    (photo.creator != null || photo.licenseName != null)) ...[
+                if (visual.creditLabel != null) ...[
                   const SizedBox(height: 8),
                   Text(
-                    'Foto: ${photo.creator ?? 'Kontributor'}'
-                    '${photo.licenseName != null ? ' (${photo.licenseName})' : ''}',
+                    visual.creditLabel!,
                     style: const TextStyle(
                       fontSize: 11,
                       color: AppColors.muted,
