@@ -58,23 +58,44 @@ void main() {
         }
       }
       if (setting == AccountSetting.preferences) {
-        await tester.enterText(find.byType(TextFormField), '4');
-        await tester.ensureVisible(find.text('Cari bahan'));
-        await tester.enterText(find.byType(TextField).last, 'wortel');
+        for (final label in [
+          'Tinggi Protein',
+          'Siang',
+          'Telur',
+          'Tambah porsi',
+          'Tambah porsi',
+        ]) {
+          final control = label == 'Tambah porsi'
+              ? find.byTooltip(label)
+              : find.text(label);
+          await tester.ensureVisible(control);
+          await tester.tap(control);
+          await tester.pumpAndSettle();
+        }
+        final search = find.byType(TextField);
+        await tester.ensureVisible(search);
+        await tester.enterText(search, 'wortel');
         await tester.pumpAndSettle();
         expect(find.text('Tempe'), findsOneWidget);
-        await tester.ensureVisible(
-          find.widgetWithText(CheckboxListTile, 'Wortel'),
-        );
-        await tester.tap(find.widgetWithText(CheckboxListTile, 'Wortel'));
+        await tester.ensureVisible(find.text('Tambah'));
+        await tester.tap(find.text('Tambah'));
         await tester.pumpAndSettle();
         final chip = find.widgetWithText(InputChip, 'Tempe');
-        final remove = tester.widget<InputChip>(chip).onDeleted!;
-        remove();
+        final remove = find.descendant(
+          of: chip,
+          matching: find.byTooltip('Hapus bahan'),
+        );
+        await tester.ensureVisible(remove);
+        await tester.tap(remove);
         await tester.pumpAndSettle();
       }
-      await tester.ensureVisible(find.text('Simpan'));
-      await tester.tap(find.text('Simpan'));
+      final save = find.text(
+        setting == AccountSetting.preferences
+            ? 'Simpan Preferensi Makanan'
+            : 'Simpan',
+      );
+      await tester.ensureVisible(save);
+      await tester.tap(save);
       await tester.pumpAndSettle();
       expect(sent?.url.path, '/api/auth/${setting.endpoint}/');
       expect(sent?.headers['authorization'], 'Token test-token');
@@ -85,6 +106,9 @@ void main() {
           expect(body['version'], 3);
         case AccountSetting.preferences:
           expect(body['servings'], 4);
+          expect(body['targets'], ['tinggi_protein']);
+          expect(body['meal_types'], ['sarapan', 'makan_siang']);
+          expect(body['allergens'], ['telur']);
           expect(body['avoided_ingredients'], ['WORTEL']);
           expect(body['version'], 3);
         case AccountSetting.password:

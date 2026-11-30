@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/theme/app_colors.dart';
+import 'food_preference_fields.dart';
 
 enum AccountSetting {
   account('Edit akun', 'profile/update'),
@@ -42,54 +44,31 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
     'tempe': 'Tempe',
     'carrot': 'Wortel',
   };
-  static const targets = {
-    'seimbang': 'Seimbang',
-    'tinggi_protein': 'Tinggi protein',
-    'rendah_kalori': 'Rendah kalori',
-  };
-  static const meals = {
-    'sarapan': 'Pagi',
-    'makan_siang': 'Siang',
-    'makan_malam': 'Malam',
-  };
-  static const allergens = {
-    'telur': 'Telur',
-    'susu': 'Susu',
-    'kacang_tanah': 'Kacang tanah',
-    'kedelai': 'Kedelai',
-    'gluten': 'Gluten / gandum',
-    'ikan': 'Ikan',
-    'krustasea': 'Udang / krustasea',
-    'moluska': 'Kerang / cumi / moluska',
-    'wijen': 'Wijen',
-    'kacang_pohon': 'Kacang pohon',
-    'sulfit': 'Sulfit',
-  };
 
   final _form = GlobalKey<FormState>();
-  late final Map<String, dynamic> _preferences;
   late final Map<String, dynamic> _values;
   bool _saving = false;
   bool _conflict = false;
   String? _error;
-  String _search = '';
   final Map<String, String> _avoided = {};
 
   @override
   void initState() {
     super.initState();
-    _preferences = widget.profile['preferences'] as Map<String, dynamic>? ?? {};
+    final preferences =
+        widget.profile['preferences'] as Map<String, dynamic>? ?? {};
     _values = {...widget.profile};
     _values['avatar'] = avatars.containsKey(_values['avatar'])
         ? _values['avatar']
         : 'initials';
     for (final key in ['targets', 'meal_types', 'allergens']) {
-      _values[key] = (_preferences[key] as List? ?? [])
+      _values[key] = (preferences[key] as List? ?? [])
           .whereType<String>()
           .toSet();
     }
-    _values['servings'] = _preferences['servings']?.toString() ?? '1';
-    for (final item in (_preferences['avoided_ingredients'] as List? ?? [])) {
+    _values['servings'] =
+        (int.tryParse(preferences['servings'].toString()) ?? 1).clamp(1, 10);
+    for (final item in (preferences['avoided_ingredients'] as List? ?? [])) {
       if (item is Map && item['code'] is String) {
         _avoided[item['code'] as String] =
             item['name']?.toString() ?? item['code'];
@@ -115,7 +94,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
       AccountSetting.preferences => {
         for (final key in ['targets', 'meal_types', 'allergens'])
           key: (_values[key] as Set<String>).toList(),
-        'servings': int.parse(_values['servings'] as String),
+        'servings': _values['servings'],
         'avoided_ingredients': _avoided.keys.toList(),
         'version': _values['version'],
       },
@@ -205,21 +184,13 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
               ),
             ),
             obscureText: secret,
-            keyboardType: key == 'servings'
-                ? TextInputType.number
-                : key == 'email'
+            keyboardType: key == 'email'
                 ? TextInputType.emailAddress
                 : TextInputType.text,
             enabled: !_saving,
             validator: (value) {
               if (!optional && (value == null || value.trim().isEmpty)) {
                 return 'Wajib diisi.';
-              }
-              if (key == 'servings') {
-                final count = int.tryParse(value?.trim() ?? '');
-                if (count == null || count < 1 || count > 10) {
-                  return 'Isi 1–10 porsi.';
-                }
               }
               return null;
             },
@@ -231,33 +202,19 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
     );
   }
 
-  List<Widget> _checks(String label, String key, Map<String, String> choices) {
-    final selected = _values[key] as Set<String>;
-    return [
-      const SizedBox(height: 16),
-      Text(label),
-      for (final choice in choices.entries)
-        CheckboxListTile(
-          title: Text(choice.value),
-          value: selected.contains(choice.key),
-          onChanged: _saving
-              ? null
-              : (checked) => setState(() {
-                  if (checked == true) {
-                    if (key == 'targets') {
-                      if (choice.key == 'seimbang') {
-                        selected.clear();
-                      } else {
-                        selected.remove('seimbang');
-                      }
-                    }
-                    selected.add(choice.key);
-                  } else {
-                    selected.remove(choice.key);
-                  }
-                }),
-        ),
-    ];
+  void _togglePreference(String group, String value) {
+    final selected = _values[group] as Set<String>;
+    setState(() {
+      if (selected.remove(value)) return;
+      if (group == 'targets') {
+        if (value == 'seimbang') {
+          selected.clear();
+        } else {
+          selected.remove('seimbang');
+        }
+      }
+      selected.add(value);
+    });
   }
 
   Widget _avatarPicker() {
@@ -328,10 +285,13 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isPreferences = widget.setting == AccountSetting.preferences;
     final content = Form(
       key: _form,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(18),
+        padding: widget.embedded && isPreferences
+            ? EdgeInsets.zero
+            : const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -358,95 +318,40 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                 optional: true,
               ),
             ],
-            if (widget.setting == AccountSetting.preferences) ...[
-              _field('servings', 'Jumlah porsi'),
-              ..._checks('Target makan', 'targets', targets),
-              ..._checks('Waktu makan', 'meal_types', meals),
-              ..._checks('Alergi', 'allergens', allergens),
-              const SizedBox(height: 16),
-              Text('Bahan yang dihindari (${_avoided.length}/10)'),
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final item in _avoided.entries)
-                    InputChip(
-                      label: Text(item.value),
-                      onDeleted: _saving
-                          ? null
-                          : () => setState(() => _avoided.remove(item.key)),
-                    ),
-                ],
+            if (isPreferences)
+              FoodPreferenceFields(
+                targets: _values['targets'] as Set<String>,
+                meals: _values['meal_types'] as Set<String>,
+                allergens: _values['allergens'] as Set<String>,
+                servings: _values['servings'] as int,
+                avoided: _avoided,
+                ingredients: widget.profile['ingredient_choices'] as List?,
+                enabled: !_saving && !_conflict,
+                onToggle: _togglePreference,
+                onServingsChanged: (count) =>
+                    setState(() => _values['servings'] = count),
+                onAdd: (code, name) => setState(() => _avoided[code] = name),
+                onRemove: (code) => setState(() => _avoided.remove(code)),
               ),
-              if (widget.profile['ingredient_choices'] is List) ...[
-                TextField(
-                  decoration: const InputDecoration(labelText: 'Cari bahan'),
-                  enabled: !_saving,
-                  onChanged: (value) =>
-                      setState(() => _search = value.trim().toLowerCase()),
-                ),
-                SizedBox(
-                  height: 220,
-                  child: Builder(
-                    builder: (context) {
-                      final choices =
-                          (widget.profile['ingredient_choices'] as List)
-                              .whereType<Map>()
-                              .where(
-                                (item) => item['name']
-                                    .toString()
-                                    .toLowerCase()
-                                    .contains(_search),
-                              )
-                              .toList();
-                      if (choices.isEmpty) {
-                        return const Center(
-                          child: Text('Bahan tidak ditemukan.'),
-                        );
-                      }
-                      return ListView(
-                        children: [
-                          for (final item in choices)
-                            CheckboxListTile(
-                              title: Text(item['name'].toString()),
-                              value: _avoided.containsKey(
-                                item['ingredient_code'],
-                              ),
-                              onChanged:
-                                  _saving ||
-                                      (_avoided.length >= 10 &&
-                                          !_avoided.containsKey(
-                                            item['ingredient_code'],
-                                          ))
-                                  ? null
-                                  : (checked) => setState(() {
-                                      final code =
-                                          item['ingredient_code'] as String;
-                                      if (checked == true) {
-                                        _avoided[code] = item['name']
-                                            .toString();
-                                      } else {
-                                        _avoided.remove(code);
-                                      }
-                                    }),
-                            ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
-              ] else
-                const Text(
-                  'Daftar bahan belum tersedia. Perbarui backend lalu muat ulang profil.',
-                ),
-            ],
             if (widget.setting == AccountSetting.password) ...[
               _field('old_password', 'Kata sandi lama', secret: true),
               _field('new_password1', 'Kata sandi baru', secret: true),
               _field('new_password2', 'Ulangi kata sandi baru', secret: true),
             ],
             const SizedBox(height: 16),
-            if (_error case final message?) Text(message),
+            if (_error case final message?)
+              Text(
+                message,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
             FilledButton(
+              style: isPreferences
+                  ? FilledButton.styleFrom(
+                      backgroundColor: AppColors.lime,
+                      foregroundColor: AppColors.ink,
+                      minimumSize: const Size.fromHeight(48),
+                    )
+                  : null,
               onPressed: _saving
                   ? null
                   : _conflict
@@ -457,6 +362,8 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                     ? 'Menyimpan…'
                     : _conflict
                     ? 'Muat ulang profil'
+                    : isPreferences
+                    ? 'Simpan Preferensi Makanan'
                     : widget.embedded &&
                           widget.setting == AccountSetting.account
                     ? 'Simpan Profil'
@@ -480,7 +387,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
             ),
             const SizedBox(height: 16),
           ],
-          _card(content),
+          if (isPreferences) content else _card(content),
         ],
       );
     }
