@@ -384,7 +384,7 @@ void main() {
     });
   });
 
-    group('edit dan hapus dari halaman stok', () {
+  group('edit dan hapus dari halaman stok', () {
     late List<http.Request> log;
     setUp(() => log = []);
 
@@ -472,6 +472,64 @@ void main() {
 
       await tester.pump(const Duration(seconds: 5));
       expect(posts('/delete/'), isEmpty);
+    });
+  });
+
+  group('geser untuk hapus', () {
+    final name = sampleItems(testToday).first.name;
+
+    testWidgets('geser ke kiri menyembunyikan kartu dan menampilkan Batal',
+        (tester) async {
+      await openPage(tester);
+
+      await tester.drag(find.text(name), const Offset(-600, 0));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tomat'), findsNothing);
+      expect(find.text('Batal'), findsOneWidget);
+
+      // habiskan jendela undo supaya tidak ada Timer menggantung di akhir tes
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('Batal mengembalikan kartu dan tidak mengirim DELETE',
+        (tester) async {
+      final log = <http.Request>[];
+      await openPage(tester, log: log);
+
+      await tester.drag(find.text(name), const Offset(-600, 0));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+
+      expect(find.text(name), findsOneWidget);
+      expect(log.where((r) => r.method == 'DELETE'), isEmpty);
+    });
+
+    testWidgets('tanpa Batal, DELETE terkirim setelah jendela undo habis',
+        (tester) async {
+      final log = <http.Request>[];
+      await openPage(tester, log: log);
+
+      await tester.drag(find.text(name), const Offset(-600, 0));
+      await tester.pumpAndSettle();                    // animasi geser selesai, onDismissed jalan
+      await tester.pump(const Duration(seconds: 5));   // jendela undo habis, DELETE terkirim
+      await tester.pumpAndSettle();
+      
+      expect(
+        log.where((r) => r.url.path.endsWith('/delete/')),
+        hasLength(1),
+      );
+    });
+
+    testWidgets('geser ke kanan tidak menghapus apa pun', (tester) async {
+      await openPage(tester);
+
+      await tester.drag(find.text(name), const Offset(600, 0));
+      await tester.pumpAndSettle();
+
+      expect(find.text(name), findsOneWidget);
     });
   });
 }
