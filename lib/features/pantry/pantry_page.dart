@@ -1,129 +1,159 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import 'package:takarkuy_apk/core/api/api_client.dart';
+import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
+import 'package:takarkuy_apk/core/widgets/async_state_view.dart';
+
+import 'data/pantry_models.dart';
+import 'data/pantry_repository.dart';
+import 'providers/pantry_provider.dart';
 import 'screens/edit_item.dart';
 import 'screens/input_manual.dart';
 import 'screens/scan_receipt.dart';
-
 import 'widgets/filter_modal.dart';
 import 'widgets/input_modal.dart';
 import 'widgets/pantry_card.dart';
 import 'widgets/search_modal.dart';
 
-/// Halaman Stok Dapur: tombol Tambah bahan, pencarian, filter, urutan, dan daftar kartu stok.
-class PantryPage extends StatefulWidget {
-  const PantryPage({super.key, this.items, this._today});
+// Model & enum pindah ke data/pantry_models.dart; export ini menjaga import lama tetap jalan.
+export 'data/pantry_models.dart';
 
-  /// Kosongkan untuk memakai data buatan [sampleItems]; isi dengan data dari API nanti.
-  final List<PantryItem>? items;
-  final DateTime? _today;
+const _ink = Color(0xFF292929);
 
-  @override
-  State<PantryPage> createState() => _PantryPageState();
-}
+TextStyle _inter(double size, double height, FontWeight weight, {Color color = _ink}) => TextStyle(
+      fontFamily: 'Inter',
+      fontSize: size,
+      height: height / size,
+      fontWeight: weight,
+      color: color,
+      leadingDistribution: TextLeadingDistribution.even,
+    );
 
-class _PantryPageState extends State<PantryPage> {
-  final String _query = '';
-  StockFilter _filter = StockFilter.all;
-  StockSort _sort = StockSort.expiry;
-  String? _expandedId; // id kartu yang sedang terbuka (hanya satu)
+/// Halaman Stok Dapur (Modul 2): daftar stok dari API, tambah, ubah, dan hapus.
+class PantryPage extends StatelessWidget {
+  const PantryPage({super.key, this.repository, this.clock});
 
-  DateTime get _today => widget._today ?? DateTime.now();
-
-  // Salinan yang bisa diubah (edit / hapus), bukan list dari luar.
-  late final List<PantryItem> _items = [...(widget.items ?? sampleItems(_today))];
-
-  // helper untuk _visible dan countFor
-  bool _matchesFilter(PantryItem it, StockFilter filter, DateTime today) {
-    final days = it.daysLeft(today);
-    switch (filter) {
-      case StockFilter.all:
-        return true;
-      case StockFilter.expiringSoon:
-        return days != null && days >= 0 && days <= 7;
-      case StockFilter.expired:
-        return days != null && days < 0;
-      case StockFilter.noDate:
-        return days == null;
-    }
-  }
-
-  /// Daftar yang tampil: sudah dicari, difilter, dan diurutkan.
-  List<PantryItem> get _visible {
-    final q = _query.trim().toLowerCase();
-    final today = _today;
-    final rows = _items.where((it) {
-      if (q.isNotEmpty && !it.name.toLowerCase().contains(q)) return false;
-      return _matchesFilter(it, _filter, today);
-    }).toList();
-
-    int byName(PantryItem a, PantryItem b) =>
-        a.name.toLowerCase().compareTo(b.name.toLowerCase());
-    rows.sort(_sort == StockSort.name
-        ? byName
-        : (a, b) {
-            final da = a.expiresOn, db = b.expiresOn;
-            if (da == null && db == null) return byName(a, b);
-            if (da == null) return 1; // tanpa tanggal di paling bawah
-            if (db == null) return -1;
-            final c = da.compareTo(db);
-            return c != 0 ? c : byName(a, b);
-          });
-    return rows;
-  }
-
-  void _toast(String message) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
+  /// Untuk tes: server palsu dan tanggal tetap. Kosongkan untuk memakai API sungguhan.
+  final PantryRepository? repository;
+  final DateTime Function()? clock;
 
   @override
   Widget build(BuildContext context) {
-    final items = _visible;
+    return ChangeNotifierProvider(
+      // ApiClient bisa tidak ada saat halaman dibuka dari layar yang dites sendirian.
+      create: (context) => PantryProvider(
+        repository ?? PantryRepository(context.read<ApiClient?>() ?? ApiClient()),
+        clock: clock,
+      )..load(),
+      child: const _PantryView(),
+    );
+  }
+}
+
+class _PantryView extends StatefulWidget {
+  const _PantryView();
+
+  @override
+  State<_PantryView> createState() => _PantryViewState();
+}
+
+class _PantryViewState extends State<_PantryView> {
+  String? _expandedId; // id kartu yang sedang terbuka (hanya satu)
+
+  /// Pesan gagal dari Provider ditampilkan sekali sebagai SnackBar merah.
+  void _showActionError(PantryProvider pantry) {
+    final message = pantry.actionError;
+    if (message == null) return;
+    pantry.clearActionError();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) showAppSnackBar(context, message, error: true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pantry = context.watch<PantryProvider>();
+    _showActionError(pantry);
     return Scaffold(
       backgroundColor: const Color(0xFFF7F7F7),
-      appBar: AppBar(
-        title: Text('Stok Dapur', style: TextStyle(fontFamily: 'Inter', fontSize: 22, height: 28 / 22, fontWeight: FontWeight.w600, color: const Color(0xFF292929), leadingDistribution: TextLeadingDistribution.even)),
-      ),
+      appBar: AppBar(title: Text('Stok Dapur', style: _inter(22, 28, FontWeight.w600))),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            _addBar(),
-            const SizedBox(height: 8),
-            _searchField(),
-            const SizedBox(height: 8),
-            _filterChip(),
-            const SizedBox(height: 8),
-            _sortButton(),
-            const SizedBox(height: 16),
-            _countRow(items.length),
-            const SizedBox(height: 16),
-            // --- Daftar kartu stok ---------------------------------------
-            if (items.isEmpty)
-              Text('Tidak ada bahan yang cocok.', style: TextStyle(fontFamily: 'Inter', fontSize: 14, height: 20 / 14, fontWeight: FontWeight.w400, color: const Color(0xFF292929), leadingDistribution: TextLeadingDistribution.even))
-            else
-              for (final it in items) ...[
-                PantryCard(
-                  name: it.name,
-                  quantity: it.quantityLabel,
-                  expiry: it.expiryLabel(_today),
-                  category: it.category,
-                  location: it.location,
-                  expiryDate: it.expiryDateLabel ?? 'Tanggal belum diketahui',
-                  expanded: _expandedId == it.id,
-                  onToggle: () => setState(
-                      () => _expandedId = _expandedId == it.id ? null : it.id),
-                  onEdit: () => _edit(it),
-                ),
-                const SizedBox(height: 16),
-              ],
-          ],
+        child: AsyncStateView(
+          loading: pantry.loading,
+          hasData: pantry.items.isNotEmpty,
+          error: pantry.error,
+          onRetry: pantry.load,
+          builder: (_) => _content(pantry),
         ),
       ),
     );
   }
 
-  /// Buka form Edit bahan; terapkan hasilnya (simpan atau hapus) ke daftar.
+  Widget _content(PantryProvider pantry) {
+    final items = pantry.visible;
+    return RefreshIndicator(
+      onRefresh: pantry.load,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (pantry.offline) ...[
+            _offlineBanner(),
+            const SizedBox(height: 8),
+          ],
+          _addBar(pantry),
+          const SizedBox(height: 8),
+          _searchField(pantry),
+          const SizedBox(height: 8),
+          _filterChip(pantry),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: _button('Urut: ${pantry.sort.label}', pantry.toggleSort),
+          ),
+          const SizedBox(height: 16),
+          _countRow(items.length),
+          const SizedBox(height: 16),
+          if (pantry.items.isEmpty)
+            Text('Stok masih kosong. Tekan "+ Tambah bahan" untuk mulai.', style: _inter(14, 20, FontWeight.w400))
+          else if (items.isEmpty)
+            Text('Tidak ada bahan yang cocok.', style: _inter(14, 20, FontWeight.w400))
+          else
+            for (final it in items) ...[
+              PantryCard(
+                name: it.name,
+                quantity: it.quantityLabel,
+                expiry: it.expiryLabel(pantry.today),
+                category: it.category,
+                location: it.location,
+                expiryDate: it.expiryDateLabel ?? 'Tanggal belum diketahui',
+                expanded: _expandedId == it.id,
+                onToggle: () => setState(() => _expandedId = _expandedId == it.id ? null : it.id),
+                onEdit: () => _edit(it),
+              ),
+              const SizedBox(height: 16),
+            ],
+        ],
+      ),
+    );
+  }
+
+  Widget _offlineBanner() => Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFF3E0),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Text(
+          'Tidak ada koneksi. Menampilkan data terakhir yang tersimpan.',
+          style: _inter(13, 19, FontWeight.w500),
+        ),
+      );
+
+  /// Buka form Edit bahan; hasilnya dikirim ke Provider (simpan) atau dihapus dengan Batal.
   Future<void> _edit(PantryItem it) async {
+    final pantry = context.read<PantryProvider>();
     final result = await Navigator.push<Map<String, dynamic>>(
       context,
       MaterialPageRoute(
@@ -140,11 +170,16 @@ class _PantryPageState extends State<PantryPage> {
     if (result == null || !mounted) return; // Batal / Kembali
 
     if (result['action'] == 'delete') {
+      pantry.deleteWithUndo(it);
       setState(() {
-        _items.removeWhere((e) => e.id == it.id);
         if (_expandedId == it.id) _expandedId = null;
       });
-      _toast('${it.name} dihapus');
+      showAppSnackBar(
+        context,
+        '${it.name} dihapus',
+        actionLabel: 'Batal',
+        onAction: () => pantry.undoDelete(it.id),
+      );
       return;
     }
 
@@ -156,126 +191,103 @@ class _PantryPageState extends State<PantryPage> {
       location: result['location'] as String,
       expiresOn: result['expiresOn'] as DateTime?,
     );
-    setState(() {
-      final i = _items.indexWhere((e) => e.id == it.id);
-      if (i != -1) _items[i] = updated;
-    });
-    _toast('${updated.name} diperbarui');
-    // TODO: kirim perubahan ke API (PATCH /pantry/items/<id>/).
+    final ok = await pantry.update(updated);
+    // Kalau gagal, pesan error sudah ditampilkan lewat _showActionError.
+    if (ok && mounted) showAppSnackBar(context, '${updated.name} diperbarui');
+  }
+
+  /// Buka form tambah (struk atau manual), lalu kirim hasilnya ke Provider.
+  Future<void> _add(PantryProvider pantry, Widget page, {required bool manual}) async {
+    final result = await Navigator.push<Map<String, dynamic>>(
+      context,
+      MaterialPageRoute(builder: (_) => page),
+    );
+    if (result == null || !mounted) return;
+    final payload = manual ? {'source': 'manual', 'items': [result]} : result;
+    final ok = await pantry.add(payload);
+    if (ok && mounted) showAppSnackBar(context, 'Bahan ditambahkan');
   }
 
   // --- Tombol "+ Tambah bahan" -> modal -> form scan / manual -----------------
-  Widget _addBar() => _button(
+  Widget _addBar(PantryProvider pantry) => _button(
         '+ Tambah bahan',
         () => showAddItemSheet(
           context,
-          onScan: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const ScanReceiptPage()),
-          ),
-          onManual: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const InputManualPage()),
-          ),
+          onScan: () => _add(pantry, const ScanReceiptPage(), manual: false),
+          onManual: () => _add(pantry, const InputManualPage(), manual: true),
         ),
         primary: true,
         height: 46,
       );
 
   // --- Cari bahan: tinggi 48, putih, garis #A6A6A6 -------------------------
-  Widget _searchField() => Material(
-      color: const Color(0xFFFFFFFF),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(6),
-        side: const BorderSide(color: Color(0xFFA6A6A6)),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(6),
-        onTap: () => showSearchStockModal(
-          context,
-          items: _items,
-          today: _today,
-          onEdit: _edit,
+  Widget _searchField(PantryProvider pantry) => Material(
+        color: const Color(0xFFFFFFFF),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(6),
+          side: const BorderSide(color: Color(0xFFA6A6A6)),
         ),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 48),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          alignment: Alignment.centerLeft,
-          child: const Text(
-            'Cari nama bahan…',
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 14,
-              height: 20 / 14,
-              fontWeight: FontWeight.w400,
-              color: Color(0xFF616161),
-              leadingDistribution: TextLeadingDistribution.even,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(6),
+          onTap: () => showSearchStockModal(
+            context,
+            items: pantry.items,
+            today: pantry.today,
+            onEdit: _edit,
+          ),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            alignment: Alignment.centerLeft,
+            child: Text('Cari nama bahan…', style: _inter(14, 20, FontWeight.w400, color: const Color(0xFF616161))),
+          ),
+        ),
+      );
+
+  // --- Chip dropdown "Semua stok": #F0F0F0, radius 22 ----------------------
+  Widget _filterChip(PantryProvider pantry) => Material(
+        color: const Color(0xFFF0F0F0),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: const BorderSide(color: Color(0xFFA6A6A6)),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: () async {
+            final picked = await showExpiryFilterSheet(
+              context,
+              currentFilter: pantry.filter,
+              countFor: pantry.countFor,
+            );
+            if (picked != null) pantry.setFilter(picked);
+          },
+          child: Container(
+            height: 46,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: Text(
+                    pantry.filter.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _inter(14, 20, FontWeight.w500),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Icon(Icons.keyboard_arrow_down, size: 16, color: _ink),
+              ],
             ),
           ),
         ),
-      ),
-    );
-
-  // --- Chip dropdown "Semua stok": #F0F0F0, radius 22 ----------------------
-  Widget _filterChip() => Material(
-      color: const Color(0xFFF0F0F0),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
-        side: const BorderSide(color: Color(0xFFA6A6A6)),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(22),
-        onTap: () async {
-          final picked = await showExpiryFilterSheet(
-            context,
-            currentFilter: _filter,
-            countFor: (f) =>
-                _items.where((it) => _matchesFilter(it, f, _today)).length,
-          );
-          if (picked != null && mounted) {
-            setState(() => _filter = picked);
-          }
-        },
-        child: Container(
-          height: 46,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Flexible(
-                child: Text(
-                  _filter.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 14,
-                    height: 20 / 14,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xFF292929),
-                    leadingDistribution: TextLeadingDistribution.even,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              const Icon(Icons.keyboard_arrow_down, size: 16, color: Color(0xFF292929)),
-            ],
-          ),
-        ),
-      ),
-    );
-
-  // --- Tombol urutan: secondary, tinggi 48 ---------------------------------
-  Widget _sortButton() => SizedBox(
-        width: double.infinity,
-        child: _button('Urut: ${_sort.label}', () => setState(() => _sort = _sort.next)),
       );
 
   // --- "N bahan · Ketuk bahan untuk detail" ---------------------------------
   Widget _countRow(int n) => Text.rich(
         TextSpan(children: [
-          TextSpan(text: '$n', style: TextStyle(fontFamily: 'Inter', fontSize: 13, height: 19 / 13, fontWeight: FontWeight.w600, color: const Color(0xFF292929), leadingDistribution: TextLeadingDistribution.even)),
-          TextSpan(text: ' bahan · Ketuk bahan untuk detail', style: TextStyle(fontFamily: 'Inter', fontSize: 13, height: 19 / 13, fontWeight: FontWeight.w400, color: const Color(0xFF292929), leadingDistribution: TextLeadingDistribution.even)),
+          TextSpan(text: '$n', style: _inter(13, 19, FontWeight.w600)),
+          TextSpan(text: ' bahan · Ketuk bahan untuk detail', style: _inter(13, 19, FontWeight.w400)),
         ]),
       );
 }
@@ -304,140 +316,9 @@ Widget _button(
         child: Text(
           label,
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 15,
-            height: 22 / 15,
-            fontWeight: FontWeight.w600,
-            color: primary ? const Color(0xFFFFFFFF) : const Color(0xFF292929),
-            leadingDistribution: TextLeadingDistribution.even,
-          ),
+          style: _inter(15, 22, FontWeight.w600, color: primary ? const Color(0xFFFFFFFF) : _ink),
         ),
       ),
     ),
   );
-}
-
-// ---------------------------------------------------------------------------
-// Model & data buatan
-// ---------------------------------------------------------------------------
-
-enum StockFilter {
-  all('Semua stok'),
-  expiringSoon('Segera kedaluwarsa'),
-  noDate('Tanggal belum diketahui'),
-  expired('Kedaluwarsa');
-
-  const StockFilter(this.label);
-  final String label;
-}
-
-enum StockSort {
-  expiry('Segera kedaluwarsa'),
-  name('Nama A–Z');
-
-  const StockSort(this.label);
-  final String label;
-
-  StockSort get next => this == expiry ? name : expiry;
-}
-
-class PantryItem {
-  const PantryItem({
-    required this.id,
-    required this.name,
-    required this.quantity,
-    required this.category,
-    required this.location,
-    this.unit = 'gram (g)',
-    this.expiresOn,
-  });
-
-  final String id;
-  final String name;
-  final double quantity;
-  final String unit;
-  final String category;
-  final String location;
-  final DateTime? expiresOn; // null = tanggal belum diketahui
-
-  /// Salinan dengan nilai baru (expiresOn null = tanggal dihapus).
-  PantryItem edited({
-    required String name,
-    required double quantity,
-    required String unit,
-    required String category,
-    required String location,
-    required DateTime? expiresOn,
-  }) =>
-      PantryItem(
-        id: id,
-        name: name,
-        quantity: quantity,
-        unit: unit,
-        category: category,
-        location: location,
-        expiresOn: expiresOn,
-      );
-
-  static const _months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-    'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
-  ];
-
-  /// "Jumlah: 620 gram (g)"
-  String get quantityLabel {
-    final q = quantity == quantity.roundToDouble()
-        ? quantity.toStringAsFixed(0)
-        : quantity.toString();
-    return 'Jumlah: $q $unit';
-  }
-
-  /// Selisih hari kalender (null jika tanggal belum diketahui).
-  int? daysLeft(DateTime today) {
-    final d = expiresOn;
-    if (d == null) return null;
-    final a = DateTime(today.year, today.month, today.day);
-    final b = DateTime(d.year, d.month, d.day);
-    return b.difference(a).inDays;
-  }
-
-  /// "1 hari lagi" / "Hari ini" / "Kedaluwarsa 2 hari lalu" / "Tanggal belum diketahui"
-  String expiryLabel(DateTime today) {
-    final n = daysLeft(today);
-    if (n == null) return 'Tanggal belum diketahui';
-    if (n < 0) return 'Kedaluwarsa ${-n} hari lalu';
-    if (n == 0) return 'Hari ini';
-    return '$n hari lagi';
-  }
-
-  /// "31 Okt 2026"
-  String? get expiryDateLabel {
-    final d = expiresOn;
-    if (d == null) return null;
-    return '${d.day} ${_months[d.month - 1]} ${d.year}';
-  }
-}
-
-/// Data buatan (angka dari frame Figma), kedaluwarsa dihitung dari [today].
-/// Ganti dengan data dari API Modul 2 kalau sudah tersambung.
-List<PantryItem> sampleItems(DateTime today) {
-  DateTime? inDays(int? n) => n == null
-      ? null
-      : DateTime(today.year, today.month, today.day).add(Duration(days: n));
-  PantryItem i(String id, String name, double q, String cat, String loc, int? days) =>
-      PantryItem(
-        id: id,
-        name: name,
-        quantity: q,
-        category: cat,
-        location: loc,
-        expiresOn: inDays(days),
-      );
-  return [
-    i('1', 'Daging Ayam', 620, 'Daging & Seafood', 'Kulkas', 1),
-    i('2', 'Jagung Manis', 120, 'Sayur & Buah', 'Kulkas', 60),
-    i('3', 'Bihun', 300, 'Beras & Karbohidrat', 'Suhu Ruang', null),
-    i('4', 'Garam', 20, 'Bumbu & Minyak', 'Suhu Ruang', null),
-  ];
 }
