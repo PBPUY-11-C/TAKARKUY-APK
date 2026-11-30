@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/theme/app_colors.dart';
+import '../password_requirements.dart';
+import '../signup_validation.dart';
 import 'food_preference_fields.dart';
 
 enum AccountSetting {
@@ -49,8 +51,13 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
   late final Map<String, dynamic> _values;
   bool _saving = false;
   bool _conflict = false;
+  bool _passwordSubmitted = false;
   String? _error;
   final Map<String, String> _avoided = {};
+  final Set<String> _visiblePasswords = {};
+
+  bool get _changingPassword => widget.setting == AccountSetting.password;
+  String get _newPassword => _values['new_password1'] as String? ?? '';
 
   @override
   void initState() {
@@ -77,7 +84,9 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
   }
 
   Future<void> _save() async {
-    if (_saving || _conflict || !_form.currentState!.validate()) return;
+    if (_saving || _conflict) return;
+    if (_changingPassword) setState(() => _passwordSubmitted = true);
+    if (!_form.currentState!.validate()) return;
     _form.currentState!.save();
     final body = switch (widget.setting) {
       AccountSetting.account => {
@@ -113,6 +122,16 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
         body,
       );
       if (mounted) {
+        if (_changingPassword) {
+          _form.currentState!.reset();
+          setState(() {
+            _passwordSubmitted = false;
+            _visiblePasswords.clear();
+            _values.remove('old_password');
+            _values.remove('new_password1');
+            _values.remove('new_password2');
+          });
+        }
         if (widget.onSaved != null) {
           widget.onSaved!();
         } else {
@@ -136,6 +155,8 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
     bool secret = false,
     bool optional = false,
   }) {
+    final canReveal = _changingPassword && secret;
+    final visible = _visiblePasswords.contains(key);
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Column(
@@ -182,18 +203,58 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                     : Icons.person_outline,
                 size: 18,
               ),
+              suffixIcon: canReveal
+                  ? IconButton(
+                      tooltip: visible
+                          ? 'Sembunyikan ${label.toLowerCase()}'
+                          : 'Lihat ${label.toLowerCase()}',
+                      icon: Icon(
+                        visible
+                            ? Icons.visibility_off_outlined
+                            : Icons.visibility_outlined,
+                        size: 18,
+                      ),
+                      onPressed: _saving
+                          ? null
+                          : () => setState(() {
+                              if (!_visiblePasswords.remove(key)) {
+                                _visiblePasswords.add(key);
+                              }
+                            }),
+                    )
+                  : null,
             ),
-            obscureText: secret,
-            keyboardType: key == 'email'
+            obscureText: secret && !visible,
+            autocorrect: !secret,
+            enableSuggestions: !secret,
+            keyboardType: secret
+                ? TextInputType.visiblePassword
+                : key == 'email'
                 ? TextInputType.emailAddress
                 : TextInputType.text,
             enabled: !_saving,
+            autovalidateMode: canReveal && _passwordSubmitted
+                ? AutovalidateMode.always
+                : AutovalidateMode.disabled,
             validator: (value) {
-              if (!optional && (value == null || value.trim().isEmpty)) {
+              if (key == 'new_password1') {
+                return SignupValidation.password(value);
+              }
+              if (key == 'new_password2') {
+                return SignupValidation.confirmation(value, _newPassword);
+              }
+              final text = value ?? '';
+              if (!optional && (secret ? text.isEmpty : text.trim().isEmpty)) {
                 return 'Wajib diisi.';
               }
               return null;
             },
+            onChanged: canReveal
+                ? (value) => setState(() {
+                    _values[key] = value;
+                    _error = null;
+                  })
+                : null,
             onSaved: (value) =>
                 _values[key] = secret ? value ?? '' : value?.trim(),
           ),
@@ -333,10 +394,26 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                 onAdd: (code, name) => setState(() => _avoided[code] = name),
                 onRemove: (code) => setState(() => _avoided.remove(code)),
               ),
-            if (widget.setting == AccountSetting.password) ...[
+            if (_changingPassword) ...[
+              if (widget.embedded) ...[
+                Text(
+                  'Ganti kata sandi',
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(fontSize: 14, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 16),
+              ],
               _field('old_password', 'Kata sandi lama', secret: true),
               _field('new_password1', 'Kata sandi baru', secret: true),
-              _field('new_password2', 'Ulangi kata sandi baru', secret: true),
+              _field(
+                'new_password2',
+                'Konfirmasi kata sandi baru',
+                secret: true,
+              ),
+              PasswordRequirements(
+                password: _newPassword,
+                confirmation: _values['new_password2'] as String? ?? '',
+              ),
             ],
             const SizedBox(height: 16),
             if (_error case final message?)
@@ -364,6 +441,8 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                     ? 'Muat ulang profil'
                     : isPreferences
                     ? 'Simpan Preferensi Makanan'
+                    : _changingPassword
+                    ? 'Simpan Kata Sandi'
                     : widget.embedded &&
                           widget.setting == AccountSetting.account
                     ? 'Simpan Profil'

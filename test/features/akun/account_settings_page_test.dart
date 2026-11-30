@@ -50,12 +50,59 @@ void main() {
         ),
       );
       if (setting == AccountSetting.password) {
-        for (var i = 0; i < 3; i++) {
-          await tester.enterText(
-            find.byType(TextFormField).at(i),
-            i == 0 ? 'TestLama12!' : 'TestBaru34!',
+        final fields = find.byType(TextFormField);
+        final editors = find.byType(EditableText);
+        const labels = [
+          'kata sandi lama',
+          'kata sandi baru',
+          'konfirmasi kata sandi baru',
+        ];
+        for (var i = 0; i < labels.length; i++) {
+          final show = find.byTooltip('Lihat ${labels[i]}');
+          expect(
+            tester.widget<EditableText>(editors.at(i)).obscureText,
+            isTrue,
           );
+          await tester.tap(show);
+          await tester.pump();
+          for (var j = 0; j < labels.length; j++) {
+            expect(
+              tester.widget<EditableText>(editors.at(j)).obscureText,
+              j != i,
+            );
+          }
+          await tester.tap(find.byTooltip('Sembunyikan ${labels[i]}'));
+          await tester.pump();
         }
+        await tester.enterText(fields.at(0), 'sandi-lama');
+        await tester.enterText(fields.at(1), 'lemah');
+        await tester.enterText(fields.at(2), 'beda');
+        final save = find.text('Simpan Kata Sandi');
+        await tester.ensureVisible(save);
+        await tester.tap(save);
+        await tester.pumpAndSettle();
+        expect(find.text('Gunakan minimal 8 karakter.'), findsOneWidget);
+        expect(find.text('Kata sandi belum cocok.'), findsOneWidget);
+        expect(sent, isNull);
+
+        await tester.enterText(fields.at(1), 'TestBaru34!');
+        await tester.enterText(fields.at(2), 'TestBaru34!');
+        final semantics = tester.ensureSemantics();
+        try {
+          await tester.pumpAndSettle();
+          for (final label in [
+            'Min 8',
+            'Kapital',
+            'Angka',
+            'Simbol',
+            'Cocok',
+          ]) {
+            expect(find.bySemanticsLabel('$label: terpenuhi'), findsOneWidget);
+          }
+        } finally {
+          semantics.dispose();
+        }
+        expect(find.text('Kata sandi belum cocok.'), findsNothing);
       }
       if (setting == AccountSetting.preferences) {
         for (final label in [
@@ -89,11 +136,11 @@ void main() {
         await tester.tap(remove);
         await tester.pumpAndSettle();
       }
-      final save = find.text(
-        setting == AccountSetting.preferences
-            ? 'Simpan Preferensi Makanan'
-            : 'Simpan',
-      );
+      final save = find.text(switch (setting) {
+        AccountSetting.preferences => 'Simpan Preferensi Makanan',
+        AccountSetting.password => 'Simpan Kata Sandi',
+        AccountSetting.account => 'Simpan',
+      });
       await tester.ensureVisible(save);
       await tester.tap(save);
       await tester.pumpAndSettle();
@@ -112,7 +159,7 @@ void main() {
           expect(body['avoided_ingredients'], ['WORTEL']);
           expect(body['version'], 3);
         case AccountSetting.password:
-          expect(body['old_password'], 'TestLama12!');
+          expect(body['old_password'], 'sandi-lama');
           expect(body['new_password2'], 'TestBaru34!');
       }
     });
