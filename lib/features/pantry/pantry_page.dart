@@ -1,3 +1,5 @@
+import '../../core/theme/app_colors.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -71,6 +73,34 @@ class _PantryViewState extends State<_PantryView> {
     });
   }
 
+  void _deleteWithUndo(PantryProvider pantry, PantryItem it) {
+    pantry.deleteWithUndo(it);
+    setState(() => _expandedId = null); // tutup kartu yang terbuka
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('${it.name} dihapus'),
+          duration: pantry.undoWindow,
+          action: SnackBarAction(
+            label: 'Batal',
+            onPressed: () => pantry.undoDelete(it.id),
+          ),
+        ),
+      );
+  }
+
+  Widget _swipeDeleteBackground() => Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 24),
+        decoration: BoxDecoration(
+          color: AppColors.danger,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: const Icon(Icons.delete_outline, color: Colors.white),
+      );
+
   @override
   Widget build(BuildContext context) {
     final pantry = context.watch<PantryProvider>();
@@ -121,16 +151,22 @@ class _PantryViewState extends State<_PantryView> {
             Text('Tidak ada bahan yang cocok.', style: _inter(14, 20, FontWeight.w400))
           else
             for (final it in items) ...[
-              PantryCard(
-                name: it.name,
-                quantity: it.quantityLabel,
-                expiry: it.expiryLabel(pantry.today),
-                category: it.category,
-                location: it.location,
-                expiryDate: it.expiryDateLabel ?? 'Tanggal belum diketahui',
-                expanded: _expandedId == it.id,
-                onToggle: () => setState(() => _expandedId = _expandedId == it.id ? null : it.id),
-                onEdit: () => _edit(it),
+              Dismissible(
+                key: ValueKey(it.id),
+                direction: DismissDirection.endToStart,
+                background: _swipeDeleteBackground(),
+                onDismissed: (_) => _deleteWithUndo(pantry, it),
+                child: PantryCard(
+                  name: it.name,
+                  quantity: it.quantityLabel,
+                  expiry: it.expiryLabel(pantry.today),
+                  category: it.category,
+                  location: it.location,
+                  expiryDate: it.expiryDateLabel ?? 'Tanggal belum diketahui',
+                  expanded: _expandedId == it.id,
+                  onToggle: () => setState(() => _expandedId = _expandedId == it.id ? null : it.id),
+                  onEdit: () => _edit(it),
+                ),
               ),
               const SizedBox(height: 16),
             ],
