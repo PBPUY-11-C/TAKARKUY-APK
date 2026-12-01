@@ -49,6 +49,21 @@ void main() {
           ),
         ),
       );
+      if (setting == AccountSetting.account) {
+        final email = find.byType(TextFormField).at(2);
+        final verification = find.text('Verifikasi perubahan email');
+        expect(verification, findsNothing);
+        await tester.enterText(email, 'baru@example.com');
+        await tester.pumpAndSettle();
+        expect(verification, findsOneWidget);
+        final save = find.text('Simpan');
+        await tester.ensureVisible(save);
+        await tester.tap(save);
+        await tester.pumpAndSettle();
+        expect(find.text('Wajib diisi.'), findsOneWidget);
+        expect(sent, isNull);
+        await tester.enterText(find.byType(TextFormField).last, 'SandiLama1!');
+      }
       if (setting == AccountSetting.password) {
         final fields = find.byType(TextFormField);
         final editors = find.byType(EditableText);
@@ -77,7 +92,7 @@ void main() {
         await tester.enterText(fields.at(0), 'sandi-lama');
         await tester.enterText(fields.at(1), 'lemah');
         await tester.enterText(fields.at(2), 'beda');
-        final save = find.text('Simpan Kata Sandi');
+        final save = find.text('Perbarui Sandi');
         await tester.ensureVisible(save);
         await tester.tap(save);
         await tester.pumpAndSettle();
@@ -138,7 +153,7 @@ void main() {
       }
       final save = find.text(switch (setting) {
         AccountSetting.preferences => 'Simpan Preferensi Makanan',
-        AccountSetting.password => 'Simpan Kata Sandi',
+        AccountSetting.password => 'Perbarui Sandi',
         AccountSetting.account => 'Simpan',
       });
       await tester.ensureVisible(save);
@@ -150,6 +165,8 @@ void main() {
       switch (setting) {
         case AccountSetting.account:
           expect(body['avatar'], 'chef');
+          expect(body['email'], 'baru@example.com');
+          expect(body['current_password'], 'SandiLama1!');
           expect(body['version'], 3);
         case AccountSetting.preferences:
           expect(body['servings'], 4);
