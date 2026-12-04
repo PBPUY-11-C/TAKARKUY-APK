@@ -16,16 +16,27 @@ void main() {
   testWidgets('login valid menyimpan token dan membuka dashboard', (
     tester,
   ) async {
-    final client = MockClient(
-      (_) async => http.Response(
+    
+    final client = MockClient((request) async {
+      if (request.method == 'GET' &&
+          request.url.path == '/api/dashboard/recipes/') {
+        return http.Response(
+          jsonEncode([]),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      return http.Response(
         jsonEncode({
           'status': true,
           'username': 'attarrais',
           'token': 'token-123',
         }),
         200,
-      ),
-    );
+        headers: {'content-type': 'application/json'},
+      );
+    });
+
     await tester.pumpWidget(TakarKuyApp(client: client));
     await tester.tap(find.text('Akun'));
     await tester.pumpAndSettle();

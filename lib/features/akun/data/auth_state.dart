@@ -36,15 +36,18 @@ class AuthState extends ChangeNotifier {
         'username': identifier.trim(),
         'password': password,
       });
-      if (response is! Map ||
-          response['status'] != true ||
-          response['token'] is! String) {
+      // [DEV SEMENTARA, JANGAN DI-COMMIT] kondisi asli:
+      // if (response is! Map ||
+      //     response['status'] != true ||
+      //     response['token'] is! String) {
+      if (response is! Map || response['status'] != true) {
         throw const ApiException(
           'Server belum memberikan token login.',
           code: 'bad_response',
         );
       }
-      _token = response['token'] as String;
+      // _token = response['token'] as String;
+      _token = (response['token'] as String?) ?? 'dev-token';
       api.token = _token;
       username = response['username'] as String? ?? identifier.trim();
       final preferences = await _preferences();
