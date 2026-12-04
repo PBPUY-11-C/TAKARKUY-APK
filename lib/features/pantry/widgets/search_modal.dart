@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:takarkuy_apk/core/utils/debouncer.dart';
 import '../pantry_page.dart';
 import 'pantry_card.dart';
 
@@ -76,17 +77,23 @@ class _SearchStockContent extends StatefulWidget {
 }
 
 class _SearchStockContentState extends State<_SearchStockContent> {
+  static const _searchDelay = Duration(milliseconds: 300);
+
   late final _controller = TextEditingController(text: widget.initialQuery);
+  final _debouncer = Debouncer(delay: _searchDelay);
+
+  late String _query = widget.initialQuery.trim();
   String? _expandedId;
 
   @override
   void dispose() {
+    _debouncer.dispose(); // batalkan proses yang tertunda agar tidak jalan setelah modal ditutup
     _controller.dispose();
     super.dispose();
   }
 
   List<PantryItem> get _results {
-    final q = _controller.text.trim().toLowerCase();
+    final q = _query.toLowerCase();
     if (q.isEmpty) return const [];
     return widget.items
         .where((it) => it.name.toLowerCase().contains(q))
@@ -95,7 +102,7 @@ class _SearchStockContentState extends State<_SearchStockContent> {
 
   @override
   Widget build(BuildContext context) {
-    final query = _controller.text.trim();
+    final query = _query;
     final results = _results;
 
     return Column(
@@ -162,7 +169,12 @@ class _SearchStockContentState extends State<_SearchStockContent> {
                   child: TextField(
                     controller: _controller,
                     autofocus: true,
-                    onChanged: (_) => setState(() => _expandedId = null),
+                    onChanged: (value) => _debouncer.run(() {
+                                setState(() {
+                                  _query = value.trim();
+                                  _expandedId = null;
+                                });
+                              }),
                     cursorColor: const Color(0xFF292929),
                     style: const TextStyle(
                       fontFamily: 'Inter',

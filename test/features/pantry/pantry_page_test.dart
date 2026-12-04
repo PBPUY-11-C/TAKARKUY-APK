@@ -135,7 +135,7 @@ void main() {
 
       expect(countText(4), findsOneWidget);
       expect(find.text('Daging Ayam'), findsOneWidget);
-      expect(find.text('Jumlah: 620 g'), findsOneWidget);
+      expect(find.text('Jumlah: 620 gram (g)'), findsOneWidget);
     });
 
     testWidgets('stok kosong: tampil pesan ajakan menambah bahan', (tester) async {
@@ -187,50 +187,83 @@ void main() {
       expect(find.text('3 hari lagi'), findsOneWidget);
       expect(find.text('Tanggal belum diketahui'), findsOneWidget);
       expect(find.text('Jumlah: 1.5 liter'), findsOneWidget); // desimal tetap tampil
-      expect(find.text('Jumlah: 100 g'), findsOneWidget); // bulat tanpa .0
+      expect(find.text('Jumlah: 100 gram (g)'), findsOneWidget); // bulat tanpa .0
     });
   });
 
-  group('pencarian', () {
-    testWidgets('menyaring daftar berdasarkan nama', (tester) async {
-      await openPage(tester);
+    group('pencarian', () {
+    // Jeda debounce pencarian 300 ms; 350 ms cukup untuk melewatinya.
+    const afterDebounce = Duration(milliseconds: 350);
 
-      // Tambahkan di awal setiap tes pencarian sebelum enterText:
+    Future<void> openSearch(WidgetTester tester) async {
+      await openPage(tester);
       await tester.tap(find.text('Cari nama bahan…'));
       await tester.pumpAndSettle();
+    }
+
+    testWidgets('menyaring daftar berdasarkan nama', (tester) async {
+      await openSearch(tester);
 
       await tester.enterText(find.byType(TextField), 'Bihun');
-      await tester.pump();
+      await tester.pump(afterDebounce);
 
       expect(find.text('Bihun'), findsAtLeastNWidgets(1));
       expect(find.text('Udang'), findsNothing);
-      expect(find.text('1 hasil untuk "Bihun"'), findsOneWidget); // sesuaikan dengan kata yang diketik
+      expect(find.text('1 hasil untuk "Bihun"'), findsOneWidget);
     });
 
     testWidgets('tidak peka huruf besar/kecil', (tester) async {
-      await openPage(tester);
-
-      await tester.tap(find.text('Cari nama bahan…'));
-      await tester.pumpAndSettle();
+      await openSearch(tester);
 
       await tester.enterText(find.byType(TextField), 'BIHUN');
-      await tester.pump();
+      await tester.pump(afterDebounce);
 
       expect(find.text('Bihun'), findsAtLeastNWidgets(1));
-      expect(find.text('1 hasil untuk "BIHUN"'), findsOneWidget); // sesuaikan dengan kata yang diketik
+      expect(find.text('1 hasil untuk "BIHUN"'), findsOneWidget);
     });
 
     testWidgets('tanpa hasil: tampil pesan kosong dan hitungan 0', (tester) async {
-      await openPage(tester);
-
-      await tester.tap(find.text('Cari nama bahan…'));
-      await tester.pumpAndSettle();
+      await openSearch(tester);
 
       await tester.enterText(find.byType(TextField), 'zzz');
-      await tester.pump();
+      await tester.pump(afterDebounce);
 
       expect(find.text('0 hasil untuk "zzz"'), findsOneWidget);
       expect(find.text('Tidak ada bahan yang cocok.'), findsOneWidget);
+    });
+
+    testWidgets('hasil baru muncul setelah jeda, bukan di tiap ketikan', (tester) async {
+      await openSearch(tester);
+
+      await tester.enterText(find.byType(TextField), 'Bi');
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.textContaining('hasil untuk'), findsNothing); // masih menunggu
+
+      await tester.pump(afterDebounce);
+      expect(find.text('1 hasil untuk "Bi"'), findsOneWidget);
+    });
+
+    testWidgets('mengetik lagi sebelum jeda selesai hanya memproses kata terakhir', (tester) async {
+      await openSearch(tester);
+
+      await tester.enterText(find.byType(TextField), 'zzz');
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.enterText(find.byType(TextField), 'Bihun');
+      await tester.pump(afterDebounce);
+
+      expect(find.text('0 hasil untuk "zzz"'), findsNothing); // "zzz" tidak pernah diproses
+      expect(find.text('1 hasil untuk "Bihun"'), findsOneWidget);
+    });
+
+    testWidgets('menutup modal sebelum jeda selesai tidak menimbulkan error', (tester) async {
+      await openSearch(tester);
+
+      await tester.enterText(find.byType(TextField), 'Bihun');
+      await tester.tap(find.text('‹ Kembali'));
+      await tester.pumpAndSettle();
+      await tester.pump(afterDebounce); // timer yang tertunda sudah dibatalkan saat modal ditutup
+
+      expect(find.text('Pencarian stok'), findsNothing);
     });
   });
 
@@ -278,8 +311,8 @@ void main() {
 
       await tester.tap(find.text('Daging Ayam'));
       await tester.pumpAndSettle();
-      expect(find.text('daging_seafood'), findsOneWidget);
-      expect(find.text('chiller'), findsOneWidget);
+      expect(find.text('Daging & Seafood'), findsOneWidget);
+      expect(find.text('Kulkas'), findsOneWidget);
       expect(find.text('Ubah'), findsOneWidget);
 
       await tester.tap(find.text('Daging Ayam'));
@@ -296,7 +329,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Ubah'), findsOneWidget);
-      expect(find.text('sayur_buah'), findsOneWidget); // kategori Jagung Manis
+      expect(find.text('Sayur & Buah'), findsOneWidget); // kategori Jagung Manis
     });
 
     testWidgets('tombol Ubah membuka form Edit bahan berisi data kartu', (tester) async {
@@ -351,7 +384,7 @@ void main() {
     });
   });
 
-    group('edit dan hapus dari halaman stok', () {
+  group('edit dan hapus dari halaman stok', () {
     late List<http.Request> log;
     setUp(() => log = []);
 
@@ -439,6 +472,64 @@ void main() {
 
       await tester.pump(const Duration(seconds: 5));
       expect(posts('/delete/'), isEmpty);
+    });
+  });
+
+  group('geser untuk hapus', () {
+    final name = sampleItems(testToday).first.name;
+
+    testWidgets('geser ke kiri menyembunyikan kartu dan menampilkan Batal',
+        (tester) async {
+      await openPage(tester);
+
+      await tester.drag(find.text(name), const Offset(-600, 0));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tomat'), findsNothing);
+      expect(find.text('Batal'), findsOneWidget);
+
+      // habiskan jendela undo supaya tidak ada Timer menggantung di akhir tes
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('Batal mengembalikan kartu dan tidak mengirim DELETE',
+        (tester) async {
+      final log = <http.Request>[];
+      await openPage(tester, log: log);
+
+      await tester.drag(find.text(name), const Offset(-600, 0));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+
+      expect(find.text(name), findsOneWidget);
+      expect(log.where((r) => r.method == 'DELETE'), isEmpty);
+    });
+
+    testWidgets('tanpa Batal, DELETE terkirim setelah jendela undo habis',
+        (tester) async {
+      final log = <http.Request>[];
+      await openPage(tester, log: log);
+
+      await tester.drag(find.text(name), const Offset(-600, 0));
+      await tester.pumpAndSettle();                    // animasi geser selesai, onDismissed jalan
+      await tester.pump(const Duration(seconds: 5));   // jendela undo habis, DELETE terkirim
+      await tester.pumpAndSettle();
+      
+      expect(
+        log.where((r) => r.url.path.endsWith('/delete/')),
+        hasLength(1),
+      );
+    });
+
+    testWidgets('geser ke kanan tidak menghapus apa pun', (tester) async {
+      await openPage(tester);
+
+      await tester.drag(find.text(name), const Offset(600, 0));
+      await tester.pumpAndSettle();
+
+      expect(find.text(name), findsOneWidget);
     });
   });
 }
