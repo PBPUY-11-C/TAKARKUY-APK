@@ -1,0 +1,243 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:takarkuy_apk/core/api/api_client.dart';
+import 'package:takarkuy_apk/core/theme/app_theme.dart';
+import 'package:takarkuy_apk/features/recipe_book/screens/cooking_mode_page.dart';
+import 'package:takarkuy_apk/features/recipe_book/screens/recipe_detail_page.dart';
+import 'package:takarkuy_apk/features/recipe_book/widgets/cooking_timer_ring.dart';
+
+http.Response _json(Object body, [int status = 200]) => http.Response(
+  jsonEncode(body),
+  status,
+  headers: {'content-type': 'application/json; charset=utf-8'},
+);
+
+Map<String, dynamic> _sampleDetail() => {
+  'recipe_code': 'RCP-MDL-0790',
+  'name': 'Asam Padeh Ikan Tongkol',
+  'meal_type': 'makan_siang',
+  'servings': 2,
+  'cost': 26500,
+  'ingredients': [
+    {
+      'ingredient_code': 'ING-IKAN',
+      'name': 'Ikan Tongkol Segar',
+      'grams': '500.0',
+      'tracked': true,
+      'missing': '500.0',
+    },
+  ],
+  'nutrition': {'calories': '595.2', 'protein': '72.5'},
+  'complete': false,
+  'unknown_expiry': false,
+  'guidance': true,
+  'steps': [
+    'Lumuri potongan ikan dengan sedikit garam.',
+    'Masak dengan api sedang selama 20 menit hingga kuah menyusut.',
+  ],
+  'favorite': false,
+  'note': null,
+};
+
+Widget _wrapWithApi(MockClient client, Widget child) {
+  final api = ApiClient(client: client, baseUrl: 'https://api.test')
+    ..token = 'token-alena';
+  return Provider<ApiClient>.value(
+    value: api,
+    child: MaterialApp(theme: AppTheme.light, home: child),
+  );
+}
+
+void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    final view =
+        TestWidgetsFlutterBinding.instance.platformDispatcher.views.first;
+    view.physicalSize = const Size(1080, 2400);
+    view.devicePixelRatio = 3;
+  });
+
+  tearDown(() {
+    TestWidgetsFlutterBinding.instance.platformDispatcher.views.first.reset();
+  });
+
+  test('extractMinutesFromStep membaca angka menit tunggal maupun rentang', () {
+    expect(
+      extractMinutesFromStep('Masak dengan api sedang selama 20 menit.'),
+      20,
+    );
+    expect(extractMinutesFromStep('Rebus bayam 1-2 menit saja.'), 2);
+    expect(extractMinutesFromStep('Aduk rata lalu angkat.'), isNull);
+  });
+
+  testWidgets(
+    'Mode Masak mendukung swipe langkah, deteksi otomatis 20 menit, hitung mundur timer, dan lanjut ke Sudah Masak',
+    (tester) async {
+      final client = MockClient((request) async {
+        if (request.url.path == '/api/recipes/cook/preview/') {
+          return _json({
+            'name': 'Asam Padeh Ikan Tongkol',
+            'ingredients': [
+              {
+                'ingredient_code': 'ING-IKAN',
+                'name': 'Ikan Tongkol Segar',
+                'grams': '500.0',
+                'tracked': true,
+              },
+            ],
+            'nutrition': {'calories': '595.2'},
+            'complete': false,
+            'external_ingredients': [],
+            'missing': [
+              {'ingredient_code': 'ING-IKAN', 'grams': '500.0'},
+            ],
+            'batches': [],
+            'manual_batches': [],
+          });
+        }
+        return _json(_sampleDetail());
+      });
+
+      await tester.pumpWidget(
+        _wrapWithApi(
+          client,
+          const RecipeDetailPage(recipeCode: 'RCP-MDL-0790'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Mode Masak'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CookingModePage), findsOneWidget);
+      expect(find.text('Langkah 1 dari 2'), findsOneWidget);
+      // Langkah 1 tidak menyebut menit -> default 05:00.
+      expect(find.text('05:00'), findsOneWidget);
+
+      // Geser (swipe) PageView ke kiri menuju Langkah 2.
+      await tester.drag(find.byType(PageView), const Offset(-400, 0));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Langkah 2 dari 2'), findsOneWidget);
+      // Langkah 2 menyebut "selama 20 menit" -> otomatis tersetel 20:00!
+      expect(
+        find.text('Terdeteksi 20 menit dari langkah ini'),
+        findsOneWidget,
+      );
+      expect(find.text('20:00'), findsOneWidget);
+
+      // Jalankan timer 3 detik lalu jeda.
+      await tester.ensureVisible(find.text('Mulai Timer'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mulai Timer'));
+      await tester.pump(const Duration(seconds: 3));
+      expect(find.text('19:57'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Jeda Timer'));
+      await tester.tap(find.text('Jeda Timer'));
+      await tester.pump();
+      expect(find.text('Timer dijeda'), findsOneWidget);
+
+      // Tekan Selesai & Catat -> kembali ke detail dan langsung membuka lembar Sudah Masak.
+      await tester.tap(find.text('Selesai & Catat'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Catat Sudah Masak'), findsOneWidget);
+      expect(find.text('Periksa Pemakaian Stok'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Form 3-langkah Sudah Masak memvalidasi bahan kurang lalu mengirim konfirmasi masak ber-UUID',
+    (tester) async {
+      Map<String, dynamic>? submittedCook;
+      final client = MockClient((request) async {
+        if (request.url.path == '/api/recipes/cook/preview/') {
+          return _json({
+            'name': 'Asam Padeh Ikan Tongkol',
+            'ingredients': [
+              {
+                'ingredient_code': 'ING-IKAN',
+                'name': 'Ikan Tongkol Segar',
+                'grams': '500.0',
+                'tracked': true,
+              },
+            ],
+            'nutrition': {'calories': '595.2'},
+            'complete': false,
+            'external_ingredients': [],
+            'missing': [
+              {'ingredient_code': 'ING-IKAN', 'grams': '500.0'},
+            ],
+            'batches': [],
+            'manual_batches': [],
+          });
+        }
+        if (request.url.path == '/api/recipes/cook/') {
+          submittedCook = jsonDecode(request.body) as Map<String, dynamic>;
+          return _json({
+            'history_id': 88,
+            'name': 'Asam Padeh Ikan Tongkol',
+            'consumed': [],
+            'external_ingredients': submittedCook!['external_ingredients'],
+          }, 201);
+        }
+        return _json(_sampleDetail());
+      });
+
+      await tester.pumpWidget(
+        _wrapWithApi(
+          client,
+          const RecipeDetailPage(recipeCode: 'RCP-MDL-0790'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Buka lembar Sudah Masak.
+      await tester.tap(find.text('Sudah Masak'));
+      await tester.pumpAndSettle();
+
+      // Langkah 1 -> Langkah 2: Periksa Pemakaian Stok.
+      await tester.tap(find.text('Periksa Pemakaian Stok'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Bahan Kurang di Pantry'), findsOneWidget);
+
+      // Klik Lanjut Konfirmasi sebelum mencentang bahan kurang -> ditahan validasi.
+      await tester.tap(find.text('Lanjut Konfirmasi'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Centang bahan yang kurang'),
+        findsOneWidget,
+      );
+
+      // Tandai semua kekurangan sebagai bahan luar Pantry -> Lanjut ke Langkah 3.
+      await tester.tap(find.text('Tandai semua dari luar Pantry'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lanjut Konfirmasi'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Ringkasan Pencatatan Masak'), findsOneWidget);
+
+      // Konfirmasi Masak.
+      await tester.tap(find.text('Konfirmasi Masak'));
+      await tester.pumpAndSettle();
+
+      expect(submittedCook, isNotNull);
+      expect((submittedCook!['operation_key'] as String).length, 36);
+      expect(submittedCook!['external_ingredients'], [
+        {'ingredient_code': 'ING-IKAN', 'grams': '500'},
+      ]);
+      expect(
+        find.textContaining('Berhasil mencatat Sudah Masak'),
+        findsOneWidget,
+      );
+    },
+  );
+}
