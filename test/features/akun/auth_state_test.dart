@@ -8,6 +8,53 @@ import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/features/akun/data/auth_state.dart';
 
 void main() {
+  for (final offline in [false, true]) {
+    test(
+      'pemulihan sesi: ${offline ? 'offline mempertahankan token' : 'token dicabut dibersihkan'}',
+      () async {
+        SharedPreferences.setMockInitialValues({
+          'takarkuy.auth.token': 'revoked-token',
+          'takarkuy.auth.username': 'attar',
+        });
+        var requests = 0;
+        final client = MockClient((request) async {
+          requests++;
+          expect(request.url.path, '/api/auth/profile/');
+          expect(request.headers['authorization'], 'Token revoked-token');
+          if (offline) throw http.ClientException('offline');
+          return http.Response(
+            jsonEncode({
+              'error': 'Token tidak valid.',
+              'code': 'not_authenticated',
+            }),
+            403,
+          );
+        });
+        final api = ApiClient(client: client);
+        final auth = AuthState(api);
+        await auth.restoreSession();
+        expect(requests, 1);
+        expect(auth.isAuthenticated, offline);
+        expect(api.token, offline ? 'revoked-token' : isNull);
+        final storage = await SharedPreferences.getInstance();
+        expect(
+          storage.getString('takarkuy.auth.token'),
+          offline ? 'revoked-token' : isNull,
+        );
+        expect(
+          storage.getString('takarkuy.auth.username'),
+          offline ? 'attar' : isNull,
+        );
+        if (!offline) {
+          final reopened = AuthState(ApiClient(client: client));
+          await reopened.restoreSession();
+          expect(reopened.isAuthenticated, isFalse);
+          expect(requests, 1);
+        }
+      },
+    );
+  }
+
   test('Ingat saya menyimpan dan memulihkan token lokal', () async {
     SharedPreferences.setMockInitialValues({});
     final client = MockClient(

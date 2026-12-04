@@ -8,6 +8,7 @@ import '../../../core/widgets/app_snackbar.dart';
 import '../auth_error_banner.dart';
 import '../auth_layout.dart';
 import '../auth_theme.dart';
+import '../password_requirements.dart';
 
 import '../signup_validation.dart';
 
@@ -307,25 +308,9 @@ class _SignupPageState extends State<SignupPage> {
               obscure: !_showConfirmation,
               colors: colors,
             ),
-            Wrap(
-              spacing: 14,
-              runSpacing: 10,
-              children: [
-                for (final entry in {
-                  'Min 8': _password.text.length >= 8,
-                  'Kapital': SignupValidation.hasUppercase(_password.text),
-                  'Angka': SignupValidation.hasNumber(_password.text),
-                  'Simbol': SignupValidation.hasSymbol(_password.text),
-                  'Cocok':
-                      _confirmation.text.isNotEmpty &&
-                      _confirmation.text == _password.text,
-                }.entries)
-                  _Requirement(
-                    label: entry.key,
-                    satisfied: entry.value,
-                    colors: colors,
-                  ),
-              ],
+            PasswordRequirements(
+              password: _password.text,
+              confirmation: _confirmation.text,
             ),
             const SizedBox(height: 16),
             Row(
@@ -546,40 +531,6 @@ class _SignupField extends StatelessWidget {
               ),
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Requirement extends StatelessWidget {
-  const _Requirement({
-    required this.label,
-    required this.colors,
-    required this.satisfied,
-  });
-
-  final String label;
-  final AuthColors colors;
-  final bool satisfied;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: '$label: ${satisfied ? 'terpenuhi' : 'belum terpenuhi'}',
-      excludeSemantics: true,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            satisfied
-                ? Icons.check_circle_outline
-                : Icons.radio_button_unchecked,
-            size: 13,
-            color: satisfied ? colors.accent : colors.muted,
-          ),
-          const SizedBox(width: 4),
-          Text(label, style: TextStyle(fontSize: 11, color: colors.muted)),
         ],
       ),
     );

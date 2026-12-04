@@ -108,7 +108,10 @@ class AuthState extends ChangeNotifier {
       return true;
     } on ApiException catch (exception) {
       profileError = exception.message;
-      if (exception.code == 'not_authenticated') _clearAuthentication();
+      if (exception.code == 'not_authenticated') {
+        _clearAuthentication();
+        await _removeSavedSession();
+      }
       return false;
     } finally {
       profileLoading = false;
@@ -127,9 +130,7 @@ class AuthState extends ChangeNotifier {
       return false;
     } finally {
       _clearAuthentication();
-      final preferences = await _preferences();
-      await preferences?.remove(_tokenKey);
-      await preferences?.remove(_usernameKey);
+      await _removeSavedSession();
       isLoading = false;
       notifyListeners();
     }
@@ -150,7 +151,13 @@ class AuthState extends ChangeNotifier {
     _token = savedToken;
     api.token = savedToken;
     username = preferences.getString(_usernameKey);
-    notifyListeners();
+    await loadProfile();
+  }
+
+  Future<void> _removeSavedSession() async {
+    final preferences = await _preferences();
+    await preferences?.remove(_tokenKey);
+    await preferences?.remove(_usernameKey);
   }
 
   Future<SharedPreferences?> _preferences() async {

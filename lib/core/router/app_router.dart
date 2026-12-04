@@ -11,6 +11,7 @@ import 'package:takarkuy_apk/features/pantry/pantry_page.dart';
 import 'package:takarkuy_apk/features/planner/planner_page.dart';
 import 'package:takarkuy_apk/features/planner/screens/create_plan_page.dart';
 import 'package:takarkuy_apk/features/planner/screens/plan_detail_page.dart';
+import 'package:takarkuy_apk/features/recipe_book/screens/recipe_detail_page.dart';
 import 'package:takarkuy_apk/features/recipe_book/screens/recipe_list_page.dart';
 
 /// Alamat setiap halaman utama; modul memakai konstanta ini, bukan menulis string sendiri.
@@ -21,6 +22,8 @@ abstract final class AppRoutes {
   static String plannerDetail(String id) => '/planner/plans/$id';
   static const pantry = '/pantry';
   static const resep = '/resep';
+  static String resepDetail(String code) =>
+      '/resep/${Uri.encodeComponent(code)}';
   static const dashboard = '/dashboard';
   static const login = '/login';
   static const signup = '/signup';
@@ -42,7 +45,10 @@ GoRouter createAppRouter(AuthState authState) => GoRouter(
       AppRoutes.dashboard,
       AppRoutes.account,
     };
-    final isProtected = protected.contains(path) || path.startsWith('${AppRoutes.planner}/');
+    final isProtected =
+        protected.contains(path) ||
+        path.startsWith('${AppRoutes.planner}/') ||
+        path.startsWith('${AppRoutes.resep}/');
     if (isProtected && !authState.isAuthenticated) {
       return AppRoutes.login;
     }
@@ -58,6 +64,10 @@ GoRouter createAppRouter(AuthState authState) => GoRouter(
     _routeWith('/planner/plans/:id', (state) => PlanDetailPage(planId: state.pathParameters['id']!)),
     _route(AppRoutes.pantry, const PantryPage()),
     _route(AppRoutes.resep, const RecipeListPage()),
+    _routeWith(
+      '/resep/:code',
+      (state) => RecipeDetailPage(recipeCode: state.pathParameters['code']!),
+    ),
     _route(AppRoutes.dashboard, const DashboardScreen()),
     _route(AppRoutes.login, const AkunPage()),
     _route(AppRoutes.signup, const SignupPage()),

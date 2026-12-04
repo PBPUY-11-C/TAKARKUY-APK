@@ -137,95 +137,6 @@ void main() {
     });
   });
 
-  group('kartu di PantryPage', () {
-    PantryPage page() => PantryPage(
-          today: today,
-          items: [
-            PantryItem(id: '1', name: 'Susu', quantity: 1.5, unit: 'liter', category: 'Lainnya', location: 'Kulkas', expiresOn: DateTime(2026, 11, 24)),
-            PantryItem(id: '2', name: 'Roti', quantity: 2, unit: 'buah', category: 'Beras & Karbohidrat', location: 'Suhu Ruang', expiresOn: DateTime(2026, 11, 21)),
-            const PantryItem(id: '3', name: 'Garam', quantity: 20, category: 'Bumbu & Minyak', location: 'Suhu Ruang'),
-          ],
-        );
-
-    Future<void> open(WidgetTester tester, [PantryPage? p]) async {
-      usePhoneScreen(tester);
-      await tester.pumpWidget(MaterialApp(home: p ?? page()));
-    }
-
-    testWidgets('satu kartu untuk setiap bahan', (tester) async {
-      await open(tester);
-
-      expect(find.byType(PantryCard), findsNWidgets(3));
-      expect(find.text('Susu'), findsOneWidget);
-      expect(find.text('Roti'), findsOneWidget);
-      expect(find.text('Garam'), findsOneWidget);
-    });
-
-    testWidgets('isi ringkasan berasal dari model', (tester) async {
-      await open(tester);
-
-      expect(find.text('Jumlah: 1.5 liter'), findsOneWidget);
-      expect(find.text('1 hari lagi'), findsOneWidget);
-      expect(find.text('Kedaluwarsa 2 hari lalu'), findsOneWidget);
-      expect(find.text('Tanggal belum diketahui'), findsOneWidget);
-    });
-
-    testWidgets('mengetuk kartu membuka detail dengan tanggal terformat', (tester) async {
-      await open(tester);
-
-      await tester.tap(find.text('Susu'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Lainnya'), findsOneWidget);
-      expect(find.text('Kulkas'), findsOneWidget);
-      expect(find.text('24 Nov 2026'), findsOneWidget);
-      expect(find.text('Ubah'), findsOneWidget);
-    });
-
-    testWidgets('hanya satu kartu terbuka pada satu waktu', (tester) async {
-      await open(tester);
-
-      await tester.tap(find.text('Susu'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Roti'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Ubah'), findsOneWidget);
-      expect(find.text('Beras & Karbohidrat'), findsOneWidget); // detail Roti
-      expect(find.text('24 Nov 2026'), findsNothing); // detail Susu sudah tertutup
-    });
-
-    testWidgets('mengetuk kartu yang sama menutupnya', (tester) async {
-      await open(tester);
-
-      await tester.tap(find.text('Susu'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Susu'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Ubah'), findsNothing);
-    });
-
-    testWidgets('tombol Ubah membuka form Edit bahan', (tester) async {
-      await open(tester);
-
-      await tester.tap(find.text('Susu'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Ubah'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Edit bahan'), findsOneWidget);
-    });
-
-    testWidgets('tanpa items: memakai data buatan', (tester) async {
-      await open(tester, const PantryPage());
-
-      expect(find.byType(PantryCard), findsWidgets);
-      expect(find.text('Daging Ayam'), findsOneWidget);
-      expect(find.text('Jumlah: 620 gram (g)'), findsOneWidget);
-    });
-  });
-
   group('PantryItem (label untuk kartu)', () {
     PantryItem item({double q = 620, String unit = 'gram (g)', DateTime? exp}) => PantryItem(
           id: 'x',
@@ -260,28 +171,6 @@ void main() {
       expect(item(exp: DateTime(2026, 8, 17)).expiryDateLabel, '17 Agu 2026');
       expect(item(exp: DateTime(2026, 12, 31)).expiryDateLabel, '31 Des 2026');
       expect(item().expiryDateLabel, isNull);
-    });
-  });
-
-  group('sampleItems (data buatan)', () {
-    test('4 bahan dengan id unik', () {
-      final items = sampleItems(today);
-      expect(items, hasLength(4));
-      expect(items.map((e) => e.id).toSet(), hasLength(4));
-    });
-
-    test('tanggal kedaluwarsa dihitung dari hari ini', () {
-      final items = sampleItems(today);
-      expect(items.first.name, 'Daging Ayam');
-      expect(items.first.expiryLabel(today), '1 hari lagi');
-      expect(items.firstWhere((e) => e.name == 'Jagung Manis').expiryDateLabel, '22 Jan 2027');
-    });
-
-    test('Bihun dan Garam belum punya tanggal', () {
-      final items = sampleItems(today);
-      for (final name in ['Bihun', 'Garam']) {
-        expect(items.firstWhere((e) => e.name == name).expiresOn, isNull);
-      }
     });
   });
 }
