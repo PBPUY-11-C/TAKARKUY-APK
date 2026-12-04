@@ -4,7 +4,7 @@ import 'package:takarkuy_apk/core/router/app_navigation.dart';
 import 'package:takarkuy_apk/core/router/app_router.dart';
 import 'package:takarkuy_apk/features/akun/data/auth_state.dart';
 import 'package:takarkuy_apk/features/recipe_book/screens/recipe_list_page.dart';
-
+import 'package:takarkuy_apk/features/dashboard/screens/my_recipes_page.dart';
 import 'package:takarkuy_apk/features/pantry/pantry_page.dart';
 import 'package:takarkuy_apk/features/planner/planner_page.dart';
 
@@ -769,23 +769,7 @@ class EmptyState extends StatelessWidget {
 // TEMPORARY MODULE PAGES
 // ===============================
 
-class MyRecipesPage extends StatelessWidget {
-  const MyRecipesPage({super.key});
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: pageColor,
-      appBar: AppBar(
-        title: const Text('Resep Saya'),
-        backgroundColor: Colors.white,
-        foregroundColor: darkGreen,
-        elevation: 0,
-      ),
-      body: const Center(child: Text('Halaman Resep Saya')),
-    );
-  }
-}
 
 class MarketLocatorPage extends StatelessWidget {
   const MarketLocatorPage({super.key});
