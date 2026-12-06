@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
 
+import 'package:takarkuy_apk/core/theme/app_colors.dart';
 import 'package:takarkuy_apk/core/utils/debouncer.dart';
-import '../pantry_page.dart';
+import 'package:takarkuy_apk/core/widgets/status_pill.dart';
+
+import '../data/pantry_models.dart';
 import 'pantry_card.dart';
 
 /// Modal "Pencarian stok" yang meluncur dari atas layar.
-/// [onEdit] dipanggil setelah modal tertutup saat tombol Edit pada hasil ditekan.
 Future<void> showSearchStockModal(
   BuildContext context, {
   required List<PantryItem> items,
   required DateTime today,
   required ValueChanged<PantryItem> onEdit,
+  ValueChanged<PantryItem>? onMovements,
   String initialQuery = '',
 }) {
   return showGeneralDialog<void>(
@@ -18,18 +21,21 @@ Future<void> showSearchStockModal(
     barrierDismissible: true,
     barrierLabel: 'Tutup pencarian',
     barrierColor: Colors.black54,
-    transitionDuration: const Duration(milliseconds: 250),
+    transitionDuration: const Duration(milliseconds: 220),
     pageBuilder: (dialogContext, _, _) {
       return Align(
         alignment: Alignment.topCenter,
         child: Material(
-          color: const Color(0xFFF5F5F5),
-          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(10)),
+          color: AppColors.canvas,
+          borderRadius: const BorderRadius.vertical(
+            bottom: Radius.circular(24),
+          ),
           clipBehavior: Clip.antiAlias,
           child: SafeArea(
             bottom: false,
             child: ConstrainedBox(
               constraints: BoxConstraints(
+                maxWidth: 720,
                 maxHeight: MediaQuery.of(dialogContext).size.height * 0.85,
               ),
               child: _SearchStockContent(
@@ -41,6 +47,12 @@ Future<void> showSearchStockModal(
                   Navigator.pop(dialogContext);
                   onEdit(item);
                 },
+                onMovements: onMovements == null
+                    ? null
+                    : (item) {
+                        Navigator.pop(dialogContext);
+                        onMovements(item);
+                      },
               ),
             ),
           ),
@@ -64,6 +76,7 @@ class _SearchStockContent extends StatefulWidget {
     required this.initialQuery,
     required this.onClose,
     required this.onEdit,
+    this.onMovements,
   });
 
   final List<PantryItem> items;
@@ -71,6 +84,7 @@ class _SearchStockContent extends StatefulWidget {
   final String initialQuery;
   final VoidCallback onClose;
   final ValueChanged<PantryItem> onEdit;
+  final ValueChanged<PantryItem>? onMovements;
 
   @override
   State<_SearchStockContent> createState() => _SearchStockContentState();
@@ -87,7 +101,7 @@ class _SearchStockContentState extends State<_SearchStockContent> {
 
   @override
   void dispose() {
-    _debouncer.dispose(); // batalkan proses yang tertunda agar tidak jalan setelah modal ditutup
+    _debouncer.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -100,6 +114,14 @@ class _SearchStockContentState extends State<_SearchStockContent> {
         .toList();
   }
 
+  StatusPillTone _toneFor(PantryItem it) =>
+      switch (it.effectiveExpiryStatus(widget.today)) {
+        'expired' => StatusPillTone.danger,
+        'soon' => StatusPillTone.warn,
+        'ok' => StatusPillTone.safe,
+        _ => StatusPillTone.neutral,
+      };
+
   @override
   Widget build(BuildContext context) {
     final query = _query;
@@ -109,139 +131,90 @@ class _SearchStockContentState extends State<_SearchStockContent> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // --- Header -------------------------------------------------------
-        Container(
-          color: const Color(0xFFFFFFFF),
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 8, 16, 4),
+          child: Row(
             children: [
-              InkWell(
-                onTap: widget.onClose,
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: 44),
-                  alignment: Alignment.centerLeft,
-                  child: const Text(
-                    '‹ Kembali',
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 14,
-                      height: 24 / 14,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF292929),
-                      leadingDistribution: TextLeadingDistribution.even,
-                      decoration: TextDecoration.underline,
-                    ),
-                  ),
-                ),
+              IconButton(
+                tooltip: 'Kembali',
+                onPressed: widget.onClose,
+                icon: const Icon(Icons.arrow_back, color: AppColors.ink),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(width: 4),
               const Text(
                 'Pencarian stok',
                 style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 22,
-                  height: 28 / 22,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF292929),
-                  leadingDistribution: TextLeadingDistribution.even,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.ink,
                 ),
               ),
             ],
           ),
         ),
-
-        // --- Input & Hasil Pencarian --------------------------------------
         Flexible(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Kartu input pencarian + tombol Hapus pencarian
-                // Kartu input pencarian
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFFFFF),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: TextField(
-                    controller: _controller,
-                    autofocus: true,
-                    onChanged: (value) => _debouncer.run(() {
-                                setState(() {
-                                  _query = value.trim();
-                                  _expandedId = null;
-                                });
-                              }),
-                    cursorColor: const Color(0xFF292929),
-                    style: const TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 14,
-                      height: 20 / 14,
-                      fontWeight: FontWeight.w400,
-                      color: Color(0xFF292929),
-                      leadingDistribution: TextLeadingDistribution.even,
+                TextField(
+                  controller: _controller,
+                  autofocus: true,
+                  onChanged: (value) => _debouncer.run(() {
+                    setState(() {
+                      _query = value.trim();
+                      _expandedId = null;
+                    });
+                  }),
+                  decoration: InputDecoration(
+                    hintText: 'Cari nama bahan…',
+                    prefixIcon: const Icon(Icons.search, color: AppColors.muted),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                      borderSide: const BorderSide(color: AppColors.border),
                     ),
-                    decoration: const InputDecoration(
-                      isCollapsed: true,
-                      border: InputBorder.none,
-                      hintText: 'Cari nama bahan…',
-                      hintStyle: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 14,
-                        height: 20 / 14,
-                        fontWeight: FontWeight.w400,
-                        color: Color(0xFF616161),
-                        leadingDistribution: TextLeadingDistribution.even,
-                      ),
-                      contentPadding: EdgeInsets.symmetric(vertical: 8),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                      borderSide: const BorderSide(color: AppColors.border),
                     ),
                   ),
                 ),
-
-                // Hasil langsung muncul begitu ada teks
                 if (query.isNotEmpty) ...[
                   const SizedBox(height: 16),
                   Text(
                     '${results.length} hasil untuk "$query"',
                     style: const TextStyle(
-                      fontFamily: 'Inter',
                       fontSize: 13,
-                      height: 19 / 13,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF292929),
-                      leadingDistribution: TextLeadingDistribution.even,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.muted,
                     ),
                   ),
                   const SizedBox(height: 12),
                   if (results.isEmpty)
                     const Text(
                       'Tidak ada bahan yang cocok.',
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 14,
-                        height: 20 / 14,
-                        fontWeight: FontWeight.w400,
-                        color: Color(0xFF292929),
-                        leadingDistribution: TextLeadingDistribution.even,
-                      ),
+                      style: TextStyle(fontSize: 14, color: AppColors.muted),
                     )
                   else
                     for (final it in results) ...[
                       PantryCard(
                         name: it.name,
-                        quantity: it.quantityLabel,
+                        quantity: it.shortQuantityLabel,
                         expiry: it.expiryLabel(widget.today),
+                        expiryTone: _toneFor(it),
                         category: it.category,
                         location: it.location,
-                        expiryDate: it.expiryDateLabel ?? 'Tanggal belum diketahui',
+                        expiryDate:
+                            it.expiryDateLabel ?? 'Tanggal belum diketahui',
                         expanded: _expandedId == it.id,
                         onToggle: () => setState(
                           () => _expandedId = _expandedId == it.id ? null : it.id,
                         ),
                         onEdit: () => widget.onEdit(it),
+                        onMovements: widget.onMovements == null
+                            ? null
+                            : () => widget.onMovements!(it),
                       ),
                       const SizedBox(height: 12),
                     ],

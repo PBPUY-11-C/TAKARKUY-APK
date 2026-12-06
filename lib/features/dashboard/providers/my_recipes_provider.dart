@@ -25,9 +25,10 @@ class MyRecipesProvider extends ChangeNotifier {
       _recipes = await _repo.list();
     } on ApiException catch (e) {
       error = e.message;
+    } finally {
+      loading = false;
+      _notify();
     }
-    loading = false;
-    _notify();
   }
 
   /// Menyimpan resep baru; ApiException (termasuk `fields` per kolom) diteruskan ke form.

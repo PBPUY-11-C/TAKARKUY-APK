@@ -10,7 +10,8 @@ import 'package:takarkuy_apk/core/utils/optimistic.dart';
 import '../data/pantry_models.dart';
 import '../data/pantry_repository.dart';
 
-/// State halaman Stok Dapur: memuat, gagal, cache offline, filter, urutan, ubah, dan hapus dengan Batal.
+/// State halaman Stok Dapur: memuat, gagal, cache offline, filter, urutan, ubah, hapus dengan Batal,
+/// riwayat pergerakan, dan ide menu dari stok.
 class PantryProvider extends ChangeNotifier {
   PantryProvider(
     this._repo, {
@@ -41,6 +42,7 @@ class PantryProvider extends ChangeNotifier {
   /// Pesan gagal dari aksi terakhir (ubah/hapus/tambah ditolak), untuk ditampilkan lalu dihapus.
   String? actionError;
 
+  PantryRepository get repository => _repo;
   DateTime get today => _clock();
   List<PantryItem> get items => List.unmodifiable(_items);
 
@@ -87,9 +89,10 @@ class PantryProvider extends ChangeNotifier {
       } else {
         error = e.message;
       }
+    } finally {
+      loading = false;
+      _notify();
     }
-    loading = false;
-    _notify();
   }
 
   /// Menambah bahan (struk atau manual), lalu memuat ulang. True bila berhasil.
@@ -107,7 +110,9 @@ class PantryProvider extends ChangeNotifier {
 
   /// Optimistic update: layar berubah dulu, server dihubungi sesudahnya, gagal berarti dikembalikan.
   Future<bool> update(PantryItem updated) async {
-    final before = _items.cast<PantryItem?>().firstWhere((e) => e!.id == updated.id, orElse: () => null);
+    final before = _items
+        .cast<PantryItem?>()
+        .firstWhere((e) => e!.id == updated.id, orElse: () => null);
     if (before == null) return false;
     try {
       await optimistic(
@@ -155,6 +160,12 @@ class PantryProvider extends ChangeNotifier {
     _notify();
   }
 
+  Future<List<PantryMovement>> loadMovements(String itemId) =>
+      _repo.movements(itemId);
+
+  Future<List<PantryRecipeMatch>> loadRecipeMatches({int servings = 2}) =>
+      _repo.recipeMatches(servings: servings);
+
   void clearActionError() => actionError = null;
 
   Future<void> _commitDelete(String id) async {
@@ -175,19 +186,20 @@ class PantryProvider extends ChangeNotifier {
     if (i >= 0) _items[i] = item;
   }
 
-  void _restore(PantryItem item, int index) => _items.insert(index.clamp(0, _items.length), item);
+  void _restore(PantryItem item, int index) =>
+      _items.insert(index.clamp(0, _items.length), item);
 
   static bool _matches(PantryItem it, StockFilter f, DateTime today) {
-    final days = it.daysLeft(today);
+    final status = it.effectiveExpiryStatus(today);
     switch (f) {
       case StockFilter.all:
         return true;
       case StockFilter.expiringSoon:
-        return days != null && days >= 0 && days <= 7;
+        return status == 'soon';
       case StockFilter.expired:
-        return days != null && days < 0;
+        return status == 'expired';
       case StockFilter.noDate:
-        return days == null;
+        return status == 'unknown';
     }
   }
 
@@ -204,13 +216,28 @@ class PantryProvider extends ChangeNotifier {
   }
 
   Future<List<PantryItem>?> _readCache() async {
-    final raw = (await SharedPreferences.getInstance()).getString(_cacheKey);
-    if (raw == null) return null;
-    return [for (final row in jsonDecode(raw) as List) PantryItem.fromJson(row as Map<String, dynamic>)];
+    try {
+      final raw = (await SharedPreferences.getInstance()).getString(_cacheKey);
+      if (raw == null) return null;
+      return [
+        for (final row in jsonDecode(raw) as List)
+          PantryItem.fromJson(row as Map<String, dynamic>),
+      ];
+    } on Object {
+      return null;
+    }
   }
 
-  Future<void> _writeCache() async => (await SharedPreferences.getInstance())
-      .setString(_cacheKey, jsonEncode([for (final it in _items) it.toJson()]));
+  Future<void> _writeCache() async {
+    try {
+      await (await SharedPreferences.getInstance()).setString(
+        _cacheKey,
+        jsonEncode([for (final it in _items) it.toJson()]),
+      );
+    } on Object {
+      // Abaikan bila plugin SharedPreferences tidak tersedia pada platform/tes.
+    }
+  }
 
   void _notify() {
     if (!_disposed) notifyListeners();
