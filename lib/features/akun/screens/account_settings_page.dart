@@ -1,34 +1,106 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/api/api_client.dart';
-import '../../../core/theme/app_colors.dart';
-import '../password_requirements.dart';
+import 'package:takarkuy_apk/core/api/api_client.dart';
+import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
+import 'package:takarkuy_apk/core/widgets/brand_avatar.dart';
+import 'package:takarkuy_apk/core/widgets/takar_card.dart';
+
+import '../data/auth_state.dart';
 import '../signup_validation.dart';
 import 'food_preference_fields.dart';
 
 enum AccountSetting {
-  account('Edit akun', 'profile/update'),
-  preferences('Preferensi makanan', 'preferences/update'),
-  password('Ganti kata sandi', 'password');
+  account('Ubah Profil', 'Nama, username, email & avatar', 'profile/update', {
+    'full_name',
+    'username',
+    'email',
+    'avatar',
+    'current_password',
+  }),
+  preferences(
+    'Preferensi Makanan',
+    'Pilihanmu memengaruhi rekomendasi menu dan rencana makan.',
+    'preferences/update',
+    {'targets', 'meal_types', 'servings', 'allergens', 'avoided_ingredients'},
+  ),
+  password(
+    'Ganti Kata Sandi',
+    'Masukkan kata sandi lama lalu buat yang baru.',
+    'password',
+    {'old_password', 'new_password1', 'new_password2'},
+  );
 
-  const AccountSetting(this.title, this.endpoint);
+  const AccountSetting(this.title, this.subtitle, this.endpoint, this.fields);
 
   final String title;
+  final String subtitle;
   final String endpoint;
+
+  /// Field server yang pesan errornya tampil langsung di formulir ini.
+  final Set<String> fields;
 }
 
+/// Header halaman pengaturan: tombol kembali bulat, judul tebal, subjudul.
+class SettingsHeader extends StatelessWidget {
+  const SettingsHeader({
+    super.key,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final String title, subtitle;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Material(
+        color: AppColors.surface,
+        shape: const CircleBorder(side: BorderSide(color: AppColors.border)),
+        child: IconButton(
+          tooltip: 'Kembali',
+          icon: const Icon(Icons.arrow_back, color: AppColors.ink),
+          onPressed: () => Navigator.maybePop(context),
+        ),
+      ),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(
+                color: AppColors.ink,
+                fontSize: 24,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.4,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              subtitle,
+              style: const TextStyle(color: AppColors.muted, fontSize: 14),
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
+/// Formulir Ubah Profil, Preferensi Makanan & Alergi, atau Ganti Kata Sandi.
+/// Selesai menyimpan: profil dimuat ulang lewat [AuthState] lalu halaman ditutup dengan `true`.
 class AccountSettingsPage extends StatefulWidget {
   const AccountSettingsPage({
     super.key,
     required this.setting,
     required this.profile,
-    this.embedded = false,
-    this.onSaved,
   });
 
-  final bool embedded;
-  final VoidCallback? onSaved;
   final AccountSetting setting;
   final Map<String, dynamic> profile;
 
@@ -46,55 +118,105 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
     'tempe': 'Tempe',
     'carrot': 'Wortel',
   };
+  static const _preferenceGroups = ['targets', 'meal_types', 'allergens'];
 
   final _form = GlobalKey<FormState>();
-  late final Map<String, dynamic> _values;
+  late Map<String, dynamic> _profile;
+  final Map<String, dynamic> _values = {};
+  final Map<String, String> _avoided = {};
+  Map<String, Object> _initialPreferences = {};
+  Map<String, String> _fieldErrors = {};
+
+  /// Naik setiap profil dimuat ulang agar isian teks dibangun ulang dengan nilai server.
+  int _generation = 0;
   bool _saving = false;
   bool _conflict = false;
   bool _passwordSubmitted = false;
-  String? _error;
+  String? _conflictMessage;
   String? _emailDraft;
-  final Map<String, String> _avoided = {};
   final Set<String> _visiblePasswords = {};
 
-  bool get _changingPassword => widget.setting == AccountSetting.password;
+  AccountSetting get _setting => widget.setting;
+  bool get _changingPassword => _setting == AccountSetting.password;
   String get _newPassword => _values['new_password1'] as String? ?? '';
-  bool get _editingAccount => widget.setting == AccountSetting.account;
   bool get _emailChanged {
-    final savedEmail = widget.profile['email']?.toString() ?? '';
+    final savedEmail = _profile['email']?.toString() ?? '';
     return (_emailDraft ?? savedEmail).trim().toLowerCase() != savedEmail;
   }
 
   @override
   void initState() {
     super.initState();
-    final preferences =
-        widget.profile['preferences'] as Map<String, dynamic>? ?? {};
-    _values = {...widget.profile};
-    _values['avatar'] = avatars.containsKey(_values['avatar'])
-        ? _values['avatar']
-        : 'initials';
-    for (final key in ['targets', 'meal_types', 'allergens']) {
-      _values[key] = (preferences[key] as List? ?? [])
+    _load(widget.profile);
+  }
+
+  void _load(Map<String, dynamic> profile) {
+    _profile = profile;
+    final preferences = profile['preferences'] as Map? ?? const {};
+    _values
+      ..clear()
+      ..addAll(profile);
+    if (!avatars.containsKey(_values['avatar'])) _values['avatar'] = 'initials';
+    for (final key in _preferenceGroups) {
+      _values[key] = (preferences[key] as List? ?? const [])
           .whereType<String>()
           .toSet();
     }
-    _values['servings'] =
-        (int.tryParse(preferences['servings'].toString()) ?? 1).clamp(1, 10);
-    for (final item in (preferences['avoided_ingredients'] as List? ?? [])) {
+    _values['servings'] = (int.tryParse('${preferences['servings']}') ?? 1)
+        .clamp(1, 10);
+    _avoided.clear();
+    for (final item
+        in preferences['avoided_ingredients'] as List? ?? const []) {
       if (item is Map && item['code'] is String) {
         _avoided[item['code'] as String] =
-            item['name']?.toString() ?? item['code'];
+            item['name']?.toString() ?? item['code'] as String;
       }
     }
+    _initialPreferences = _preferenceSnapshot();
+    _fieldErrors = {};
+    _conflict = false;
+    _conflictMessage = null;
+    _emailDraft = null;
+    _passwordSubmitted = false;
+    _visiblePasswords.clear();
+    _generation++;
+  }
+
+  Map<String, Object> _preferenceSnapshot() => {
+    for (final key in _preferenceGroups) key: {...(_values[key] as Set)},
+    'servings': _values['servings'] as int,
+    'avoided_ingredients': {..._avoided.keys},
+  };
+
+  int get _changeCount {
+    final now = _preferenceSnapshot();
+    return now.keys.where((key) {
+      final before = _initialPreferences[key], after = now[key];
+      return before is Set ? !setEquals(before, after as Set) : before != after;
+    }).length;
   }
 
   Future<void> _save() async {
     if (_saving || _conflict) return;
-    if (_changingPassword) setState(() => _passwordSubmitted = true);
+    setState(() {
+      _fieldErrors = {};
+      if (_changingPassword) _passwordSubmitted = true;
+    });
+    if (_setting == AccountSetting.preferences) {
+      final missing = {
+        if ((_values['targets'] as Set).isEmpty)
+          'targets': 'Pilih minimal satu target gizi.',
+        if ((_values['meal_types'] as Set).isEmpty)
+          'meal_types': 'Pilih minimal satu waktu makan.',
+      };
+      if (missing.isNotEmpty) {
+        setState(() => _fieldErrors = missing);
+        return;
+      }
+    }
     if (!_form.currentState!.validate()) return;
     _form.currentState!.save();
-    final body = switch (widget.setting) {
+    final body = switch (_setting) {
       AccountSetting.account => {
         for (final key in [
           'full_name',
@@ -107,7 +229,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
         if (_emailChanged) 'current_password': _values['current_password'],
       },
       AccountSetting.preferences => {
-        for (final key in ['targets', 'meal_types', 'allergens'])
+        for (final key in _preferenceGroups)
           key: (_values[key] as Set<String>).toList(),
         'servings': _values['servings'],
         'avoided_ingredients': _avoided.keys.toList(),
@@ -118,168 +240,145 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
           key: _values[key],
       },
     };
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
+    final api = context.read<ApiClient>();
+    final auth = Provider.of<AuthState?>(context, listen: false);
+    setState(() => _saving = true);
     try {
-      await context.read<ApiClient>().post(
-        '/api/auth/${widget.setting.endpoint}/',
-        body,
-      );
-      if (mounted) {
-        if (_changingPassword) {
-          _form.currentState!.reset();
-          setState(() {
-            _passwordSubmitted = false;
-            _visiblePasswords.clear();
-            _values.remove('old_password');
-            _values.remove('new_password1');
-            _values.remove('new_password2');
-          });
-        }
-        if (widget.onSaved != null) {
-          widget.onSaved!();
-        } else {
-          Navigator.pop(context, true);
-        }
-      }
+      await api.post('/api/auth/${_setting.endpoint}/', body);
+      // Server menaikkan `version` setiap simpan, termasuk ganti kata sandi.
+      await auth?.loadProfile();
+      if (mounted) Navigator.maybePop(context, true);
     } on ApiException catch (error) {
       if (!mounted) return;
+      final fields = {
+        for (final MapEntry(:key, :value) in (error.fields ?? {}).entries)
+          key: _firstMessage(value),
+      };
+      // Django menjawab 409 juga untuk kata sandi saat ini yang salah saat ganti email.
+      if (error.statusCode == 409 &&
+          _emailChanged &&
+          fields.isEmpty &&
+          error.message.contains('Kata sandi')) {
+        fields['current_password'] = error.message;
+      }
       setState(() {
-        _conflict = error.code == 'http_409';
-        _error = error.message;
+        _fieldErrors = fields;
+        _conflict = error.statusCode == 409 && fields.isEmpty;
+        _conflictMessage = error.message;
       });
+      if (!_conflict && !fields.keys.any(_setting.fields.contains)) {
+        showAppSnackBar(context, error.message, error: true);
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  /// 409: muat ulang profil dari server lalu segarkan isi form, halaman tetap terbuka.
+  Future<void> _reload() async {
+    final auth = Provider.of<AuthState?>(context, listen: false);
+    setState(() => _saving = true);
+    final loaded = await auth?.loadProfile() ?? false;
+    if (!mounted) return;
+    setState(() {
+      _saving = false;
+      if (loaded && auth!.profile != null) _load(auth.profile!);
+    });
+    if (!loaded) {
+      showAppSnackBar(
+        context,
+        auth?.profileError ?? 'Profil belum bisa dimuat ulang.',
+        error: true,
+      );
+    }
+  }
+
+  static String _firstMessage(dynamic value) {
+    while (value is List && value.isNotEmpty) {
+      value = value.first;
+    }
+    if (value is Map && value['message'] != null) return '${value['message']}';
+    return value?.toString() ?? 'Periksa kembali isian ini.';
   }
 
   Widget _field(
     String key,
     String label, {
     bool secret = false,
-    IconData? icon,
-    String? hint,
-    double bottomSpacing = 16,
+    IconData icon = Icons.person_outline,
+    String? helper,
   }) {
     final visible = _visiblePasswords.contains(key);
-    final theme = Theme.of(context);
-    final fieldBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide.none,
-    );
     return Padding(
-      padding: EdgeInsets.only(bottom: bottomSpacing),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
-              label,
-              style: theme.textTheme.labelMedium?.copyWith(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          TextFormField(
-            style: theme.textTheme.bodySmall?.copyWith(fontSize: 14),
-            initialValue: secret ? null : _values[key]?.toString(),
-            decoration: InputDecoration(
-              hintText: hint,
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 16,
-              ),
-              floatingLabelBehavior: FloatingLabelBehavior.never,
-              prefixIconConstraints: const BoxConstraints(
-                minWidth: 44,
-                minHeight: 48,
-              ),
-              prefixIconColor: theme.colorScheme.onSurfaceVariant,
-              border: fieldBorder,
-              enabledBorder: fieldBorder,
-              focusedBorder: fieldBorder.copyWith(
-                borderSide: BorderSide(color: theme.colorScheme.primary),
-              ),
-              prefixIcon: Icon(
-                icon ??
-                    (secret
-                        ? Icons.lock_outline
-                        : key == 'email'
-                        ? Icons.mail_outline
-                        : key == 'username'
-                        ? Icons.alternate_email
-                        : Icons.person_outline),
-                size: 18,
-              ),
-              suffixIcon: secret
-                  ? IconButton(
-                      tooltip: visible
-                          ? 'Sembunyikan ${label.toLowerCase()}'
-                          : 'Lihat ${label.toLowerCase()}',
-                      icon: Icon(
-                        visible
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
-                        size: 18,
-                      ),
-                      onPressed: _saving
-                          ? null
-                          : () => setState(() {
-                              if (!_visiblePasswords.remove(key)) {
-                                _visiblePasswords.add(key);
-                              }
-                            }),
-                    )
-                  : null,
-            ),
-            obscureText: secret && !visible,
-            autocorrect: !secret,
-            enableSuggestions: !secret,
-            keyboardType: secret
-                ? TextInputType.visiblePassword
-                : key == 'email'
-                ? TextInputType.emailAddress
-                : TextInputType.text,
-            enabled: !_saving,
-            autovalidateMode: _changingPassword && _passwordSubmitted
-                ? AutovalidateMode.always
-                : AutovalidateMode.disabled,
-            validator: (value) {
-              if (key == 'new_password1') {
-                return SignupValidation.password(value);
-              }
-              if (key == 'new_password2') {
-                return SignupValidation.confirmation(value, _newPassword);
-              }
-              final text = value ?? '';
-              if (secret ? text.isEmpty : text.trim().isEmpty) {
-                return 'Wajib diisi.';
-              }
-              return null;
-            },
-            onChanged: _changingPassword
-                ? (value) => setState(() {
-                    _values[key] = value;
-                    _error = null;
-                  })
-                : key == 'email'
-                ? (value) => setState(() {
-                    _emailDraft = value;
-                    _error = null;
-                    if (!_emailChanged) {
-                      _visiblePasswords.remove('current_password');
-                    }
-                  })
+      padding: const EdgeInsets.only(bottom: 14),
+      child: KeyedSubtree(
+        key: ValueKey('account-$key'),
+        child: TextFormField(
+          key: ValueKey(_generation),
+          initialValue: secret ? null : _values[key]?.toString(),
+          forceErrorText: _fieldErrors[key],
+          style: const TextStyle(color: AppColors.ink, fontSize: 14),
+          decoration: InputDecoration(
+            labelText: label,
+            helperText: helper,
+            helperMaxLines: 2,
+            errorMaxLines: 3,
+            prefixIcon: Icon(icon, size: 20),
+            suffixIcon: secret
+                ? IconButton(
+                    tooltip: visible
+                        ? 'Sembunyikan ${label.toLowerCase()}'
+                        : 'Lihat ${label.toLowerCase()}',
+                    icon: Icon(
+                      visible
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                      size: 20,
+                      color: AppColors.green,
+                    ),
+                    onPressed: _saving
+                        ? null
+                        : () => setState(() {
+                            if (!_visiblePasswords.remove(key)) {
+                              _visiblePasswords.add(key);
+                            }
+                          }),
+                  )
                 : null,
-            onSaved: (value) =>
-                _values[key] = secret ? value ?? '' : value?.trim(),
           ),
-        ],
+          obscureText: secret && !visible,
+          autocorrect: !secret,
+          enableSuggestions: !secret,
+          keyboardType: secret
+              ? TextInputType.visiblePassword
+              : key == 'email'
+              ? TextInputType.emailAddress
+              : TextInputType.text,
+          enabled: !_saving && !_conflict,
+          autovalidateMode: _changingPassword && _passwordSubmitted
+              ? AutovalidateMode.always
+              : AutovalidateMode.disabled,
+          validator: (value) {
+            if (key == 'new_password1') return SignupValidation.password(value);
+            if (key == 'new_password2') {
+              return SignupValidation.confirmation(value, _newPassword);
+            }
+            final text = value ?? '';
+            return (secret ? text.isEmpty : text.trim().isEmpty)
+                ? 'Wajib diisi.'
+                : null;
+          },
+          onChanged: (value) => setState(() {
+            _fieldErrors.remove(key);
+            if (_changingPassword) _values[key] = value;
+            if (key == 'email') {
+              _emailDraft = value;
+              if (!_emailChanged) _visiblePasswords.remove('current_password');
+            }
+          }),
+          onSaved: (value) =>
+              _values[key] = secret ? value ?? '' : value?.trim(),
+        ),
       ),
     );
   }
@@ -287,7 +386,18 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
   void _togglePreference(String group, String value) {
     final selected = _values[group] as Set<String>;
     setState(() {
-      if (selected.remove(value)) return;
+      _fieldErrors.remove(group);
+      if (selected.contains(value)) {
+        // Server menolak target/waktu makan kosong; cegah di sini agar pilihan terakhir tetap.
+        if (selected.length == 1 && group != 'allergens') {
+          _fieldErrors[group] = group == 'targets'
+              ? 'Pilih minimal satu target gizi.'
+              : 'Pilih minimal satu waktu makan.';
+        } else {
+          selected.remove(value);
+        }
+        return;
+      }
       if (group == 'targets') {
         if (value == 'seimbang') {
           selected.clear();
@@ -300,54 +410,18 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
   }
 
   Widget _avatarPicker() {
-    const icons = {
-      'takar': Icons.kitchen_outlined,
-      'chef': Icons.soup_kitchen_outlined,
-      'rice': Icons.rice_bowl_outlined,
-      'leaf': Icons.eco_outlined,
-      'tempe': Icons.grain,
-      'carrot': Icons.restaurant,
-    };
-    final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
-    final mint = dark ? const Color(0xFF243A30) : const Color(0xFFDDF5E9);
-    const green = Color(0xFF00583F);
-    final username = widget.profile['username']?.toString().trim() ?? '';
-    final name = widget.profile['full_name']?.toString().trim() ?? '';
-    final displayName = name.isNotEmpty
-        ? name
-        : username.isNotEmpty
-        ? username
-        : 'Profil';
+    final username = _profile['username']?.toString() ?? '';
+    final name = _profile['full_name']?.toString().trim() ?? '';
+    final displayName = name.isNotEmpty ? name : username;
     final selected = _values['avatar'] as String;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _sectionHeading('Avatar Profil', Icons.face_outlined),
-        const SizedBox(height: 14),
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: mint,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Row(
+    return TakarCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              CircleAvatar(
-                radius: 27,
-                backgroundColor: green,
-                foregroundColor: Colors.white,
-                child: selected == 'initials'
-                    ? Text(
-                        displayName.characters.first.toUpperCase(),
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      )
-                    : Icon(icons[selected], size: 24),
-              ),
-              const SizedBox(width: 12),
+              BrandAvatar(avatarKey: selected, name: displayName, size: 64),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -356,137 +430,167 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                       displayName,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
+                      style: const TextStyle(
+                        color: AppColors.ink,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
-                    if (username.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        '@$username',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
+                    Text(
+                      'Avatar: ${avatars[selected]}',
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 13,
                       ),
-                    ],
+                    ),
                   ],
                 ),
               ),
             ],
           ),
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          children: [
-            for (final item in avatars.entries)
-              ChoiceChip(
-                selected: selected == item.key,
-                showCheckmark: false,
-                avatar: Icon(
-                  selected == item.key
-                      ? Icons.check
-                      : icons[item.key] ?? Icons.person_outline,
-                  size: 16,
-                  color: selected == item.key
-                      ? AppColors.lime
-                      : theme.colorScheme.primary,
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final MapEntry(:key, :value) in avatars.entries)
+                Semantics(
+                  button: true,
+                  selected: selected == key,
+                  label: 'Avatar $value',
+                  excludeSemantics: true,
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: _saving || _conflict
+                        ? null
+                        : () => setState(() {
+                            _values['avatar'] = key;
+                            _fieldErrors.remove('avatar');
+                          }),
+                    child: Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: selected == key
+                              ? AppColors.green
+                              : Colors.transparent,
+                          width: 2,
+                        ),
+                      ),
+                      child: BrandAvatar(
+                        avatarKey: key,
+                        name: displayName,
+                        size: 42,
+                      ),
+                    ),
+                  ),
                 ),
-                label: Text(item.value),
-                labelStyle: theme.textTheme.labelMedium?.copyWith(
-                  color: selected == item.key
-                      ? Colors.white
-                      : theme.colorScheme.onSurface,
-                ),
-                backgroundColor: mint,
-                selectedColor: green,
-                side: BorderSide.none,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                onSelected: _saving || _conflict
-                    ? null
-                    : (_) => setState(() => _values['avatar'] = item.key),
+            ],
+          ),
+          if (_fieldErrors['avatar'] case final message?)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                message,
+                style: const TextStyle(color: AppColors.danger, fontSize: 12),
               ),
-          ],
-        ),
-      ],
+            ),
+        ],
+      ),
     );
   }
 
-  Widget _sectionHeading(String title, IconData icon) {
-    final theme = Theme.of(context);
-    return Row(
+  Widget _conflictPanel() => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: AppColors.dangerSoft,
+      borderRadius: BorderRadius.circular(AppRadius.card),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Icon(icon, color: theme.colorScheme.primary, size: 22),
-        const SizedBox(width: 8),
-        Expanded(
+        Semantics(
+          liveRegion: true,
           child: Text(
-            title,
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
+            _conflictMessage ?? 'Profil berubah di perangkat lain.',
+            style: const TextStyle(
+              color: AppColors.danger,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ),
+        const SizedBox(height: 10),
+        FilledButton.icon(
+          onPressed: _saving ? null : _reload,
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.green,
+            foregroundColor: Colors.white,
+          ),
+          icon: const Icon(Icons.refresh),
+          label: const Text('Muat ulang profil'),
+        ),
       ],
-    );
-  }
-
-  Widget _card(Widget child) => Card(
-    margin: EdgeInsets.zero,
-    color: Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFF192D23)
-        : Colors.white,
-    elevation: 0,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-    child: child,
+    ),
   );
 
-  Widget _securityBanner() {
-    final theme = Theme.of(context);
+  /// Bar mengambang `• X perubahan · Batal · Simpan` untuk preferensi.
+  Widget? _changeBar() {
+    if (_conflict) {
+      return Padding(
+        padding: const EdgeInsets.all(16),
+        child: _conflictPanel(),
+      );
+    }
+    final changes = _changeCount;
+    if (changes == 0) return null;
     return Container(
-      padding: const EdgeInsets.all(14),
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      padding: const EdgeInsets.fromLTRB(18, 6, 6, 6),
       decoration: BoxDecoration(
-        color: theme.brightness == Brightness.dark
-            ? const Color(0xFF243A30)
-            : const Color(0xFFDDF5E9),
-        borderRadius: BorderRadius.circular(18),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        border: Border.all(color: AppColors.border),
+        boxShadow: const [AppColors.cardShadow],
       ),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: AppColors.lime,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(
-              Icons.shield_outlined,
-              size: 20,
-              color: AppColors.ink,
+            width: 8,
+            height: 8,
+            decoration: const BoxDecoration(
+              color: AppColors.green,
+              shape: BoxShape.circle,
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 8),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Sesi akun aktif',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                '$changes perubahan',
+                style: const TextStyle(
+                  color: AppColors.ink,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  'Siapkan sandi lama untuk memperbarui sandi.',
-                  style: theme.textTheme.bodySmall,
-                ),
-              ],
+              ),
             ),
+          ),
+          TextButton(
+            onPressed: _saving ? null : () => setState(() => _load(_profile)),
+            style: TextButton.styleFrom(foregroundColor: AppColors.muted),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: _saving ? null : _save,
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.green,
+              foregroundColor: Colors.white,
+              minimumSize: const Size(96, 48),
+            ),
+            child: Text(_saving ? 'Menyimpan…' : 'Simpan'),
           ),
         ],
       ),
@@ -495,176 +599,117 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final isPreferences = widget.setting == AccountSetting.preferences;
-    final confirmation = _values['new_password2'] as String? ?? '';
-    final saveLabel = _saving
-        ? 'Menyimpan…'
-        : _conflict
-        ? 'Muat ulang profil'
-        : isPreferences
-        ? 'Simpan Preferensi Makanan'
-        : _changingPassword
-        ? 'Perbarui Sandi'
-        : widget.embedded && widget.setting == AccountSetting.account
-        ? 'Simpan Profil'
-        : 'Simpan';
-    final content = Form(
-      key: _form,
-      child: SingleChildScrollView(
-        padding: widget.embedded && isPreferences
-            ? EdgeInsets.zero
-            : const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (_editingAccount) ...[
-              _sectionHeading('Data Pribadi', Icons.badge_outlined),
-              const SizedBox(height: 20),
-              _field('full_name', 'Nama Lengkap *'),
-              _field('username', 'Username Dapur *'),
-              _field(
-                'email',
-                'Alamat Email *',
-                bottomSpacing: _emailChanged ? 16 : 0,
-              ),
-              if (_emailChanged)
-                _field(
-                  'current_password',
-                  'Verifikasi perubahan email',
-                  secret: true,
-                  hint: 'Masukkan kata sandi saat ini',
-                  bottomSpacing: 0,
+    final isPreferences = _setting == AccountSetting.preferences;
+    final enabled = !_saving && !_conflict;
+    return Scaffold(
+      bottomNavigationBar: isPreferences
+          ? SafeArea(child: _changeBar() ?? const SizedBox.shrink())
+          : null,
+      body: SafeArea(
+        child: Form(
+          key: _form,
+          // Bukan ListView: isian di luar layar harus tetap ada agar validate/save mencakupnya.
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SettingsHeader(
+                  title: _setting.title,
+                  subtitle: _setting.subtitle,
                 ),
-            ],
-            if (isPreferences)
-              FoodPreferenceFields(
-                targets: _values['targets'] as Set<String>,
-                meals: _values['meal_types'] as Set<String>,
-                allergens: _values['allergens'] as Set<String>,
-                servings: _values['servings'] as int,
-                avoided: _avoided,
-                ingredients: widget.profile['ingredient_choices'] as List?,
-                enabled: !_saving && !_conflict,
-                onToggle: _togglePreference,
-                onServingsChanged: (count) =>
-                    setState(() => _values['servings'] = count),
-                onAdd: (code, name) => setState(() => _avoided[code] = name),
-                onRemove: (code) => setState(() => _avoided.remove(code)),
-              ),
-            if (_changingPassword) ...[
-              if (widget.embedded) ...[
-                _sectionHeading('Ubah Kata Sandi', Icons.lock_reset),
                 const SizedBox(height: 20),
-              ],
-              _field(
-                'old_password',
-                'Kata sandi lama',
-                secret: true,
-                icon: Icons.lock_outline,
-                hint: 'Masukkan kata sandi lama',
-              ),
-              _field(
-                'new_password1',
-                'Kata sandi baru',
-                secret: true,
-                icon: Icons.key_outlined,
-                hint: 'Minimal 8 karakter',
-                bottomSpacing: 8,
-              ),
-              PasswordRequirements(password: _newPassword, asChips: true),
-              const SizedBox(height: 16),
-              _field(
-                'new_password2',
-                'Konfirmasi kata sandi baru',
-                secret: true,
-                icon: Icons.verified_user_outlined,
-                hint: 'Ulangi kata sandi baru',
-                bottomSpacing: 0,
-              ),
-              if (confirmation.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: PasswordRequirement(
-                    label: 'Cocok',
-                    satisfied:
-                        SignupValidation.confirmation(
-                          confirmation,
-                          _newPassword,
-                        ) ==
-                        null,
-                    asChip: true,
+                if (_setting == AccountSetting.account) ...[
+                  _avatarPicker(),
+                  const SizedBox(height: 20),
+                  _field(
+                    'full_name',
+                    'Nama lengkap',
+                    icon: Icons.badge_outlined,
                   ),
-                ),
-              ],
-            ],
-            const SizedBox(height: 16),
-            if (_error case final message?)
-              Text(
-                message,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            FilledButton(
-              style: isPreferences
-                  ? FilledButton.styleFrom(
-                      backgroundColor: AppColors.lime,
-                      foregroundColor: AppColors.ink,
-                      minimumSize: const Size.fromHeight(48),
-                      textStyle: const TextStyle(fontWeight: FontWeight.w600),
-                    )
-                  : FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(48),
-                      textStyle: const TextStyle(fontWeight: FontWeight.w600),
+                  _field('username', 'Username', icon: Icons.alternate_email),
+                  _field('email', 'Alamat email', icon: Icons.mail_outline),
+                  if (_emailChanged)
+                    _field(
+                      'current_password',
+                      'Verifikasi perubahan email',
+                      secret: true,
+                      icon: Icons.lock_outline,
+                      helper: 'Masukkan kata sandi saat ini.',
                     ),
-              onPressed: _saving
-                  ? null
-                  : _conflict
-                  ? () => Navigator.pop(context, false)
-                  : _save,
-              child: !_saving && !_conflict
-                  ? Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          _changingPassword ? Icons.lock_outline : Icons.check,
-                          size: 18,
-                        ),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(saveLabel, textAlign: TextAlign.center),
-                        ),
-                      ],
-                    )
-                  : Text(saveLabel),
+                ],
+                if (isPreferences)
+                  FoodPreferenceFields(
+                    key: ValueKey(_generation),
+                    targets: _values['targets'] as Set<String>,
+                    meals: _values['meal_types'] as Set<String>,
+                    allergens: _values['allergens'] as Set<String>,
+                    servings: _values['servings'] as int,
+                    avoided: _avoided,
+                    ingredients: _profile['ingredient_choices'] as List?,
+                    enabled: enabled,
+                    errors: _fieldErrors,
+                    onToggle: _togglePreference,
+                    onServingsChanged: (count) => setState(() {
+                      _fieldErrors.remove('servings');
+                      _values['servings'] = count;
+                    }),
+                    onAdd: (code, name) => setState(() {
+                      _fieldErrors.remove('avoided_ingredients');
+                      _avoided[code] = name;
+                    }),
+                    onRemove: (code) => setState(() {
+                      _fieldErrors.remove('avoided_ingredients');
+                      _avoided.remove(code);
+                    }),
+                  ),
+                if (_changingPassword) ...[
+                  _field(
+                    'old_password',
+                    'Kata sandi lama',
+                    secret: true,
+                    icon: Icons.lock_outline,
+                  ),
+                  _field(
+                    'new_password1',
+                    'Kata sandi baru',
+                    secret: true,
+                    icon: Icons.key_outlined,
+                    helper: SignupValidation.passwordHint,
+                  ),
+                  _field(
+                    'new_password2',
+                    'Konfirmasi kata sandi baru',
+                    secret: true,
+                    icon: Icons.verified_user_outlined,
+                  ),
+                ],
+                if (!isPreferences) ...[
+                  const SizedBox(height: 8),
+                  if (_conflict)
+                    _conflictPanel()
+                  else
+                    FilledButton(
+                      onPressed: enabled ? _save : null,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.green,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size.fromHeight(52),
+                      ),
+                      child: Text(
+                        _saving
+                            ? 'Menyimpan…'
+                            : _changingPassword
+                            ? 'Perbarui Sandi'
+                            : 'Simpan Profil',
+                      ),
+                    ),
+                ],
+              ],
             ),
-          ],
+          ),
         ),
       ),
-    );
-    if (widget.embedded) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (widget.setting == AccountSetting.account) ...[
-            _card(
-              Padding(
-                padding: const EdgeInsets.all(18),
-                child: _avatarPicker(),
-              ),
-            ),
-            const SizedBox(height: 16),
-          ],
-          if (_changingPassword) ...[
-            _securityBanner(),
-            const SizedBox(height: 16),
-          ],
-          if (isPreferences) content else _card(content),
-        ],
-      );
-    }
-    return Scaffold(
-      appBar: AppBar(title: Text(widget.setting.title)),
-      body: content,
     );
   }
 }

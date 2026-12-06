@@ -207,7 +207,7 @@ class _CookingTimerRingState extends State<CookingTimerRing> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 11.5,
+                        fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: AppColors.green,
                       ),
@@ -245,7 +245,7 @@ class _CookingTimerRingState extends State<CookingTimerRing> {
                     Text(
                       _statusLabel,
                       style: TextStyle(
-                        fontSize: 11.5,
+                        fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: isFinished ? AppColors.warn : AppColors.muted,
                       ),
@@ -274,10 +274,10 @@ class _CookingTimerRingState extends State<CookingTimerRing> {
                         : AppColors.border,
                   ),
                   labelStyle: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: _configuredMinutes == preset
-                        ? Colors.white
+                        ? AppColors.surface
                         : AppColors.ink,
                   ),
                   onSelected: (_) => _setMinutes(preset),

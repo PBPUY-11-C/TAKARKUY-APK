@@ -1,7 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/widgets/takar_card.dart';
+
+import '../data/pantry_models.dart';
 import '../widgets/delete_modal.dart';
 
-// Form Edit bahan
+/// Form Edit bahan Pantry:
+/// mendukung penuh 13 satuan valid Django & mempertahankan kategori lama/kosong bila tidak diubah.
 class EditItemPage extends StatefulWidget {
   const EditItemPage({
     super.key,
@@ -25,36 +32,80 @@ class EditItemPage extends StatefulWidget {
 }
 
 class _EditItemPageState extends State<EditItemPage> {
-  static const _units = [
-    'gram (g)', 'kilogram (kg)', 'milliliter (ml)', 'liter',
-    'buah', 'butir', 'ikat', 'pack / bungkus', 'botol',
-  ];
-  static const _categories = [
-    'Sayur & Buah', 'Daging & Seafood', 'Tahu, Tempe & Kacang',
-    'Beras & Karbohidrat', 'Bumbu & Minyak', 'Lainnya',
-  ];
-  static const _locations = ['Kulkas', 'Freezer', 'Suhu Ruang'];
   static const _months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-    'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Agu',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
   ];
 
   late final _name = TextEditingController(text: widget.name);
   late final _quantity = TextEditingController(
     text: widget.quantity == widget.quantity.roundToDouble()
         ? widget.quantity.toStringAsFixed(0)
-        : widget.quantity.toString(),
+        : widget.quantity.toString().replaceFirst(RegExp(r'\.?0+$'), ''),
   );
-  late String _unit = _units.contains(widget.unit) ? widget.unit : _units.first;
-  late String _category =
-      _categories.contains(widget.category) ? widget.category : _categories.last;
-  late String _location =
-      _locations.contains(widget.location) ? widget.location : _locations.first;
+
+  late final List<String> _unitOptions = _buildUnitOptions();
+  late final List<String> _categoryOptions = _buildCategoryOptions();
+  late final List<String> _locationOptions = _buildLocationOptions();
+
+  late String _unit = _resolveInitialUnit();
+  late String _category = _resolveInitialCategory();
+  late String _location = _resolveInitialLocation();
   late DateTime? _expiresOn = widget.expiresOn;
   late bool _detailsOpen = widget.expiresOn != null;
 
   String? _nameError;
   String? _quantityError;
+
+  String _resolveInitialUnit() {
+    final mapped = PantryOptions.labelOf(PantryOptions.units, widget.unit);
+    return mapped.trim().isEmpty ? PantryOptions.units.first.label : mapped;
+  }
+
+  String _resolveInitialCategory() {
+    final trimmed = widget.category.trim();
+    if (trimmed.isEmpty) return '';
+    return PantryOptions.labelOf(PantryOptions.allCategories, trimmed);
+  }
+
+  String _resolveInitialLocation() {
+    final trimmed = widget.location.trim();
+    if (trimmed.isEmpty) return PantryOptions.locations.first.label;
+    return PantryOptions.labelOf(PantryOptions.locations, trimmed);
+  }
+
+  List<String> _buildUnitOptions() {
+    final list = [for (final u in PantryOptions.units) u.label];
+    final initial = _resolveInitialUnit();
+    if (!list.contains(initial)) list.insert(0, initial);
+    return list;
+  }
+
+  List<String> _buildCategoryOptions() {
+    final list = [for (final c in PantryOptions.categories) c.label];
+    final initial = _resolveInitialCategory();
+    if (initial.isNotEmpty && !list.contains(initial)) {
+      list.insert(0, initial);
+    }
+    return list;
+  }
+
+  List<String> _buildLocationOptions() {
+    final list = [for (final l in PantryOptions.locations) l.label];
+    final initial = _resolveInitialLocation();
+    if (!list.contains(initial)) list.insert(0, initial);
+    return list;
+  }
 
   @override
   void dispose() {
@@ -70,35 +121,26 @@ class _EditItemPageState extends State<EditItemPage> {
     final picked = await showDatePicker(
       context: context,
       initialDate: _expiresOn ?? now,
-      firstDate: DateTime(2000, 1, 1), // batas backend
+      firstDate: DateTime(2000, 1, 1),
       lastDate: DateTime(now.year + 10, now.month, now.day),
     );
     if (picked != null) setState(() => _expiresOn = picked);
   }
 
   void _save() {
-    final name = _name.text.trim().replaceAll(RegExp(r'\s+'), ' ');
-    final quantityText = _quantity.text.trim();
-    final quantity = double.tryParse(quantityText.replaceAll(',', '.'));
-
-    String? nameError;
-    if (name.isEmpty) {
-      nameError = 'Nama bahan wajib diisi.';
-    } else if (name.length < 2) {
-      nameError = 'Nama bahan terlalu pendek.';
-    }
-    String? quantityError;
-    if (quantityText.isEmpty) {
-      quantityError = 'Jumlah wajib diisi.';
-    } else if (quantity == null || quantity <= 0) {
-      quantityError = 'Jumlah harus berupa angka lebih dari 0.';
-    }
+    final name = PantryValidation.normalizeName(_name.text);
+    final nameError = PantryValidation.validateName(_name.text);
+    final quantityError = PantryValidation.validateQuantity(
+      _quantity.text,
+      allowZero: true,
+    );
+    final quantity = PantryValidation.parseQuantity(_quantity.text);
 
     setState(() {
       _nameError = nameError;
       _quantityError = quantityError;
     });
-    if (nameError != null || quantityError != null) return;
+    if (nameError != null || quantityError != null || quantity == null) return;
 
     Navigator.pop(context, {
       'action': 'save',
@@ -124,56 +166,69 @@ class _EditItemPageState extends State<EditItemPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F7F7),
+      appBar: AppBar(title: const Text('Edit bahan')),
       body: SafeArea(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // --- Header ---------------------------------------------------
-            Container(
-              color: const Color(0xFFFFFFFF),
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  InkWell(
-                    onTap: () => Navigator.pop(context),
-                    child: Container(
-                      constraints: const BoxConstraints(minHeight: 44),
-                      alignment: Alignment.centerLeft,
-                      child: Text('‹ Kembali', style: TextStyle(fontFamily: 'Inter', fontSize: 14, height: 24 / 14, fontWeight: FontWeight.w600, color: const Color(0xFF292929), leadingDistribution: TextLeadingDistribution.even, decoration: TextDecoration.underline)),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text('Edit bahan', style: TextStyle(fontFamily: 'Inter', fontSize: 22, height: 28 / 22, fontWeight: FontWeight.w600, color: const Color(0xFF292929), leadingDistribution: TextLeadingDistribution.even)),
-                ],
-              ),
-            ),
             Expanded(
-              child: Container(
-                color: const Color(0xFFF5F5F5),
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [_formCard(), const SizedBox(height: 16), _deleteCard()],
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _formCard(),
+                        const SizedBox(height: 14),
+                        _deleteCard(),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-            // --- Bar bawah: Batal | Simpan ---------------------------------------
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
               decoration: const BoxDecoration(
-                color: Color(0xFFFFFFFF),
-                border: Border(top: BorderSide(color: Color(0xFFB3B3B3))),
+                color: AppColors.surface,
+                border: Border(top: BorderSide(color: AppColors.border)),
               ),
-              child: Row(
-                children: [
-                  Expanded(child: _button('Batal', () => Navigator.pop(context))),
-                  const SizedBox(width: 8),
-                  Expanded(child: _button('Simpan', _save, primary: true)),
-                ],
+              child: Align(
+                alignment: Alignment.center,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: const Text(
+                            'Batal',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: _save,
+                          child: const Text(
+                            'Simpan',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ],
@@ -182,195 +237,225 @@ class _EditItemPageState extends State<EditItemPage> {
     );
   }
 
-  Widget _formCard() => Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: const Color(0xFFFFFFFF),
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: const Color(0xFFBFBFBF)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _label('Nama bahan *'),
-            _textField(_name, TextInputType.text, error: _nameError, onChanged: () => setState(() => _nameError = null)),
-            const SizedBox(height: 12),
-            _label('Jumlah *'),
-            _textField(
-              _quantity,
-              const TextInputType.numberWithOptions(decimal: true),
-              error: _quantityError,
-              onChanged: () => setState(() => _quantityError = null),
-            ),
-            const SizedBox(height: 12),
-            _label('Satuan *'),
-            _dropdown(_unit, _units, (v) => setState(() => _unit = v)),
-            const SizedBox(height: 12),
-            _label('Kategori'),
-            _dropdown(_category, _categories, (v) => setState(() => _category = v)),
-            const SizedBox(height: 12),
-            _label('Lokasi simpan'),
-            _dropdown(_location, _locations, (v) => setState(() => _location = v)),
-            InkWell(
-              onTap: () => setState(() => _detailsOpen = !_detailsOpen),
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 44),
-                margin: const EdgeInsets.only(top: 8),
-                alignment: Alignment.centerLeft,
-                child: Text('Tanggal & detail tambahan (opsional)', style: TextStyle(fontFamily: 'Inter', fontSize: 13, height: 19 / 13, fontWeight: FontWeight.w600, color: const Color(0xFF292929), leadingDistribution: TextLeadingDistribution.even, decoration: TextDecoration.underline)),
-              ),
-            ),
-            if (_detailsOpen) ...[
-              const SizedBox(height: 8),
-              _label('Tanggal kedaluwarsa'),
-              InkWell(
-                onTap: _pickDate,
-                borderRadius: BorderRadius.circular(6),
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: 48),
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  alignment: Alignment.centerLeft,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFFFFF),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: const Color(0xFFA6A6A6)),
-                  ),
-                  child: Text(
-                    _expiresOn == null ? 'Pilih tanggal' : _dateLabel(_expiresOn!),
-                    style: TextStyle(fontFamily: 'Inter', fontSize: 14, height: 20 / 14, fontWeight: FontWeight.w400, color: _expiresOn == null ? const Color(0xFF616161) : const Color(0xFF292929), leadingDistribution: TextLeadingDistribution.even),
-                  ),
-                ),
-              ),
-              if (_expiresOn != null)
-                InkWell(
-                  onTap: () => setState(() => _expiresOn = null),
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 44),
-                    alignment: Alignment.centerLeft,
-                    child: Text('Hapus tanggal', style: TextStyle(fontFamily: 'Inter', fontSize: 13, height: 19 / 13, fontWeight: FontWeight.w600, color: const Color(0xFF292929), leadingDistribution: TextLeadingDistribution.even, decoration: TextDecoration.underline)),
-                  ),
-                ),
-            ],
-          ],
-        ),
-      );
-
-  Widget _deleteCard() => Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: const Color(0xFFFFFFFF),
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Penghapusan bahan', style: TextStyle(fontFamily: 'Inter', fontSize: 13, height: 19 / 13, fontWeight: FontWeight.w600, color: const Color(0xFF292929), leadingDistribution: TextLeadingDistribution.even)),
-            const SizedBox(height: 8),
-            Text('Hapus bahan dari stok setelah konfirmasi.', style: TextStyle(fontFamily: 'Inter', fontSize: 13, height: 19 / 13, fontWeight: FontWeight.w400, color: const Color(0xFF292929), leadingDistribution: TextLeadingDistribution.even)),
-            const SizedBox(height: 12),
-            _button('Hapus', _confirmDelete),
-          ],
-        ),
-      );
-
-  Widget _label(String text) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Text(text, style: TextStyle(fontFamily: 'Inter', fontSize: 13, height: 19 / 13, fontWeight: FontWeight.w600, color: const Color(0xFF292929), leadingDistribution: TextLeadingDistribution.even)),
-      );
-
-  /// Kotak isian + pesan error
-  Widget _textField(
-    TextEditingController controller,
-    TextInputType type, {
-    String? error,
-    VoidCallback? onChanged,
-  }) =>
-      Column(
+  Widget _formCard() {
+    return TakarCard(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            constraints: const BoxConstraints(minHeight: 48),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFFFFF),
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: error == null ? const Color(0xFFA6A6A6) : const Color(0xFFB3261E)),
-            ),
-            child: TextField(
-              controller: controller,
-              keyboardType: type,
-              onChanged: (_) => onChanged?.call(),
-              cursorColor: const Color(0xFF292929),
-              style: TextStyle(fontFamily: 'Inter', fontSize: 14, height: 20 / 14, fontWeight: FontWeight.w400, color: const Color(0xFF292929), leadingDistribution: TextLeadingDistribution.even),
-              decoration: const InputDecoration(isCollapsed: true, border: InputBorder.none, contentPadding: EdgeInsets.symmetric(vertical: 14)),
+          _label('Nama bahan *'),
+          TextField(
+            controller: _name,
+            keyboardType: TextInputType.text,
+            inputFormatters: [
+              LengthLimitingTextInputFormatter(PantryValidation.maxNameLength),
+            ],
+            onChanged: (_) {
+              if (_nameError != null) setState(() => _nameError = null);
+            },
+            decoration: InputDecoration(
+              hintText: 'Contoh: Daging Ayam',
+              errorText: _nameError,
             ),
           ),
-          if (error != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(error, style: TextStyle(fontFamily: 'Inter', fontSize: 13, height: 19 / 13, fontWeight: FontWeight.w500, color: const Color(0xFFB3261E), leadingDistribution: TextLeadingDistribution.even)),
+          const SizedBox(height: 14),
+          _label('Jumlah *'),
+          TextField(
+            controller: _quantity,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: (_) {
+              if (_quantityError != null) setState(() => _quantityError = null);
+            },
+            decoration: InputDecoration(
+              hintText: 'Contoh: 500 atau 1.5',
+              errorText: _quantityError,
             ),
-        ],
-      );
-
-  /// Chip dropdown: #F0F0F0, radius 22, teks di tengah + panah.
-  Widget _dropdown(String value, List<String> options, ValueChanged<String> onSelected) =>
-      PopupMenuButton<String>(
-        initialValue: value,
-        onSelected: onSelected,
-        itemBuilder: (_) => [
-          for (final o in options)
-            PopupMenuItem(value: o, child: Text(o, style: TextStyle(fontFamily: 'Inter', fontSize: 14, height: 20 / 14, fontWeight: FontWeight.w400, color: const Color(0xFF292929), leadingDistribution: TextLeadingDistribution.even))),
-        ],
-        child: Container(
-          height: 46,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            color: const Color(0xFFF0F0F0),
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: const Color(0xFFA6A6A6)),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Flexible(
-                child: Text(
-                  value, 
-                  style: TextStyle(
-                    fontFamily: 'Inter', 
-                    fontSize: 14, 
-                    height: 20 / 14, 
-                    fontWeight: FontWeight.w500, 
-                    color: const Color(0xFF292929), 
-                    leadingDistribution: TextLeadingDistribution.even,
+          const SizedBox(height: 14),
+          _label('Satuan *'),
+          _dropdownField(
+            value: _unit,
+            options: _unitOptions,
+            onSelected: (v) => setState(() => _unit = v),
+          ),
+          const SizedBox(height: 14),
+          _label('Kategori'),
+          _dropdownField(
+            value: _category.isEmpty ? 'Tidak dipilih' : _category,
+            options: _categoryOptions,
+            onSelected: (v) => setState(() => _category = v),
+          ),
+          const SizedBox(height: 14),
+          _label('Lokasi simpan'),
+          _dropdownField(
+            value: _location,
+            options: _locationOptions,
+            onSelected: (v) => setState(() => _location = v),
+          ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => setState(() => _detailsOpen = !_detailsOpen),
+              icon: Icon(
+                _detailsOpen
+                    ? Icons.keyboard_arrow_up
+                    : Icons.calendar_today_outlined,
+                size: 18,
+              ),
+              label: const Text('Tanggal & detail tambahan (opsional)'),
+            ),
+          ),
+          if (_detailsOpen) ...[
+            const SizedBox(height: 6),
+            _label('Tanggal kedaluwarsa'),
+            InkWell(
+              onTap: _pickDate,
+              borderRadius: BorderRadius.circular(AppRadius.input),
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 52),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppRadius.input),
+                  border: Border.all(color: AppColors.line),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.event_outlined,
+                      size: 18,
+                      color: AppColors.muted,
                     ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        _expiresOn == null
+                            ? 'Pilih tanggal'
+                            : _dateLabel(_expiresOn!),
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: _expiresOn == null
+                              ? AppColors.muted
+                              : AppColors.ink,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (_expiresOn != null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: () => setState(() => _expiresOn = null),
+                  child: const Text(
+                    'Hapus tanggal',
+                    style: TextStyle(color: AppColors.danger),
                   ),
                 ),
-              const SizedBox(width: 8),
-              const Icon(Icons.keyboard_arrow_down, size: 16, color: Color(0xFF292929)),
-            ],
-          ),
-        ),
-      );
-
-  /// Tombol primary 
-  Widget _button(String label, VoidCallback onPressed, {bool primary = false}) {
-    final radius = BorderRadius.circular(10);
-    return Material(
-      color: primary ? const Color(0xFF333333) : const Color(0xFFFFFFFF),
-      shape: RoundedRectangleBorder(
-        borderRadius: radius,
-        side: primary ? BorderSide.none : const BorderSide(color: Color(0xFFA6A6A6)),
+              ),
+          ],
+        ],
       ),
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: radius,
-        child: Container(
-          constraints: BoxConstraints(minHeight: primary ? 46 : 48),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          alignment: Alignment.center,
-          child: Text(label, textAlign: TextAlign.center, style: TextStyle(fontFamily: 'Inter', fontSize: 15, height: 22 / 15, fontWeight: FontWeight.w600, color: primary ? const Color(0xFFFFFFFF) : const Color(0xFF292929), leadingDistribution: TextLeadingDistribution.even)),
+    );
+  }
+
+  Widget _deleteCard() {
+    return TakarCard(
+      borderColor: AppColors.danger.withValues(alpha: 0.25),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Penghapusan bahan',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: AppColors.ink,
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Hapus bahan dari daftar stok aktif setelah konfirmasi.',
+            style: TextStyle(fontSize: 14, color: AppColors.muted),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _confirmDelete,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.danger,
+              side: BorderSide(color: AppColors.danger.withValues(alpha: 0.45)),
+            ),
+            icon: const Icon(Icons.delete_outline, size: 18),
+            label: const Text(
+              'Hapus',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _label(String text) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Text(
+      text,
+      style: const TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w700,
+        color: AppColors.ink,
+      ),
+    ),
+  );
+
+  Widget _dropdownField({
+    required String value,
+    required List<String> options,
+    required ValueChanged<String> onSelected,
+  }) {
+    return PopupMenuButton<String>(
+      initialValue: options.contains(value) ? value : null,
+      onSelected: onSelected,
+      itemBuilder: (_) => [
+        for (final o in options)
+          PopupMenuItem(
+            value: o,
+            child: Text(
+              o,
+              style: const TextStyle(fontSize: 14, color: AppColors.ink),
+            ),
+          ),
+      ],
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 50),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: AppColors.soft,
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.green,
+                ),
+              ),
+            ),
+            const Icon(
+              Icons.keyboard_arrow_down,
+              size: 20,
+              color: AppColors.green,
+            ),
+          ],
         ),
       ),
     );

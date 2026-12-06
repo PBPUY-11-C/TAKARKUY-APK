@@ -11,12 +11,18 @@ class CookingHistorySheet extends StatelessWidget {
     required this.loading,
     required this.onRefresh,
     required this.onSelectRecipe,
+    this.onLoadMore,
+    this.loadingMore = false,
   });
 
   final CookingHistoryPage? history;
   final bool loading;
   final VoidCallback onRefresh;
   final ValueChanged<String> onSelectRecipe;
+
+  /// Memuat halaman riwayat berikutnya; tombol tampil hanya selama `hasNext`.
+  final VoidCallback? onLoadMore;
+  final bool loadingMore;
 
   String _formatDate(DateTime dt) {
     final local = dt.toLocal();
@@ -127,11 +133,29 @@ class CookingHistorySheet extends StatelessWidget {
                       )
                     : ListView.separated(
                         controller: scrollController,
-                        itemCount: data.results.length,
+                        itemCount:
+                            data.results.length +
+                            (data.hasNext && onLoadMore != null ? 1 : 0),
                         separatorBuilder: (_, _) => const SizedBox(height: 10),
                         itemBuilder: (context, index) {
+                          if (index >= data.results.length) {
+                            return Center(
+                              child: loadingMore
+                                  ? const CircularProgressIndicator()
+                                  : OutlinedButton.icon(
+                                      onPressed: onLoadMore,
+                                      icon: const Icon(
+                                        Icons.expand_more_rounded,
+                                      ),
+                                      label: const Text('Muat lebih banyak'),
+                                    ),
+                            );
+                          }
                           final item = data.results[index];
-                          final pantryCount = item.usedIngredients.length;
+                          final pantryNames = item.usedIngredients
+                              .map((used) => used.name)
+                              .where((name) => name.isNotEmpty)
+                              .join(', ');
                           final externalCount = item.externalIngredients.length;
                           return Material(
                             color: AppColors.surface,
@@ -154,7 +178,7 @@ class CookingHistorySheet extends StatelessWidget {
                                 padding: const EdgeInsets.only(top: 4),
                                 child: Text(
                                   '${_formatDate(item.cookedAt)} • ${item.servings} porsi\n'
-                                  '$pantryCount bahan dari Pantry, $externalCount bahan luar Pantry',
+                                  '${pantryNames.isEmpty ? 'Tanpa stok Pantry' : 'Pantry: $pantryNames'} • $externalCount bahan luar Pantry',
                                   style: const TextStyle(
                                     fontSize: 12,
                                     color: AppColors.muted,

@@ -140,7 +140,8 @@ void main() {
 
     expect(find.byType(PantryPage), findsOneWidget);
     expect(
-      tester.widget<FloatingPillNavBar>(find.byType(FloatingPillNavBar))
+      tester
+          .widget<FloatingPillNavBar>(find.byType(FloatingPillNavBar))
           .currentIndex,
       2,
     );
@@ -202,40 +203,12 @@ void main() {
     routerOf(tester).go(AppRoutes.account);
     await tester.pumpAndSettle();
 
-    expect(find.text('@attarrais'), findsOneWidget);
-    final carrot = find.widgetWithText(ChoiceChip, 'Wortel');
-    await tester.ensureVisible(carrot);
-    await tester.tap(carrot);
-    await tester.pumpAndSettle();
-    expect(tester.widget<ChoiceChip>(carrot).selected, isTrue);
-    final appBar = find.byType(AppBar);
-    expect(
-      find.descendant(of: appBar, matching: find.text('Akun')),
-      findsOneWidget,
-    );
-    final securityTab = find.widgetWithText(TextButton, 'Keamanan');
-    await tester.ensureVisible(securityTab);
-    await tester.tap(securityTab);
-    await tester.pumpAndSettle();
-    expect(
-      find.descendant(of: appBar, matching: find.text('Keamanan')),
-      findsOneWidget,
-    );
-    expect(find.text('Ubah Kata Sandi'), findsOneWidget);
-    expect(find.text('Perbarui Sandi'), findsOneWidget);
-    await tester.tap(find.widgetWithText(TextButton, 'Preferensi'));
-    await tester.pumpAndSettle();
-    expect(
-      find.descendant(of: appBar, matching: find.text('Preferensi')),
-      findsOneWidget,
-    );
-    expect(find.text('Preferensi Makanan'), findsOneWidget);
-    expect(find.text('Simpan Preferensi Makanan'), findsOneWidget);
-    expect(find.text('Katalog bahan belum tersedia.'), findsOneWidget);
-    expect(find.byType(TextField), findsNothing);
-    expect(find.text('Keluar'), findsNothing);
-    await tester.tap(find.widgetWithText(TextButton, 'Akun'));
-    await tester.pumpAndSettle();
+    expect(find.text('Attar Rais'), findsOneWidget);
+    expect(find.text('@attarrais · attar@example.com'), findsOneWidget);
+    expect(find.text('PREFERENSI MAKANANMU'), findsOneWidget);
+    expect(find.text('DAPUR & LOKASI'), findsOneWidget);
+    expect(find.byTooltip('Pengaturan'), findsOneWidget);
+    expect(find.textContaining('Hapus'), findsNothing);
 
     expect(find.text('Keluar'), findsOneWidget);
     await tester.ensureVisible(find.text('Keluar'));

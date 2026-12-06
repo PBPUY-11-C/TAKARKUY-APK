@@ -3,9 +3,10 @@ import 'package:provider/provider.dart';
 
 import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/utils/format_utils.dart';
 import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
 import 'package:takarkuy_apk/core/widgets/async_state_view.dart';
-import 'package:takarkuy_apk/features/planner/planner_format.dart';
+import 'package:takarkuy_apk/core/widgets/takar_card.dart';
 
 import '../data/my_recipe.dart';
 import '../providers/my_recipes_provider.dart';
@@ -13,14 +14,17 @@ import '../widgets/recipe_form_sheet.dart';
 
 /// Tab Resep Saya (Modul 5): daftar resep pribadi dari API beserta tambah, ubah, dan hapus.
 class MyRecipesPage extends StatelessWidget {
-  const MyRecipesPage({super.key});
+  const MyRecipesPage({super.key, this.repository});
+
+  /// Opsional untuk tes widget; kosongkan untuk memakai `ApiClient` dari Provider.
+  final MyRecipeRepository? repository;
 
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
       // ApiClient bisa tidak ada saat halaman dibuka dari layar yang dites sendirian.
       create: (context) => MyRecipesProvider(
-        MyRecipeRepository(context.read<ApiClient?>() ?? ApiClient()),
+        repository ?? MyRecipeRepository(context.read<ApiClient?>() ?? ApiClient()),
       )..load(),
       child: const _MyRecipesView(),
     );
@@ -173,39 +177,33 @@ class _RecipeCard extends StatelessWidget {
       '${recipe.daftarLangkah.length} langkah',
       if (recipe.estimasiHarga != null) formatRupiah(recipe.estimasiHarga!),
     ].join(' · ');
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${recipe.waktuMakanLabel} · ${recipe.porsi} porsi',
-                style: textTheme.bodySmall?.copyWith(color: AppColors.muted),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                recipe.nama,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 4),
-              Text(meta, style: textTheme.bodySmall?.copyWith(color: AppColors.muted)),
-              const SizedBox(height: 8),
-              Text(
-                'Lihat →',
-                style: textTheme.labelLarge?.copyWith(
-                  color: AppColors.greenMid,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
+    return TakarCard(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${recipe.waktuMakanLabel} · ${recipe.porsi} porsi',
+            style: textTheme.bodySmall?.copyWith(color: AppColors.muted),
           ),
-        ),
+          const SizedBox(height: 4),
+          Text(
+            recipe.nama,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 4),
+          Text(meta, style: textTheme.bodySmall?.copyWith(color: AppColors.muted)),
+          const SizedBox(height: 8),
+          Text(
+            'Lihat →',
+            style: textTheme.labelLarge?.copyWith(
+              color: AppColors.greenMid,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
       ),
     );
   }

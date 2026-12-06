@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:takarkuy_apk/features/akun/screens/akun_page.dart';
 
@@ -10,7 +10,7 @@ Future<void> fillLogin(WidgetTester tester, String id, String value) async {
 }
 
 Future<void> submitLogin(WidgetTester tester) async {
-  final button = find.widgetWithText(FilledButton, 'MasukKuy');
+  final button = find.widgetWithText(FilledButton, 'Masuk');
   await tester.ensureVisible(button);
   await tester.pumpAndSettle();
   await tester.tap(button);

@@ -13,10 +13,14 @@ import 'package:takarkuy_apk/features/planner/planner_page.dart';
 import 'package:takarkuy_apk/features/planner/providers/planner_provider.dart';
 import 'package:takarkuy_apk/features/planner/screens/create_plan_page.dart';
 import 'package:takarkuy_apk/features/planner/screens/plan_detail_page.dart';
+import 'package:takarkuy_apk/features/planner/widgets/plan_card.dart';
 
 import 'planner_fixtures.dart';
 
 final _saved = {...summaryJson, 'id': 'b2', 'title': 'Akhir Pekan', 'status': 'saved', 'version': 2};
+
+/// Teks di dalam kartu rencana saja (pill filter juga bertuliskan "Draft" dan "Tersimpan").
+Finder _inCard(String text) => find.descendant(of: find.byType(PlanCard), matching: find.text(text));
 
 /// Memasang halaman Planner dengan server palsu; `reply` bisa diganti di tengah tes.
 class _Harness {
@@ -48,13 +52,49 @@ void main() {
   testWidgets('menampilkan daftar Rencana Saya dari API', (tester) async {
     await _Harness().pump(tester);
 
-    expect(find.text('Meal Planner'), findsOneWidget);
-    expect(find.text('Rencana Saya'), findsOneWidget);
+    expect(find.text('Rencana Makan'), findsOneWidget);
     expect(find.text('Rencana Makan Saya'), findsOneWidget);
     expect(find.text('Akhir Pekan'), findsOneWidget);
-    expect(find.text('Draft'), findsOneWidget);
-    expect(find.text('Tersimpan'), findsOneWidget);
+    expect(_inCard('Draft'), findsOneWidget);
+    expect(_inCard('Tersimpan'), findsOneWidget);
     expect(find.text('Rp 120.000'), findsNWidgets(2));
+    expect(find.text('/ Rp 150.000'), findsNWidgets(2));
+    expect(find.text('Detail'), findsNWidgets(2));
+    // Tombol Simpan hanya untuk draft.
+    expect(_inCard('Simpan'), findsOneWidget);
+  });
+
+  testWidgets('pill filter menyaring rencana Tersimpan dan Draft', (tester) async {
+    await _Harness().pump(tester);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Tersimpan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rencana Makan Saya'), findsNothing);
+    expect(find.text('Akhir Pekan'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Draft'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rencana Makan Saya'), findsOneWidget);
+    expect(find.text('Akhir Pekan'), findsNothing);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Semua'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PlanCard), findsNWidgets(2));
+  });
+
+  testWidgets('tombol Simpan di kartu draft membuka lembar simpan rencana', (tester) async {
+    final harness = _Harness()
+      ..reply = (request) => http.Response(
+            jsonEncode(request.url.path == '/api/planner/plans/' ? [summaryJson, _saved] : detailJson),
+            200,
+          );
+    await harness.pump(tester);
+
+    await tester.tap(_inCard('Simpan'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Simpan rencana'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Rencana Makan Saya'), findsOneWidget);
   });
 
   testWidgets('daftar kosong mengajak membuat rencana', (tester) async {
@@ -99,10 +139,10 @@ void main() {
     expect(find.text('Akhir Pekan'), findsOneWidget);
   });
 
-  testWidgets('tombol Rencana baru membuka form tiga langkah', (tester) async {
+  testWidgets('tombol + Buat membuka form Buat Rencana', (tester) async {
     await _Harness().pump(tester);
 
-    await tester.tap(find.text('Rencana baru'));
+    await tester.tap(find.text('+ Buat'));
     await tester.pumpAndSettle();
 
     expect(find.byType(CreatePlanPage), findsOneWidget);
@@ -153,7 +193,46 @@ void main() {
       expect(find.byType(PlanDetailPage), findsNothing);
       expect(find.byType(PlanDetailPane), findsOneWidget);
       expect(find.text('Nasi Goreng Telur Pakcoy'), findsOneWidget);
-      expect(find.text('Rencana baru'), findsOneWidget);
+      expect(find.text('+ Buat'), findsOneWidget);
+    });
+
+    testWidgets('menyimpan draft di panel kanan berpindah ke id baru dari server', (tester) async {
+      final savedDraft = {...detailJson, 'id': 'saved-new', 'status': 'saved', 'title': 'Minggu ini', 'version': 1};
+      final harness = _Harness()
+        ..reply = (request) {
+          final path = request.url.path;
+          if (path == '/api/planner/plans/') return http.Response(jsonEncode([summaryJson, _saved]), 200);
+          if (request.method == 'POST' || path.contains('saved-new')) {
+            return http.Response(jsonEncode(savedDraft), 200);
+          }
+          return http.Response(jsonEncode(detailJson), 200);
+        };
+      await harness.pump(tester);
+
+      await tester.tap(_inCard('Rencana Makan Saya'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Simpan rencana'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, 'Rencana Makan Saya'), 'Minggu ini');
+      await tester.tap(find.descendant(of: find.byType(BottomSheet), matching: find.text('Simpan')));
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<PlanDetailPane>(find.byType(PlanDetailPane)).planId, 'saved-new');
+      expect(harness.requests.where((r) => r.url.path == '/api/planner/plans/saved-new/'), isNotEmpty);
+    });
+
+    testWidgets('geser-hapus rencana yang sedang terbuka mengosongkan panel kanan', (tester) async {
+      await tabletHarness().pump(tester);
+
+      await tester.tap(_inCard('Akhir Pekan'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PlanDetailPane), findsOneWidget);
+
+      await tester.drag(_inCard('Akhir Pekan'), const Offset(-500, 0));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PlanDetailPane), findsNothing);
+      expect(find.text('Pilih rencana untuk melihat hasilnya.'), findsOneWidget);
     });
   });
 

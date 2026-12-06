@@ -185,7 +185,7 @@ class _CookingModePageState extends State<CookingModePage> {
                     ),
                     const Text(
                       'Geser kiri/kanan untuk pindah',
-                      style: TextStyle(fontSize: 11.5, color: AppColors.muted),
+                      style: TextStyle(fontSize: 12, color: AppColors.muted),
                     ),
                   ],
                 ),
@@ -240,7 +240,7 @@ class _CookingModePageState extends State<CookingModePage> {
                                 child: Text(
                                   'LANGKAH ${index + 1}',
                                   style: const TextStyle(
-                                    fontSize: 11,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w800,
                                     color: AppColors.green,
                                   ),

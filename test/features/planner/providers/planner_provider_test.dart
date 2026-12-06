@@ -81,6 +81,21 @@ void main() {
     expect(provider.visiblePlans.length, 2);
   });
 
+  test('filter status menyaring Tersimpan atau Draft dan bisa digabung dengan pencarian', () async {
+    final server = _Server()..reply = (_) => _json([summaryJson, second]);
+    final provider = server.provider();
+    await provider.load();
+
+    provider.setFilter(PlanFilter.saved);
+    expect(provider.visiblePlans.map((p) => p.title), ['Akhir Pekan']);
+    provider.setFilter(PlanFilter.draft);
+    expect(provider.visiblePlans.map((p) => p.title), ['Rencana Makan Saya']);
+    provider.search('akhir');
+    expect(provider.visiblePlans, isEmpty);
+    provider.setFilter(PlanFilter.all);
+    expect(provider.visiblePlans.map((p) => p.title), ['Akhir Pekan']);
+  });
+
   testWidgets('hapus langsung menghilangkan kartu, lalu dikirim ke server setelah jeda', (tester) async {
     final server = _Server()..reply = (_) => _json([summaryJson, second]);
     final provider = server.provider();

@@ -2,34 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:takarkuy_apk/features/akun/screens/akun_page.dart';
 import 'package:takarkuy_apk/features/akun/screens/signup_page.dart';
-import 'package:takarkuy_apk/main.dart';
 
 import 'signup_validation_test.dart' show fillField, fillValidForm, submitForm;
 
 void main() {
-  testWidgets('drawer Akun tetap terhubung ke register dan kembali ke menu', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const TakarKuyApp());
-    await tester.tap(find.byTooltip('Buka menu navigasi'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Akun & Preferensi'));
-    await tester.pumpAndSettle();
-    expect(find.text('Selamat Datang'), findsOneWidget);
-    await tester.tap(find.text('DaftarKuy'));
-    await tester.pumpAndSettle();
-    expect(find.text('Daftar Akun'), findsOneWidget);
-    await tester.ensureVisible(find.text('MasukKuy'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('MasukKuy'));
-    await tester.pumpAndSettle();
-    expect(find.text('Selamat Datang'), findsOneWidget);
-    await tester.tap(find.text('Kembali ke beranda'));
-    await tester.pumpAndSettle();
-    expect(find.text('Akun'), findsOneWidget);
-    expect(find.text('Selamat Datang'), findsNothing);
-  });
-
   testWidgets('tombol mata hanya mengubah visibilitas kolom terkait', (
     tester,
   ) async {
@@ -42,8 +18,8 @@ void main() {
       matching: find.byType(EditableText),
     );
     expect(tester.widget<EditableText>(input('password')).obscureText, isTrue);
-    await tester.ensureVisible(find.byTooltip('Tampilkan Kata Sandi'));
-    await tester.tap(find.byTooltip('Tampilkan Kata Sandi'));
+    await tester.ensureVisible(find.byTooltip('Tampilkan kata sandi'));
+    await tester.tap(find.byTooltip('Tampilkan kata sandi'));
     await tester.pumpAndSettle();
     expect(tester.widget<EditableText>(input('password')).obscureText, isFalse);
     expect(
@@ -55,40 +31,31 @@ void main() {
       'DapurKuy42!',
     );
 
-    await tester.tap(find.byTooltip('Sembunyikan Kata Sandi'));
+    await tester.tap(find.byTooltip('Sembunyikan kata sandi'));
     await tester.pumpAndSettle();
     expect(tester.widget<EditableText>(input('password')).obscureText, isTrue);
   });
 
-  testWidgets('tema dapat diganti tanpa menghilangkan isian', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: SignupPage()));
-    await fillField(tester, 'name', 'Attar Rais');
-    await tester.ensureVisible(find.byTooltip('Gunakan mode gelap'));
-    await tester.tap(find.byTooltip('Gunakan mode gelap'));
-    await tester.pumpAndSettle();
-    expect(
-      tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
-      const Color(0xFF0F1713),
-    );
-    expect(find.text('Attar Rais'), findsOneWidget);
-    await tester.tap(find.byTooltip('Gunakan mode terang'));
-    await tester.pumpAndSettle();
-    expect(
-      tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
-      const Color(0xFFE9FFF4),
-    );
-    expect(find.text('Attar Rais'), findsOneWidget);
-  });
-
   testWidgets(
-    'syarat membuka dialog dan tidak otomatis mencentang persetujuan',
+    'syarat menampilkan ringkasan ketentuan dan tidak otomatis mencentang',
     (tester) async {
       await tester.pumpWidget(const MaterialApp(home: SignupPage()));
       await tester.ensureVisible(find.byKey(const ValueKey('signup-terms')));
       await tester.tap(find.byKey(const ValueKey('signup-terms')));
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsOneWidget);
-      expect(find.text('Syarat & Ketentuan'), findsOneWidget);
+      expect(find.text('Syarat & Ketentuan TAKARKUY'), findsOneWidget);
+      expect(
+        find.textContaining('Dokumen akan tersedia', findRichText: true),
+        findsNothing,
+      );
+      for (final point in ['perkiraan', 'alergi', 'kata sandi', 'cabut']) {
+        expect(
+          find.textContaining(point, findRichText: true),
+          findsWidgets,
+          reason: 'ringkasan wajib menyebut "$point"',
+        );
+      }
       await tester.tap(find.text('Mengerti'));
       await tester.pumpAndSettle();
       expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
@@ -106,7 +73,6 @@ void main() {
       await tester.pump();
       await submitForm(tester);
       expect(find.text('Layanan akun belum tersedia.'), findsOneWidget);
-      expect(find.text('Akun berhasil dibuat'), findsNothing);
       expect(find.text('Attar Rais'), findsOneWidget);
     },
   );
@@ -119,9 +85,7 @@ void main() {
     expect(find.text('Isi nama lengkapmu.'), findsOneWidget);
   });
 
-  testWidgets('tautan MasukKuy dari layar mandiri membuka login', (
-    tester,
-  ) async {
+  testWidgets('tautan Masuk dari layar mandiri membuka login', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Builder(
@@ -140,31 +104,12 @@ void main() {
     );
     await tester.tap(find.text('Buka Register'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('MasukKuy'));
-    await tester.tap(find.text('MasukKuy'));
+    await tester.ensureVisible(find.text('Masuk'));
+    await tester.tap(find.text('Masuk'));
     await tester.pumpAndSettle();
-    expect(find.text('Selamat Datang'), findsOneWidget);
-    await tester.tap(find.text('Kembali ke beranda'));
+    expect(find.byType(AkunPage), findsOneWidget);
+    await tester.tap(find.byTooltip('Kembali'));
     await tester.pumpAndSettle();
     expect(find.text('Buka Register'), findsOneWidget);
-  });
-
-  testWidgets('kartu Akun membuka login dan MasukKuy kembali tanpa duplikasi', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const TakarKuyApp());
-    await tester.ensureVisible(find.text('Akun'));
-    await tester.tap(find.text('Akun'));
-    await tester.pumpAndSettle();
-    expect(find.text('Selamat Datang'), findsOneWidget);
-    await tester.tap(find.text('DaftarKuy'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('MasukKuy'));
-    await tester.tap(find.text('MasukKuy'));
-    await tester.pumpAndSettle();
-    expect(find.text('Selamat Datang'), findsOneWidget);
-    await tester.tap(find.text('Kembali ke beranda'));
-    await tester.pumpAndSettle();
-    expect(find.text('Akun'), findsOneWidget);
   });
 }

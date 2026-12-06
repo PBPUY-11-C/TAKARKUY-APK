@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:takarkuy_apk/features/akun/screens/akun_page.dart';
 import 'package:takarkuy_apk/features/akun/screens/signup_page.dart';
@@ -23,68 +23,50 @@ Future<void> acceptTerms(WidgetTester tester) async {
 }
 
 void main() {
-  for (final brightness in Brightness.values) {
-    testWidgets(
-      'login memberi ringkasan dan sorotan error ${brightness.name}',
-      (tester) async {
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: ThemeData(brightness: brightness),
-            home: const AkunPage(),
-          ),
-        );
-        expect(summary('login'), findsNothing);
-        final originalFill = input(
-          tester,
-          'login-identifier',
-        ).decoration!.fillColor;
-        await submitLogin(tester);
+  testWidgets('login memberi ringkasan dan sorotan error', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: AkunPage()));
+    expect(summary('login'), findsNothing);
+    final originalFill = input(
+      tester,
+      'login-identifier',
+    ).decoration!.fillColor;
+    await submitLogin(tester);
 
-        expect(find.text('Periksa isian login'), findsOneWidget);
-        expect(summary('login').hitTestable(), findsOneWidget);
-        expect(find.text('Isi email atau username.'), findsOneWidget);
-        expect(find.text('Isi kata sandi.'), findsOneWidget);
-        expect(
-          input(tester, 'login-identifier').decoration!.fillColor,
-          isNot(originalFill),
-        );
-        expect(find.byType(AlertDialog), findsNothing);
-        expect(
-          tester.widget<Semantics>(summary('login')).properties.liveRegion,
-          isTrue,
-        );
-      },
+    expect(find.text('Periksa isian login'), findsOneWidget);
+    expect(summary('login').hitTestable(), findsOneWidget);
+    expect(find.text('Isi email atau username.'), findsOneWidget);
+    expect(find.text('Isi kata sandi.'), findsOneWidget);
+    expect(
+      input(tester, 'login-identifier').decoration!.fillColor,
+      isNot(originalFill),
     );
-
-    testWidgets(
-      'register memberi ringkasan dan sorotan error ${brightness.name}',
-      (tester) async {
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: ThemeData(brightness: brightness),
-            home: const SignupPage(),
-          ),
-        );
-        expect(summary('signup'), findsNothing);
-        final originalFill = input(tester, 'signup-name').decoration!.fillColor;
-        await submitForm(tester);
-
-        expect(find.text('Periksa formulir'), findsOneWidget);
-        expect(summary('signup').hitTestable(), findsOneWidget);
-        expect(
-          input(tester, 'signup-name').decoration!.fillColor,
-          isNot(originalFill),
-        );
-        expect(find.text('Isi nama lengkapmu.'), findsOneWidget);
-        expect(find.text('Setujui syarat terlebih dahulu.'), findsOneWidget);
-        expect(find.byType(AlertDialog), findsNothing);
-        expect(
-          tester.widget<Semantics>(summary('signup')).properties.liveRegion,
-          isTrue,
-        );
-      },
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(
+      tester.widget<Semantics>(summary('login')).properties.liveRegion,
+      isTrue,
     );
-  }
+  });
+
+  testWidgets('register memberi ringkasan dan sorotan error', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: SignupPage()));
+    expect(summary('signup'), findsNothing);
+    final originalFill = input(tester, 'signup-name').decoration!.fillColor;
+    await submitForm(tester);
+
+    expect(find.text('Periksa formulir'), findsOneWidget);
+    expect(summary('signup').hitTestable(), findsOneWidget);
+    expect(
+      input(tester, 'signup-name').decoration!.fillColor,
+      isNot(originalFill),
+    );
+    expect(find.text('Isi nama lengkapmu.'), findsOneWidget);
+    expect(find.text('Setujui syarat terlebih dahulu.'), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(
+      tester.widget<Semantics>(summary('signup')).properties.liveRegion,
+      isTrue,
+    );
+  });
 
   testWidgets('login memperbarui error tanpa menghapus isian', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: AkunPage()));

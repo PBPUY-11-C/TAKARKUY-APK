@@ -1,18 +1,12 @@
 import 'package:flutter/material.dart';
 
-import 'auth_theme.dart';
+import 'package:takarkuy_apk/core/theme/app_colors.dart';
 
 /// Ringkasan singkat; rincian kesalahan tetap berada di kolom terkait.
 class AuthErrorBanner extends StatelessWidget {
-  const AuthErrorBanner({
-    super.key,
-    required this.id,
-    required this.title,
-    required this.colors,
-  });
+  const AuthErrorBanner({super.key, required this.id, required this.title});
 
   final String id, title;
-  final AuthColors colors;
 
   @override
   Widget build(BuildContext context) {
@@ -23,15 +17,19 @@ class AuthErrorBanner extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: colors.errorSurface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: colors.error.withValues(alpha: 0.35)),
+          color: AppColors.dangerSoft,
+          borderRadius: BorderRadius.circular(AppRadius.input),
+          border: Border.all(color: AppColors.danger.withValues(alpha: 0.35)),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ExcludeSemantics(
-              child: Icon(Icons.error_outline, size: 20, color: colors.error),
+              child: Icon(
+                Icons.error_outline,
+                size: 20,
+                color: AppColors.danger,
+              ),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -41,7 +39,7 @@ class AuthErrorBanner extends StatelessWidget {
                   Text(
                     title,
                     style: TextStyle(
-                      color: colors.error,
+                      color: AppColors.danger,
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                     ),
@@ -49,7 +47,7 @@ class AuthErrorBanner extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     'Perbaiki bagian yang ditandai.',
-                    style: TextStyle(color: colors.error, fontSize: 12),
+                    style: TextStyle(color: AppColors.danger, fontSize: 12),
                   ),
                 ],
               ),

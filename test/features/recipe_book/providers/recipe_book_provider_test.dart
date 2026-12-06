@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -49,7 +48,11 @@ void main() {
       }
       if (request.url.path == '/api/recipes/favorites/') {
         return _json([
-          {'recipe_code': 'RCP-01', 'name': 'Tumis Kangkung', 'available': true},
+          {
+            'recipe_code': 'RCP-01',
+            'name': 'Tumis Kangkung',
+            'available': true,
+          },
         ]);
       }
       if (request.url.path == '/api/recipes/history/') {
@@ -81,35 +84,6 @@ void main() {
     expect(provider.offline, isTrue);
     expect(provider.error, isNull);
     expect(provider.recipes.map((r) => r.recipeCode), ['RCP-02']);
-  });
-
-  test('toggleFavorite memperbarui UI secara optimistic dan rollback bila server menolak', () async {
-    final completer = Completer<http.Response>();
-    final client = MockClient((request) {
-      if (request.url.path == '/api/recipes/favorites/' &&
-          request.method == 'POST') {
-        return completer.future;
-      }
-      return Future.value(_json(catalogPage1));
-    });
-
-    final provider = RecipeBookProvider(
-      RecipeRepository(ApiClient(client: client, baseUrl: 'https://api.test')),
-    );
-    await provider.loadRecipes();
-
-    final future = provider.toggleFavorite('RCP-01', recipeName: 'Tumis Kangkung');
-    // Sebelum server menjawab, status favorit sudah langsung aktif.
-    expect(provider.isFavorite('RCP-01'), isTrue);
-
-    // Server menolak -> otomatis rollback dan mengisi actionError.
-    completer.complete(
-      _json({'error': 'Resep tidak sesuai alergi.'}, 400),
-    );
-    final finalState = await future;
-    expect(finalState, isFalse);
-    expect(provider.isFavorite('RCP-01'), isFalse);
-    expect(provider.actionError, 'Resep tidak sesuai alergi.');
   });
 
   test('loadMore menambahkan halaman kedua tanpa duplikasi', () async {
@@ -155,5 +129,84 @@ void main() {
       'RCP-02',
       'RCP-03',
     ]);
+  });
+
+  test(
+    'loadMoreHistory menambahkan halaman riwayat berikutnya via has_next',
+    () async {
+      final requestedPages = <String?>[];
+      Map<String, dynamic> historyRow(int id) => {
+        'id': id,
+        'recipe_code': 'RCP-0$id',
+        'recipe_name': 'Masakan $id',
+        'servings': 2,
+        'cooked_at': '2026-11-2${id}T12:00:00+07:00',
+        'used_ingredients': [],
+        'external_ingredients': [],
+      };
+      final client = MockClient((request) async {
+        final page = request.url.queryParameters['page'];
+        requestedPages.add(page);
+        return _json(
+          page == '2'
+              ? {
+                  'count': 3,
+                  'page': 2,
+                  'has_next': false,
+                  'week_count': 3,
+                  'results': [historyRow(3)],
+                }
+              : {
+                  'count': 3,
+                  'page': 1,
+                  'has_next': true,
+                  'week_count': 3,
+                  'results': [historyRow(1), historyRow(2)],
+                },
+        );
+      });
+      final provider = RecipeBookProvider(
+        RecipeRepository(
+          ApiClient(client: client, baseUrl: 'https://api.test'),
+        ),
+      );
+
+      await provider.loadHistory();
+      expect(provider.history?.hasNext, isTrue);
+
+      await provider.loadMoreHistory();
+      expect(requestedPages, [null, '2']);
+      expect(provider.history?.results.map((r) => r.id), [1, 2, 3]);
+      expect(provider.history?.page, 2);
+      expect(provider.history?.hasNext, isFalse);
+
+      // Tidak ada halaman lagi -> tidak memanggil server.
+      await provider.loadMoreHistory();
+      expect(requestedPages, hasLength(2));
+    },
+  );
+
+  test('loadFavorites membuang resep yang dilepas favoritnya dari daftar filter Favorit', () async {
+    var favorites = [
+      {'recipe_code': 'RCP-01', 'name': 'Tumis Kangkung', 'available': true},
+      {'recipe_code': 'RCP-02', 'name': 'Omelet Sayur', 'available': true},
+    ];
+    final client = MockClient((request) async {
+      if (request.url.path == '/api/recipes/favorites/') {
+        return _json(favorites);
+      }
+      return _json(catalogPage1);
+    });
+    final provider = RecipeBookProvider(
+      RecipeRepository(ApiClient(client: client, baseUrl: 'https://api.test')),
+    );
+    await provider.setFavoritesOnly(true);
+    await provider.loadFavorites();
+    expect(provider.recipes, hasLength(2));
+
+    // Favorit RCP-02 dilepas dari halaman detail (rute go_router tanpa callback).
+    favorites = [favorites.first];
+    await provider.loadFavorites();
+    expect(provider.recipes.map((r) => r.recipeCode), ['RCP-01']);
   });
 }

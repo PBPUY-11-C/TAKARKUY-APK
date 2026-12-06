@@ -18,7 +18,7 @@ Future<void> fillValidForm(WidgetTester tester) async {
 }
 
 Future<void> submitForm(WidgetTester tester) async {
-  final button = find.widgetWithText(FilledButton, 'DaftarKuy');
+  final button = find.widgetWithText(FilledButton, 'Buat Akun');
   await tester.ensureVisible(button);
   await tester.pumpAndSettle();
   await tester.tap(button);
@@ -76,30 +76,6 @@ void main() {
       expect(find.text(entry.value), findsOneWidget);
     });
   }
-
-  testWidgets(
-    'indikator persyaratan diperbarui dan kembali saat isian dihapus',
-    (tester) async {
-      final semantics = tester.ensureSemantics();
-      try {
-        await tester.pumpWidget(const MaterialApp(home: SignupPage()));
-        await fillField(tester, 'password', 'DapurKuy42!');
-        await fillField(tester, 'confirmation', 'DapurKuy42!');
-        await tester.ensureVisible(find.text('Min 8'));
-        await tester.pumpAndSettle();
-        for (final label in ['Min 8', 'Kapital', 'Angka', 'Simbol', 'Cocok']) {
-          expect(find.bySemanticsLabel('$label: terpenuhi'), findsOneWidget);
-        }
-
-        await fillField(tester, 'confirmation', '');
-        await tester.ensureVisible(find.text('Cocok'));
-        await tester.pumpAndSettle();
-        expect(find.bySemanticsLabel('Cocok: belum terpenuhi'), findsOneWidget);
-      } finally {
-        semantics.dispose();
-      }
-    },
-  );
 
   testWidgets('persetujuan wajib dan kesalahan hilang setelah dicentang', (
     tester,

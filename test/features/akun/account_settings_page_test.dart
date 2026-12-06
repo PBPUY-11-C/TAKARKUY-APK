@@ -5,67 +5,118 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:takarkuy_apk/core/api/api_client.dart';
+import 'package:takarkuy_apk/features/akun/data/auth_state.dart';
 import 'package:takarkuy_apk/features/akun/screens/account_settings_page.dart';
+
+Map<String, dynamic> profileWith({
+  int version = 3,
+  List<String> targets = const ['seimbang'],
+  List<String> meals = const ['sarapan'],
+  List<Map<String, String>> avoided = const [
+    {'code': 'TEMPE', 'name': 'Tempe'},
+  ],
+  List<Map<String, String>> choices = const [
+    {'ingredient_code': 'TEMPE', 'name': 'Tempe'},
+    {'ingredient_code': 'WORTEL', 'name': 'Wortel'},
+  ],
+}) => {
+  'full_name': 'Penakar',
+  'username': 'penakar',
+  'email': 'test@example.com',
+  'avatar': 'chef',
+  'version': version,
+  'ingredient_choices': choices,
+  'preferences': {
+    'targets': targets,
+    'meal_types': meals,
+    'servings': 2,
+    'allergens': <String>[],
+    'avoided_ingredients': avoided,
+  },
+};
+
+/// Halaman pengaturan dengan ApiClient + AuthState; [handler] menjawab setiap request.
+Future<void> pumpSetting(
+  WidgetTester tester,
+  AccountSetting setting,
+  Future<http.Response> Function(http.Request request) handler, {
+  Map<String, dynamic>? profile,
+}) async {
+  SharedPreferences.setMockInitialValues({});
+  final view = tester.view;
+  view.physicalSize = const Size(1080, 2400);
+  view.devicePixelRatio = 3;
+  addTearDown(view.reset);
+  final api = ApiClient(
+    baseUrl: 'http://localhost:8000',
+    client: MockClient(handler),
+  );
+  addTearDown(api.close);
+  final auth = AuthState(api, token: 'test-token');
+  await tester.pumpWidget(
+    MultiProvider(
+      providers: [
+        Provider.value(value: api),
+        ChangeNotifierProvider.value(value: auth),
+      ],
+      child: MaterialApp(
+        home: AccountSettingsPage(
+          setting: setting,
+          profile: profile ?? profileWith(),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> tapText(WidgetTester tester, String text) async {
+  final target = find.text(text).last;
+  await tester.ensureVisible(target);
+  await tester.tap(target);
+  await tester.pumpAndSettle();
+}
+
+Finder inField(String key, String text) => find.descendant(
+  of: find.byKey(ValueKey('account-$key')),
+  matching: find.text(text),
+);
+
+http.Response json(Object body, [int status = 200]) =>
+    http.Response(jsonEncode(body), status);
 
 void main() {
   for (final setting in AccountSetting.values) {
     testWidgets('simpan ${setting.title} dengan token', (tester) async {
       http.Request? sent;
-      final api = ApiClient(
-        baseUrl: 'http://localhost:8000',
-        client: MockClient((request) async {
-          sent = request;
-          return http.Response('{}', 200);
-        }),
-      )..token = 'test-token';
-      addTearDown(api.close);
-      await tester.pumpWidget(
-        Provider.value(
-          value: api,
-          child: MaterialApp(
-            home: AccountSettingsPage(
-              setting: setting,
-              profile: const {
-                'full_name': 'Penakar',
-                'username': 'penakar',
-                'email': 'test@example.com',
-                'avatar': 'chef',
-                'version': 3,
-                'ingredient_choices': [
-                  {'ingredient_code': 'TEMPE', 'name': 'Tempe'},
-                  {'ingredient_code': 'WORTEL', 'name': 'Wortel'},
-                ],
-                'preferences': {
-                  'targets': ['seimbang'],
-                  'meal_types': ['sarapan'],
-                  'servings': 2,
-                  'avoided_ingredients': [
-                    {'code': 'TEMPE', 'name': 'Tempe'},
-                  ],
-                },
-              },
-            ),
-          ),
-        ),
-      );
+      await pumpSetting(tester, setting, (request) async {
+        if (request.method == 'POST') sent = request;
+        return json(profileWith(version: 4));
+      });
       if (setting == AccountSetting.account) {
-        final email = find.byType(TextFormField).at(2);
         final verification = find.text('Verifikasi perubahan email');
         expect(verification, findsNothing);
-        await tester.enterText(email, 'baru@example.com');
+        await tester.enterText(
+          find.byKey(const ValueKey('account-email')),
+          'baru@example.com',
+        );
         await tester.pumpAndSettle();
         expect(verification, findsOneWidget);
-        final save = find.text('Simpan');
-        await tester.ensureVisible(save);
-        await tester.tap(save);
-        await tester.pumpAndSettle();
+        await tapText(tester, 'Simpan Profil');
         expect(find.text('Wajib diisi.'), findsOneWidget);
         expect(sent, isNull);
-        await tester.enterText(find.byType(TextFormField).last, 'SandiLama1!');
+        await tester.enterText(
+          find.byKey(const ValueKey('account-current_password')),
+          'SandiLama1!',
+        );
+        final carrot = find.bySemanticsLabel('Avatar Wortel');
+        await tester.ensureVisible(carrot);
+        await tester.tap(carrot);
+        await tester.pumpAndSettle();
       }
       if (setting == AccountSetting.password) {
-        final fields = find.byType(TextFormField);
         final editors = find.byType(EditableText);
         const labels = [
           'kata sandi lama',
@@ -73,12 +124,11 @@ void main() {
           'konfirmasi kata sandi baru',
         ];
         for (var i = 0; i < labels.length; i++) {
-          final show = find.byTooltip('Lihat ${labels[i]}');
           expect(
             tester.widget<EditableText>(editors.at(i)).obscureText,
             isTrue,
           );
-          await tester.tap(show);
+          await tester.tap(find.byTooltip('Lihat ${labels[i]}'));
           await tester.pump();
           for (var j = 0; j < labels.length; j++) {
             expect(
@@ -89,59 +139,48 @@ void main() {
           await tester.tap(find.byTooltip('Sembunyikan ${labels[i]}'));
           await tester.pump();
         }
-        await tester.enterText(fields.at(0), 'sandi-lama');
-        await tester.enterText(fields.at(1), 'lemah');
-        await tester.enterText(fields.at(2), 'beda');
-        final save = find.text('Perbarui Sandi');
-        await tester.ensureVisible(save);
-        await tester.tap(save);
-        await tester.pumpAndSettle();
+        // Aturan sandi cukup satu baris hint, tanpa deretan chip.
+        expect(
+          find.text('Minimal 8 karakter dengan huruf besar, angka & simbol.'),
+          findsOneWidget,
+        );
+        expect(find.text('Kapital'), findsNothing);
+        Finder field(String key) => find.byKey(ValueKey('account-$key'));
+        await tester.enterText(field('old_password'), 'sandi-lama');
+        await tester.enterText(field('new_password1'), 'lemah');
+        await tester.enterText(field('new_password2'), 'beda');
+        await tapText(tester, 'Perbarui Sandi');
         expect(find.text('Gunakan minimal 8 karakter.'), findsOneWidget);
         expect(find.text('Kata sandi belum cocok.'), findsOneWidget);
         expect(sent, isNull);
-
-        await tester.enterText(fields.at(1), 'TestBaru34!');
-        await tester.enterText(fields.at(2), 'TestBaru34!');
-        final semantics = tester.ensureSemantics();
-        try {
-          await tester.pumpAndSettle();
-          for (final label in [
-            'Min 8',
-            'Kapital',
-            'Angka',
-            'Simbol',
-            'Cocok',
-          ]) {
-            expect(find.bySemanticsLabel('$label: terpenuhi'), findsOneWidget);
-          }
-        } finally {
-          semantics.dispose();
-        }
+        await tester.enterText(field('new_password1'), 'TestBaru34!');
+        await tester.enterText(field('new_password2'), 'TestBaru34!');
+        await tester.pumpAndSettle();
         expect(find.text('Kata sandi belum cocok.'), findsNothing);
       }
       if (setting == AccountSetting.preferences) {
-        for (final label in [
-          'Tinggi Protein',
-          'Siang',
-          'Telur',
-          'Tambah porsi',
-          'Tambah porsi',
-        ]) {
-          final control = label == 'Tambah porsi'
-              ? find.byTooltip(label)
-              : find.text(label);
-          await tester.ensureVisible(control);
-          await tester.tap(control);
+        expect(find.text('PRATINJAU REKOMENDASI'), findsOneWidget);
+        // Tanpa perubahan, bar simpan belum muncul.
+        expect(find.textContaining('perubahan'), findsNothing);
+        for (final label in ['Tinggi Protein', 'Siang', 'Telur']) {
+          await tapText(tester, label);
+        }
+        for (var i = 0; i < 2; i++) {
+          await tester.ensureVisible(find.byTooltip('Tambah porsi'));
+          await tester.tap(find.byTooltip('Tambah porsi'));
           await tester.pumpAndSettle();
         }
-        final search = find.byType(TextField);
+        expect(
+          find.text(
+            'Menu Tinggi Protein · 4 Orang · Sarapan, Siang · Bebas Telur & Tempe · Halal',
+          ),
+          findsOneWidget,
+        );
+        final search = find.byKey(const ValueKey('avoided-search'));
         await tester.ensureVisible(search);
         await tester.enterText(search, 'wortel');
         await tester.pumpAndSettle();
-        expect(find.text('Tempe'), findsOneWidget);
-        await tester.ensureVisible(find.text('Tambah'));
-        await tester.tap(find.text('Tambah'));
-        await tester.pumpAndSettle();
+        await tapText(tester, 'Tambah');
         final chip = find.widgetWithText(InputChip, 'Tempe');
         final remove = find.descendant(
           of: chip,
@@ -150,21 +189,19 @@ void main() {
         await tester.ensureVisible(remove);
         await tester.tap(remove);
         await tester.pumpAndSettle();
+        expect(find.text('5 perubahan'), findsOneWidget);
       }
-      final save = find.text(switch (setting) {
-        AccountSetting.preferences => 'Simpan Preferensi Makanan',
+      await tapText(tester, switch (setting) {
+        AccountSetting.preferences => 'Simpan',
         AccountSetting.password => 'Perbarui Sandi',
-        AccountSetting.account => 'Simpan',
+        AccountSetting.account => 'Simpan Profil',
       });
-      await tester.ensureVisible(save);
-      await tester.tap(save);
-      await tester.pumpAndSettle();
       expect(sent?.url.path, '/api/auth/${setting.endpoint}/');
       expect(sent?.headers['authorization'], 'Token test-token');
       final body = jsonDecode(sent!.body) as Map<String, dynamic>;
       switch (setting) {
         case AccountSetting.account:
-          expect(body['avatar'], 'chef');
+          expect(body['avatar'], 'carrot');
           expect(body['email'], 'baru@example.com');
           expect(body['current_password'], 'SandiLama1!');
           expect(body['version'], 3);
@@ -177,8 +214,219 @@ void main() {
           expect(body['version'], 3);
         case AccountSetting.password:
           expect(body['old_password'], 'sandi-lama');
+          expect(body['new_password1'], 'TestBaru34!');
           expect(body['new_password2'], 'TestBaru34!');
       }
     });
   }
+
+  testWidgets(
+    '409: Muat ulang profil memanggil loadProfile dan menyegarkan form',
+    (tester) async {
+      final requests = <http.Request>[];
+      var conflict = true;
+      await pumpSetting(tester, AccountSetting.preferences, (request) async {
+        requests.add(request);
+        if (request.method == 'GET') {
+          return json(profileWith(version: 4, targets: ['rendah_kalori']));
+        }
+        if (conflict) {
+          conflict = false;
+          return json({
+            'error': 'Profil berubah di perangkat lain. Muat ulang sebelum menyimpan.',
+          }, 409);
+        }
+        return json(profileWith(version: 5));
+      });
+      await tapText(tester, 'Siang');
+      await tapText(tester, 'Simpan');
+      expect(
+        find.text(
+          'Profil berubah di perangkat lain. Muat ulang sebelum menyimpan.',
+        ),
+        findsOneWidget,
+      );
+
+      await tapText(tester, 'Muat ulang profil');
+      expect(requests.last.method, 'GET');
+      expect(requests.last.url.path, '/api/auth/profile/');
+      // Halaman tetap terbuka, form memakai profil terbaru dan perubahan lama dibuang.
+      expect(find.byType(AccountSettingsPage), findsOneWidget);
+      expect(find.text('Muat ulang profil'), findsNothing);
+      expect(find.textContaining('perubahan'), findsNothing);
+      expect(find.textContaining('Rendah Kalori ·'), findsOneWidget);
+
+      await tapText(tester, 'Malam');
+      await tapText(tester, 'Simpan');
+      final post = requests.lastWhere((request) => request.method == 'POST');
+      final body = jsonDecode(post.body) as Map<String, dynamic>;
+      expect(body['version'], 4);
+      expect(body['targets'], ['rendah_kalori']);
+      expect(body['meal_types'], ['sarapan', 'makan_malam']);
+    },
+  );
+
+  testWidgets('409 di Ubah Profil juga memuat ulang tanpa menutup halaman', (
+    tester,
+  ) async {
+    final requests = <http.Request>[];
+    await pumpSetting(tester, AccountSetting.account, (request) async {
+      requests.add(request);
+      if (request.method == 'GET') {
+        return json({...profileWith(version: 7), 'full_name': 'Nama Baru'});
+      }
+      return json({'error': 'Profil berubah di perangkat lain.'}, 409);
+    });
+    await tapText(tester, 'Simpan Profil');
+    await tapText(tester, 'Muat ulang profil');
+    expect(find.byType(AccountSettingsPage), findsOneWidget);
+    expect(inField('full_name', 'Nama Baru'), findsOneWidget);
+    await tapText(tester, 'Simpan Profil');
+    final post = requests.lastWhere((request) => request.method == 'POST');
+    expect(jsonDecode(post.body)['version'], 7);
+  });
+
+  testWidgets('error.fields tampil di kolom profil yang tepat', (tester) async {
+    await pumpSetting(
+      tester,
+      AccountSetting.account,
+      (_) async => json({
+        'error': 'Username sudah dipakai.',
+        'fields': {
+          'username': [
+            {'message': 'Username sudah dipakai.', 'code': 'unique'},
+          ],
+        },
+      }, 400),
+    );
+    await tapText(tester, 'Simpan Profil');
+    expect(inField('username', 'Username sudah dipakai.'), findsOneWidget);
+    expect(find.text('Username sudah dipakai.'), findsOneWidget);
+    // Kolom yang diperbaiki langsung membersihkan pesannya.
+    await tester.enterText(
+      find.byKey(const ValueKey('account-username')),
+      'penakar_baru',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Username sudah dipakai.'), findsNothing);
+  });
+
+  testWidgets('error.fields tampil di kolom kata sandi yang tepat', (
+    tester,
+  ) async {
+    await pumpSetting(
+      tester,
+      AccountSetting.password,
+      (_) async => json({
+        'error': 'Kata sandi lama salah.',
+        'fields': {
+          'old_password': [
+            {'message': 'Kata sandi lama salah.', 'code': 'password_incorrect'},
+          ],
+        },
+      }, 400),
+    );
+    for (final (key, value) in [
+      ('old_password', 'salah'),
+      ('new_password1', 'TestBaru34!'),
+      ('new_password2', 'TestBaru34!'),
+    ]) {
+      await tester.enterText(find.byKey(ValueKey('account-$key')), value);
+    }
+    await tapText(tester, 'Perbarui Sandi');
+    expect(inField('old_password', 'Kata sandi lama salah.'), findsOneWidget);
+  });
+
+  testWidgets('error.fields tampil di bagian preferensi yang tepat', (
+    tester,
+  ) async {
+    await pumpSetting(
+      tester,
+      AccountSetting.preferences,
+      (_) async => json({
+        'error': 'Pilih maksimal 10 bahan.',
+        'fields': {
+          'avoided_ingredients': [
+            {'message': 'Pilih maksimal 10 bahan.', 'code': 'invalid'},
+          ],
+        },
+      }, 400),
+    );
+    await tapText(tester, 'Siang');
+    await tapText(tester, 'Simpan');
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('section-avoided_ingredients')),
+        matching: find.text('Pilih maksimal 10 bahan.'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('target gizi dan waktu makan tidak bisa dikosongkan', (
+    tester,
+  ) async {
+    final requests = <http.Request>[];
+    await pumpSetting(tester, AccountSetting.preferences, (request) async {
+      requests.add(request);
+      return json(profileWith());
+    });
+    await tapText(tester, 'Seimbang');
+    expect(find.text('Pilih minimal satu target gizi.'), findsOneWidget);
+    await tapText(tester, 'Sarapan');
+    expect(find.text('Pilih minimal satu waktu makan.'), findsOneWidget);
+    // Pilihan terakhir tetap aktif sehingga tidak ada perubahan untuk disimpan.
+    expect(find.textContaining('perubahan'), findsNothing);
+    expect(find.textContaining('Seimbang ·'), findsOneWidget);
+    expect(requests, isEmpty);
+  });
+
+  testWidgets('bahan dihindari dicari dari ingredient_choices lalu ditambah', (
+    tester,
+  ) async {
+    http.Request? sent;
+    await pumpSetting(
+      tester,
+      AccountSetting.preferences,
+      (request) async {
+        if (request.method == 'POST') sent = request;
+        return json(profileWith());
+      },
+      profile: profileWith(
+        avoided: const [],
+        choices: const [
+          {'ingredient_code': 'TEMPE', 'name': 'Tempe'},
+          {'ingredient_code': 'TELUR_AYAM', 'name': 'Telur Ayam'},
+          {'ingredient_code': 'BAYAM', 'name': 'Bayam'},
+        ],
+      ),
+    );
+    final search = find.byKey(const ValueKey('avoided-search'));
+    await tester.ensureVisible(search);
+    await tester.enterText(search, 'te');
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(ListTile, 'Tempe'), findsOneWidget);
+    expect(find.widgetWithText(ListTile, 'Telur Ayam'), findsOneWidget);
+    expect(find.widgetWithText(ListTile, 'Bayam'), findsNothing);
+    await tester.ensureVisible(find.widgetWithText(ListTile, 'Telur Ayam'));
+    await tester.tap(find.widgetWithText(ListTile, 'Telur Ayam'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(InputChip, 'Telur Ayam'), findsOneWidget);
+    expect(find.byType(ListTile), findsNothing);
+    await tapText(tester, 'Simpan');
+    expect(jsonDecode(sent!.body)['avoided_ingredients'], ['TELUR_AYAM']);
+  });
+
+  testWidgets('tanpa ingredient_choices, pencarian bahan diganti info', (
+    tester,
+  ) async {
+    await pumpSetting(
+      tester,
+      AccountSetting.preferences,
+      (_) async => json({}),
+      profile: profileWith(choices: const []),
+    );
+    expect(find.text('Katalog bahan belum tersedia.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('avoided-search')), findsNothing);
+  });
 }

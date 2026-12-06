@@ -5,8 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:takarkuy_apk/main.dart';
+import 'package:takarkuy_apk/core/router/app_router.dart';
+import 'package:takarkuy_apk/features/dashboard/screens/dashboard_screen.dart';
 
+import 'login_interaction_test.dart' show pumpAppAt;
 import 'login_validation_test.dart' show fillLogin;
 import 'signup_validation_test.dart' show fillValidForm, submitForm;
 
@@ -16,7 +18,6 @@ void main() {
   testWidgets('login valid menyimpan token dan membuka dashboard', (
     tester,
   ) async {
-    
     final client = MockClient((request) async {
       if (request.method == 'GET' &&
           request.url.path == '/api/dashboard/recipes/') {
@@ -37,18 +38,16 @@ void main() {
       );
     });
 
-    await tester.pumpWidget(TakarKuyApp(client: client));
-    await tester.tap(find.text('Akun'));
-    await tester.pumpAndSettle();
+    await pumpAppAt(tester, AppRoutes.login, client: client);
     await fillLogin(tester, 'identifier', 'attarrais');
     await fillLogin(tester, 'password', 'DapurKuy42!');
-    await tester.ensureVisible(find.text('MasukKuy'));
-    await tester.tap(find.text('MasukKuy'));
+    await tester.ensureVisible(find.text('Masuk'));
+    await tester.tap(find.text('Masuk'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pumpAndSettle();
 
-    expect(find.text('DASHBOARD'), findsOneWidget);
+    expect(find.byType(DashboardScreen), findsOneWidget);
   });
 
   testWidgets('error server saat register ditampilkan di kolom yang tepat', (
@@ -68,11 +67,7 @@ void main() {
         400,
       ),
     );
-    await tester.pumpWidget(TakarKuyApp(client: client));
-    await tester.tap(find.text('Akun'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('DaftarKuy'));
-    await tester.pumpAndSettle();
+    await pumpAppAt(tester, AppRoutes.signup, client: client);
     await fillValidForm(tester);
     await tester.tap(find.byType(Checkbox));
     await tester.pumpAndSettle();

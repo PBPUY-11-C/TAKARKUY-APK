@@ -2,15 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:takarkuy_apk/core/api/api_client.dart';
+import 'package:takarkuy_apk/core/router/app_navigation.dart';
+import 'package:takarkuy_apk/core/router/app_router.dart';
+import 'package:takarkuy_apk/core/theme/app_colors.dart';
 import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
 import 'package:takarkuy_apk/core/widgets/async_state_view.dart';
+import 'package:takarkuy_apk/core/widgets/status_pill.dart';
+import 'package:takarkuy_apk/core/widgets/takar_card.dart';
 
 import '../data/plan_models.dart';
 import '../data/planner_repository.dart';
-import '../planner_colors.dart';
 import '../planner_format.dart';
 import '../providers/plan_detail_provider.dart';
 import '../widgets/nutrition_ring.dart';
+import '../widgets/planner_pill.dart';
 
 /// Halaman hasil rencana: ringkasan budget, tab Jadwal/Belanja/Gizi, simpan, dan hapus.
 /// Ditutup dengan `Navigator.pop(context, true)` setelah rencana dihapus.
@@ -39,7 +44,7 @@ Future<bool> _confirmDelete(BuildContext context, PlanDetailProvider detail) asy
       actions: [
         TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: PlannerColors.danger),
+          style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
           onPressed: () => Navigator.pop(context, true),
           child: const Text('Hapus'),
         ),
@@ -52,17 +57,28 @@ Future<bool> _confirmDelete(BuildContext context, PlanDetailProvider detail) asy
   return false;
 }
 
-/// Membuka lembar simpan judul dan tanggal; true bila tersimpan.
-Future<bool> _openSaveSheet(BuildContext context, PlanDetailProvider detail) async {
+/// Membuka lembar simpan judul dan tanggal untuk rencana yang sudah dimuat; true bila tersimpan.
+/// Setelah draft disimpan, `detail.planId` berisi id baru dari server.
+Future<bool> showPlanSaveSheet(BuildContext context, PlanDetailProvider detail) async {
+  // Pesan gagal dari percobaan sebelumnya tidak boleh muncul lagi saat lembar dibuka ulang.
+  detail.saveError = null;
   final saved = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
+    backgroundColor: AppColors.surface,
     builder: (_) => ChangeNotifierProvider.value(value: detail, child: const _SaveSheet()),
   );
   if (saved == true && context.mounted) showAppSnackBar(context, 'Rencana tersimpan.');
   return saved == true;
 }
+
+String _saveLabel(PlanDetail plan) => plan.summary.isDraft ? 'Simpan rencana' : 'Ubah judul & tanggal';
+
+StatusPill _statusPill(PlanDetail plan) => StatusPill(
+      label: plan.summary.isDraft ? 'Draft' : 'Tersimpan',
+      tone: plan.summary.isDraft ? StatusPillTone.warn : StatusPillTone.safe,
+    );
 
 class _PlanDetailScaffold extends StatelessWidget {
   const _PlanDetailScaffold();
@@ -72,12 +88,12 @@ class _PlanDetailScaffold extends StatelessWidget {
     final detail = context.watch<PlanDetailProvider>();
     final plan = detail.plan;
     return Scaffold(
-      backgroundColor: PlannerColors.background,
+      backgroundColor: AppColors.canvas,
       appBar: AppBar(
         title: Text(plan?.summary.title ?? 'Rencana'),
         actions: [
           if (plan != null) ...[
-            Center(child: _StatusChip(draft: plan.summary.isDraft)),
+            Center(child: _statusPill(plan)),
             PopupMenuButton<String>(
               tooltip: 'Pilihan lain',
               onSelected: (_) async {
@@ -102,12 +118,12 @@ class _PlanDetailScaffold extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                 child: FilledButton(
                   style: FilledButton.styleFrom(
-                    backgroundColor: PlannerColors.green,
+                    backgroundColor: AppColors.green,
+                    foregroundColor: AppColors.surface,
                     minimumSize: const Size.fromHeight(52),
                   ),
-                  onPressed: detail.busy ? null : () => _openSaveSheet(context, detail),
-                  child: Text(plan.summary.isDraft ? 'Simpan rencana' : 'Ubah judul & tanggal',
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  onPressed: detail.busy ? null : () => showPlanSaveSheet(context, detail),
+                  child: Text(_saveLabel(plan), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 ),
               ),
             ),
@@ -121,8 +137,8 @@ class PlanDetailPane extends StatelessWidget {
 
   final String planId;
 
-  /// Dipanggil setelah judul atau tanggal tersimpan, agar daftar di kiri ikut diperbarui.
-  final VoidCallback onChanged;
+  /// Dipanggil dengan id rencana setelah judul atau tanggal tersimpan; draft yang disimpan mendapat id baru.
+  final ValueChanged<String> onChanged;
   final VoidCallback onDeleted;
 
   @override
@@ -143,17 +159,27 @@ class PlanDetailPane extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(plan.summary.title,
-                          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: PlannerColors.ink)),
+                          style: const TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.4,
+                            color: AppColors.ink,
+                          )),
                     ),
-                    _StatusChip(draft: plan.summary.isDraft),
+                    _statusPill(plan),
                     const SizedBox(width: 8),
-                    FilledButton.tonal(
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.green,
+                        foregroundColor: AppColors.surface,
+                        minimumSize: const Size(48, 48),
+                      ),
                       onPressed: detail.busy
                           ? null
                           : () async {
-                              if (await _openSaveSheet(context, detail)) onChanged();
+                              if (await showPlanSaveSheet(context, detail)) onChanged(detail.planId);
                             },
-                      child: Text(plan.summary.isDraft ? 'Simpan rencana' : 'Ubah judul & tanggal'),
+                      child: Text(_saveLabel(plan)),
                     ),
                     PopupMenuButton<String>(
                       tooltip: 'Pilihan lain',
@@ -198,20 +224,20 @@ class PlanDetailBody extends StatelessWidget {
           Container(
             margin: const EdgeInsets.symmetric(horizontal: 16),
             padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(color: const Color(0xFFE9EDF3), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              border: Border.all(color: AppColors.border),
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+            ),
             child: TabBar(
               dividerColor: Colors.transparent,
               indicatorSize: TabBarIndicatorSize.tab,
-              indicator: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(9),
-                boxShadow: const [BoxShadow(color: Color(0x1F172235), blurRadius: 3, offset: Offset(0, 1))],
-              ),
-              labelColor: PlannerColors.ink,
-              unselectedLabelColor: PlannerColors.muted,
+              indicator: BoxDecoration(color: AppColors.green, borderRadius: BorderRadius.circular(AppRadius.pill)),
+              labelColor: AppColors.surface,
+              unselectedLabelColor: AppColors.muted,
               labelStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
               unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-              tabs: const [Tab(text: 'Jadwal', height: 40), Tab(text: 'Belanja', height: 40), Tab(text: 'Gizi', height: 40)],
+              tabs: const [Tab(text: 'Jadwal', height: 44), Tab(text: 'Belanja', height: 44), Tab(text: 'Gizi', height: 44)],
             ),
           ),
           Expanded(
@@ -221,29 +247,6 @@ class PlanDetailBody extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _StatusChip extends StatelessWidget {
-  const _StatusChip({required this.draft});
-
-  final bool draft;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: draft ? PlannerColors.warnSoft : PlannerColors.greenSoft,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(draft ? 'Draft' : 'Tersimpan',
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: draft ? PlannerColors.warn : PlannerColors.greenText,
-          )),
     );
   }
 }
@@ -258,13 +261,7 @@ class _BudgetCard extends StatelessWidget {
     final summary = plan.summary;
     final left = summary.budget - summary.total;
     final within = plan.withinBudget && left >= 0;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: PlannerColors.line),
-        borderRadius: BorderRadius.circular(16),
-      ),
+    return TakarCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -272,20 +269,11 @@ class _BudgetCard extends StatelessWidget {
             children: [
               const Expanded(
                 child: Text('Total belanja',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: PlannerColors.muted)),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.muted)),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: within ? PlannerColors.greenSoft : const Color(0xFFFDECEA),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(within ? 'Dalam budget' : 'Melebihi budget',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: within ? PlannerColors.greenText : PlannerColors.danger,
-                    )),
+              StatusPill(
+                label: within ? 'Dalam budget' : 'Melebihi budget',
+                tone: within ? StatusPillTone.safe : StatusPillTone.danger,
               ),
             ],
           ),
@@ -295,33 +283,33 @@ class _BudgetCard extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.end,
             children: [
               Text(formatRupiah(summary.total),
-                  style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: PlannerColors.ink)),
+                  style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: AppColors.ink)),
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Text('/ ${formatRupiah(summary.budget)}',
-                    style: const TextStyle(fontSize: 14, color: PlannerColors.muted)),
+                    style: const TextStyle(fontSize: 14, color: AppColors.muted)),
               ),
             ],
           ),
           const SizedBox(height: 10),
           ClipRRect(
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(AppRadius.pill),
             child: TweenAnimationBuilder<double>(
               tween: Tween(begin: 0, end: summary.budgetUsed.clamp(0, 1).toDouble()),
               duration: const Duration(milliseconds: 700),
               curve: Curves.easeOutCubic,
               builder: (context, value, _) => LinearProgressIndicator(
                 value: value,
-                minHeight: 8,
-                backgroundColor: PlannerColors.line,
-                color: within ? PlannerColors.green : PlannerColors.danger,
+                minHeight: 10,
+                backgroundColor: AppColors.soft,
+                color: within ? AppColors.green : AppColors.danger,
                 semanticsLabel: 'Budget terpakai',
               ),
             ),
           ),
           const SizedBox(height: 8),
           Text(left >= 0 ? 'Sisa ${formatRupiah(left)}' : 'Lebih ${formatRupiah(-left)}',
-              style: const TextStyle(fontSize: 13, color: PlannerColors.muted)),
+              style: const TextStyle(fontSize: 13, color: AppColors.muted)),
         ],
       ),
     );
@@ -344,7 +332,7 @@ class _ScheduleTabState extends State<_ScheduleTab> {
   Widget build(BuildContext context) {
     final schedule = widget.plan.schedule;
     if (schedule.isEmpty) {
-      return const Center(child: Text('Jadwal belum tersedia.', style: TextStyle(color: PlannerColors.muted)));
+      return const Center(child: Text('Jadwal belum tersedia.', style: TextStyle(color: AppColors.muted)));
     }
     final day = schedule[_day.clamp(0, schedule.length - 1)];
     final date = widget.plan.summary.startsOn.add(Duration(days: day.number - 1));
@@ -358,17 +346,18 @@ class _ScheduleTabState extends State<_ScheduleTab> {
               for (var i = 0; i < schedule.length; i++)
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text('Hari ${schedule[i].number}'),
+                  child: PlannerPill(
+                    label: 'Hari ${schedule[i].number}',
                     selected: i == _day,
-                    onSelected: (_) => setState(() => _day = i),
+                    lime: true,
+                    onSelected: () => setState(() => _day = i),
                   ),
                 ),
             ],
           ),
         ),
         const SizedBox(height: 8),
-        Text(formatLongDate(date), style: const TextStyle(fontSize: 13, color: PlannerColors.muted)),
+        Text(formatLongDate(date), style: const TextStyle(fontSize: 13, color: AppColors.muted)),
         const SizedBox(height: 10),
         AnimatedSwitcher(
           duration: const Duration(milliseconds: 200),
@@ -391,41 +380,34 @@ class _MealCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return TakarCard(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: PlannerColors.line),
-        borderRadius: BorderRadius.circular(14),
-      ),
+      onTap: () => openRoute(context, AppRoutes.resepDetail(meal.recipeCode)),
       child: Row(
         children: [
           Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(color: const Color(0xFFEEF2EE), borderRadius: BorderRadius.circular(12)),
-            child: const Icon(Icons.soup_kitchen_outlined, color: Color(0xFF6F7F75)),
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(AppRadius.inset)),
+            child: const Icon(Icons.soup_kitchen_outlined, color: AppColors.green),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(color: PlannerColors.soft, borderRadius: BorderRadius.circular(6)),
-                  child: Text(meal.label,
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: PlannerColors.ink)),
-                ),
-                const SizedBox(height: 4),
+                Text(meal.label,
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.green)),
+                const SizedBox(height: 2),
                 Text(meal.name,
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: PlannerColors.ink, height: 1.3)),
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.ink, height: 1.3)),
                 const SizedBox(height: 2),
                 Text('${formatRupiah(meal.cost)} · ${meal.calories} kkal/porsi',
-                    style: const TextStyle(fontSize: 12, color: PlannerColors.muted)),
+                    style: const TextStyle(fontSize: 13, color: AppColors.muted)),
               ],
             ),
           ),
+          const Icon(Icons.chevron_right, color: AppColors.muted),
         ],
       ),
     );
@@ -441,47 +423,57 @@ class _ShoppingTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final total = plan.shoppingGroups.fold(0, (sum, group) => sum + group.total);
+    // Total kartu budget = jumlah net_cost dibulatkan ke atas per Rp500 di server; selisihnya ditampilkan.
+    final items = plan.shoppingGroups.fold(0, (sum, group) => sum + group.total);
+    final rounding = plan.summary.total - items;
+    const strong = TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink);
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
       children: [
-        const Text('Daftar belanja', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: PlannerColors.ink)),
-        Text('${plan.itemCount} bahan · ${plan.days} hari', style: const TextStyle(fontSize: 13, color: PlannerColors.muted)),
+        const Text('Daftar belanja', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.ink)),
+        Text('${plan.itemCount} bahan · ${plan.days} hari', style: const TextStyle(fontSize: 13, color: AppColors.muted)),
         const SizedBox(height: 10),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            border: Border.all(color: PlannerColors.line),
-            borderRadius: BorderRadius.circular(16),
-          ),
+        TakarCard(
+          padding: EdgeInsets.zero,
           child: Column(
             children: [
               for (final group in plan.shoppingGroups)
                 ExpansionTile(
                   shape: const Border(),
-                  title: Text(group.name, style: const TextStyle(fontWeight: FontWeight.w700, color: PlannerColors.ink)),
-                  subtitle: Text('${group.items.length} bahan', style: const TextStyle(color: PlannerColors.muted)),
-                  trailing: Text(formatRupiah(group.total),
-                      style: const TextStyle(fontWeight: FontWeight.w700, color: PlannerColors.ink)),
+                  title: Text(group.name, style: strong),
+                  subtitle: Text('${group.items.length} bahan', style: const TextStyle(color: AppColors.muted)),
+                  trailing: Text(formatRupiah(group.total), style: strong),
                   children: [
                     for (final item in group.items)
                       ListTile(
                         dense: true,
-                        title: Text(item.name),
-                        subtitle: Text(_grams(item.quantity)),
-                        trailing: Text(formatRupiah(item.netCost)),
+                        title: Text(item.name, style: const TextStyle(fontSize: 14, color: AppColors.ink)),
+                        subtitle: Text(_grams(item.quantity), style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+                        trailing: Text(formatRupiah(item.netCost), style: const TextStyle(fontSize: 14, color: AppColors.ink)),
                       ),
                   ],
+                ),
+              if (rounding > 0)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: Text('Pembulatan estimasi', style: TextStyle(fontSize: 14, color: AppColors.muted)),
+                      ),
+                      Text(formatRupiah(rounding), style: const TextStyle(fontSize: 14, color: AppColors.muted)),
+                    ],
+                  ),
                 ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
                 child: Row(
                   children: [
                     const Expanded(
-                      child: Text('Total', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: PlannerColors.ink)),
+                      child: Text('Total', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.ink)),
                     ),
-                    Text(formatRupiah(total),
-                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: PlannerColors.ink)),
+                    Text(formatRupiah(plan.summary.total),
+                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.ink)),
                   ],
                 ),
               ),
@@ -508,29 +500,36 @@ class _NutritionTab extends StatelessWidget {
       builder: (context, constraints) => ListView(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
         children: [
-          const Text('Gizi per hari', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: PlannerColors.ink)),
-          const Text('Dibanding acuan harian yang dipakai web',
-              style: TextStyle(fontSize: 13, color: PlannerColors.muted)),
-          const SizedBox(height: 16),
-          GridView.count(
-            crossAxisCount: constraints.maxWidth >= 600 ? 4 : 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 18,
-            crossAxisSpacing: 12,
-            childAspectRatio: 0.78,
-            children: [
-              for (var i = 0; i < 4; i++)
-                NutritionRing(
-                  label: _labels[i],
-                  value: i == 0 ? '${nutrition.values[i]}' : '${nutrition.values[i]} g',
-                  unit: _units[i],
-                  ratio: nutrition.ratios[i],
-                  caption: '${nutrition.percents[i]}% dari ${Nutrition.targets[i]} ${i == 0 ? 'kkal' : 'g'}',
-                  color: PlannerColors.rings[i],
-                  track: PlannerColors.ringTracks[i],
+          TakarCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text('Gizi per hari', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.ink)),
+                const Text('Dibanding acuan harian yang dipakai web',
+                    style: TextStyle(fontSize: 13, color: AppColors.muted)),
+                const SizedBox(height: 16),
+                GridView.count(
+                  crossAxisCount: constraints.maxWidth >= 600 ? 4 : 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 18,
+                  crossAxisSpacing: 12,
+                  childAspectRatio: 0.74,
+                  children: [
+                    for (var i = 0; i < 4; i++)
+                      NutritionRing(
+                        label: _labels[i],
+                        value: i == 0 ? '${nutrition.values[i]}' : '${nutrition.values[i]} g',
+                        unit: _units[i],
+                        ratio: nutrition.ratios[i],
+                        caption: '${nutrition.percents[i]}% dari ${Nutrition.targets[i]} ${i == 0 ? 'kkal' : 'g'}',
+                        color: AppColors.nutritionRings[i],
+                        track: AppColors.nutritionRingTracks[i],
+                      ),
+                  ],
                 ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
@@ -550,6 +549,9 @@ class _SaveSheetState extends State<_SaveSheet> {
   late final _title = TextEditingController(text: _detail.plan!.summary.title);
   late DateTime _startsOn = _detail.plan!.summary.startsOn;
 
+  /// Diambil sekali agar judul lembar tidak berganti saat menutup setelah draft tersimpan.
+  late final String _heading = _saveLabel(_detail.plan!);
+
   @override
   void dispose() {
     _title.dispose();
@@ -560,9 +562,9 @@ class _SaveSheetState extends State<_SaveSheet> {
     final today = DateUtils.dateOnly(DateTime.now());
     final picked = await showDatePicker(
       context: context,
-      initialDate: _startsOn,
-      firstDate: _startsOn.isBefore(today) ? _startsOn : today,
-      // Batas yang sama dengan MAX_START_DAYS di apps/planner/services.py.
+      initialDate: _startsOn.isBefore(today) ? today : _startsOn,
+      // Server hanya menerima hari ini sampai MAX_START_DAYS (apps/planner/services.py) ke depan.
+      firstDate: today,
       lastDate: today.add(const Duration(days: 60)),
     );
     if (picked != null) setState(() => _startsOn = picked);
@@ -581,10 +583,10 @@ class _SaveSheetState extends State<_SaveSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('Simpan rencana', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: PlannerColors.ink)),
+          Text(_heading, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.ink)),
           const SizedBox(height: 4),
-          const Text('Rencana tersimpan muncul di Rencana Saya dan bisa dibuka lagi di web.',
-              style: TextStyle(fontSize: 14, color: PlannerColors.muted)),
+          const Text('Rencana tersimpan muncul di Rencana Makan dan bisa dibuka lagi di web.',
+              style: TextStyle(fontSize: 14, color: AppColors.muted)),
           const SizedBox(height: 16),
           TextField(
             controller: _title,
@@ -593,6 +595,7 @@ class _SaveSheetState extends State<_SaveSheet> {
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
             onPressed: _pickDate,
             icon: const Icon(Icons.calendar_month_outlined),
             label: Text('Mulai ${formatLongDate(_startsOn)}'),
@@ -602,6 +605,7 @@ class _SaveSheetState extends State<_SaveSheet> {
             children: [
               Expanded(
                 child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(minimumSize: const Size(64, 48)),
                   onPressed: () => Navigator.pop(context, false),
                   child: const Text('Batal'),
                 ),
@@ -609,12 +613,16 @@ class _SaveSheetState extends State<_SaveSheet> {
               const SizedBox(width: 10),
               Expanded(
                 child: FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: PlannerColors.green, minimumSize: const Size(64, 48)),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.green,
+                    foregroundColor: AppColors.surface,
+                    minimumSize: const Size(64, 48),
+                  ),
                   onPressed: detail.busy ? null : _save,
                   child: detail.busy
                       ? const SizedBox.square(
                           dimension: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.surface),
                         )
                       : const Text('Simpan'),
                 ),

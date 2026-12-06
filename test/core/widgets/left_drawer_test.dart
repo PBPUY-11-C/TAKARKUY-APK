@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:takarkuy_apk/core/router/app_router.dart';
 import 'package:takarkuy_apk/features/akun/screens/profile_page.dart';
 
-import 'package:takarkuy_apk/features/akun/screens/akun_page.dart';
 import 'package:takarkuy_apk/features/dashboard/screens/dashboard_screen.dart';
 import 'package:takarkuy_apk/main.dart';
 import 'package:takarkuy_apk/features/pantry/pantry_page.dart';
@@ -53,16 +52,6 @@ void main() {
       expect(find.byType(RecipeListPage), findsNothing);
     });
   }
-
-  testWidgets('drawer tamu di halaman awal mengarah ke login', (tester) async {
-    await tester.pumpWidget(const TakarKuyApp());
-    await tester.tap(find.byTooltip('Buka menu navigasi'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Akun & Preferensi'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(AkunPage), findsOneWidget);
-  });
 
   testWidgets('drawer "Halaman Utama" membawa pengguna login ke Dashboard', (
     tester,

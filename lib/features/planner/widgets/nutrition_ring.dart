@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../planner_colors.dart';
+import 'package:takarkuy_apk/core/theme/app_colors.dart';
 
 /// Cincin gizi kustom yang terisi dari nol saat pertama tampil, seperti cincin di halaman Planner web.
 class NutritionRing extends StatelessWidget {
@@ -50,16 +50,16 @@ class NutritionRing extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(value,
-                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: PlannerColors.ink)),
-                    Text(unit, style: const TextStyle(fontSize: 12, color: PlannerColors.muted)),
+                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.ink)),
+                    Text(unit, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
                   ],
                 ),
               ),
             ),
           ),
           const SizedBox(height: 8),
-          Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: PlannerColors.ink)),
-          Text(caption, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: PlannerColors.muted)),
+          Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.ink)),
+          Text(caption, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
         ],
       ),
     );
