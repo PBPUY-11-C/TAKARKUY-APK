@@ -3,13 +3,12 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:takarkuy_apk/core/api/api_client.dart';
-import 'package:takarkuy_apk/core/utils/optimistic.dart';
 
 import '../data/recipe_models.dart';
 import '../data/recipe_repository.dart';
 
 /// State utama halaman Buku Resep: pencarian berfilter, daftar favorit dengan
-/// optimistic update, riwayat masak mingguan, serta fallback cache offline.
+/// sinkronisasi dari Detail Resep, riwayat masak mingguan, serta fallback cache offline.
 class RecipeBookProvider extends ChangeNotifier {
   RecipeBookProvider(this._repo);
 
@@ -29,6 +28,7 @@ class RecipeBookProvider extends ChangeNotifier {
   bool loading = false;
   bool loadingMore = false;
   bool historyLoading = false;
+  bool historyLoadingMore = false;
   bool offline = false;
   String? error;
   String? actionError;
@@ -40,7 +40,8 @@ class RecipeBookProvider extends ChangeNotifier {
 
   RecipeQuery get query => _query;
   List<RecipeSummary> get recipes => List.unmodifiable(_recipes);
-  List<FavoriteRecipeItem> get favoriteItems => List.unmodifiable(_favoriteItems);
+  List<FavoriteRecipeItem> get favoriteItems =>
+      List.unmodifiable(_favoriteItems);
   Set<String> get favoriteCodes => Set.unmodifiable(_favoriteCodes);
   CookingHistoryPage? get history => _history;
 
@@ -50,11 +51,7 @@ class RecipeBookProvider extends ChangeNotifier {
 
   /// Memuat katalog awal sekaligus menyinkronkan daftar favorit dan riwayat masak.
   Future<void> loadInitial() async {
-    await Future.wait([
-      loadRecipes(),
-      loadFavorites(),
-      loadHistory(),
-    ]);
+    await Future.wait([loadRecipes(), loadFavorites(), loadHistory()]);
   }
 
   /// Memuat ulang daftar resep berdasarkan [_query] mulai halaman pertama.
@@ -180,6 +177,12 @@ class RecipeBookProvider extends ChangeNotifier {
       final items = await _repo.listFavorites();
       _favoriteItems = items;
       _favoriteCodes = {for (final item in items) item.recipeCode};
+      // Favorit bisa dilepas di halaman detail (rute tanpa callback): rapikan daftar filter Favorit.
+      if (_query.favoritesOnly) {
+        _recipes = _recipes
+            .where((item) => _favoriteCodes.contains(item.recipeCode))
+            .toList();
+      }
       await _writeFavoritesCache(items);
       _notify();
     } on ApiException catch (e) {
@@ -212,64 +215,26 @@ class RecipeBookProvider extends ChangeNotifier {
     _notify();
   }
 
-  /// Optimistic toggle favorit: ikon hati berubah seketika sebelum respons server datang,
-  /// dan otomatis dikembalikan bila server menolak.
-  Future<bool> toggleFavorite(String recipeCode, {String? recipeName}) async {
-    final wasFavorite = _favoriteCodes.contains(recipeCode);
-    final nextFavorite = !wasFavorite;
-    final previousFavorites = List<FavoriteRecipeItem>.from(_favoriteItems);
-    final previousRecipes = List<RecipeSummary>.from(_recipes);
-
+  /// Memuat halaman riwayat berikutnya ("Muat lebih banyak") selama `has_next` masih true.
+  Future<void> loadMoreHistory() async {
+    final current = _history;
+    if (current == null || !current.hasNext || historyLoadingMore) return;
+    historyLoadingMore = true;
+    _notify();
     try {
-      await optimistic(
-        apply: () {
-          if (nextFavorite) {
-            _favoriteCodes.add(recipeCode);
-            if (!_favoriteItems.any((item) => item.recipeCode == recipeCode)) {
-              _favoriteItems = [
-                FavoriteRecipeItem(
-                  recipeCode: recipeCode,
-                  name: recipeName ?? recipeCode,
-                  available: true,
-                  createdAt: DateTime.now(),
-                ),
-                ..._favoriteItems,
-              ];
-            }
-          } else {
-            _favoriteCodes.remove(recipeCode);
-            _favoriteItems = _favoriteItems
-                .where((item) => item.recipeCode != recipeCode)
-                .toList();
-            if (_query.favoritesOnly) {
-              _recipes = _recipes
-                  .where((item) => item.recipeCode != recipeCode)
-                  .toList();
-            }
-          }
-          _notify();
-        },
-        rollback: () {
-          if (wasFavorite) {
-            _favoriteCodes.add(recipeCode);
-          } else {
-            _favoriteCodes.remove(recipeCode);
-          }
-          _favoriteItems = previousFavorites;
-          _recipes = previousRecipes;
-          _notify();
-        },
-        commit: () async {
-          await _repo.setFavorite(recipeCode, favorite: nextFavorite);
-          await _writeFavoritesCache(_favoriteItems);
-        },
+      final next = await _repo.listHistory(page: current.page + 1);
+      _history = CookingHistoryPage(
+        count: next.count,
+        page: next.page,
+        hasNext: next.hasNext,
+        weekCount: next.weekCount,
+        results: [...current.results, ...next.results],
       );
-      return nextFavorite;
     } on ApiException catch (e) {
       actionError = e.message;
-      _notify();
-      return wasFavorite;
     }
+    historyLoadingMore = false;
+    _notify();
   }
 
   /// Sinkronisasi status favorit yang diubah dari layar Detail Resep tanpa panggilan ulang.
@@ -323,9 +288,7 @@ class RecipeBookProvider extends ChangeNotifier {
       if (keyword.isNotEmpty && !recipe.name.toLowerCase().contains(keyword)) {
         return false;
       }
-      if (q.meal != null &&
-          q.meal != 'semua' &&
-          recipe.mealType != q.meal) {
+      if (q.meal != null && q.meal != 'semua' && recipe.mealType != q.meal) {
         return false;
       }
       if (q.favoritesOnly && !_favoriteCodes.contains(recipe.recipeCode)) {
@@ -352,7 +315,9 @@ class RecipeBookProvider extends ChangeNotifier {
       _catalogCacheKey,
     );
     if (raw == null) return null;
-    return RecipePage.fromJson(Map<String, dynamic>.from(jsonDecode(raw) as Map));
+    return RecipePage.fromJson(
+      Map<String, dynamic>.from(jsonDecode(raw) as Map),
+    );
   }
 
   Future<void> _writeFavoritesCache(List<FavoriteRecipeItem> items) async {

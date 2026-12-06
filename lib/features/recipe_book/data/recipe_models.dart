@@ -30,20 +30,6 @@ String formatGrams(double grams) {
       .replaceFirst(RegExp(r'\.$'), '');
 }
 
-/// Format Rupiah Indonesia sederhana (mis. `26500` -> `'Rp26.500'`).
-String formatRupiah(int amount) {
-  final negative = amount < 0;
-  final digits = amount.abs().toString();
-  final buffer = StringBuffer();
-  for (var i = 0; i < digits.length; i++) {
-    if (i > 0 && (digits.length - i) % 3 == 0) {
-      buffer.write('.');
-    }
-    buffer.write(digits[i]);
-  }
-  return '${negative ? '-' : ''}Rp$buffer';
-}
-
 /// Label ramah pengguna untuk kode waktu makan dari server.
 String mealTypeLabel(String mealType) => switch (mealType) {
   'sarapan' => 'Sarapan',
@@ -92,6 +78,7 @@ class StockIngredientAmount {
   const StockIngredientAmount({
     required this.ingredientCode,
     required this.grams,
+    this.rawGrams,
     this.name,
     this.requiredGrams,
   });
@@ -101,24 +88,31 @@ class StockIngredientAmount {
         ingredientCode: json['ingredient_code'] as String? ?? '',
         name: json['name'] as String?,
         grams: _double(json['grams']),
+        rawGrams: json['grams']?.toString(),
         requiredGrams: _nullableDouble(json['required_grams']),
       );
 
   final String ingredientCode;
   final String? name;
   final double grams;
+
+  /// String desimal mentah dari server. Server membandingkan Decimal persis, jadi nilai
+  /// ini dikirim balik apa adanya (dibulatkan sedikit saja memicu HTTP 409).
+  final String? rawGrams;
   final double? requiredGrams;
+
+  String get _gramsPayload => rawGrams ?? formatGrams(grams);
 
   /// Payload yang dikirim ke `external_ingredients` pada `/api/recipes/cook/preview/` dan `/api/recipes/cook/`.
   Map<String, dynamic> toExternalPayload() => {
     'ingredient_code': ingredientCode,
-    'grams': formatGrams(grams),
+    'grams': _gramsPayload,
   };
 
   Map<String, dynamic> toJson() => {
     'ingredient_code': ingredientCode,
     if (name != null) 'name': name,
-    'grams': formatGrams(grams),
+    'grams': _gramsPayload,
     if (requiredGrams != null) 'required_grams': formatGrams(requiredGrams!),
   };
 }
@@ -148,12 +142,16 @@ class StockMatch {
       available: [
         if (rawAvailable != null)
           for (final row in rawAvailable)
-            StockIngredientAmount.fromJson(Map<String, dynamic>.from(row as Map)),
+            StockIngredientAmount.fromJson(
+              Map<String, dynamic>.from(row as Map),
+            ),
       ],
       missingIngredients: [
         if (rawMissing != null)
           for (final row in rawMissing)
-            StockIngredientAmount.fromJson(Map<String, dynamic>.from(row as Map)),
+            StockIngredientAmount.fromJson(
+              Map<String, dynamic>.from(row as Map),
+            ),
       ],
     );
   }
@@ -402,12 +400,7 @@ class RecipeIngredient {
 
 /// Estimasi kandungan gizi total untuk porsi yang dipilih (`null` bila data bahan belum lengkap).
 class RecipeNutrition {
-  const RecipeNutrition({
-    this.calories,
-    this.protein,
-    this.carbs,
-    this.fat,
-  });
+  const RecipeNutrition({this.calories, this.protein, this.carbs, this.fat});
 
   factory RecipeNutrition.fromJson(Map<String, dynamic> json) =>
       RecipeNutrition(
@@ -700,6 +693,7 @@ class CookPreview {
               ingredientCode: parsed.ingredientCode,
               name: parsed.name ?? ingredientNames[parsed.ingredientCode],
               grams: parsed.grams,
+              rawGrams: parsed.rawGrams,
               requiredGrams: parsed.requiredGrams,
             );
           }(),
@@ -750,6 +744,40 @@ class CookResult {
   final List<StockIngredientAmount> externalIngredients;
 }
 
+/// Satu batch Pantry yang terpotong saat masak (`used_ingredients` di CookingHistorySerializer).
+class UsedIngredientRecord {
+  const UsedIngredientRecord({
+    required this.name,
+    required this.unit,
+    required this.grams,
+    required this.quantityBefore,
+    required this.quantityAfter,
+  });
+
+  factory UsedIngredientRecord.fromJson(Map<String, dynamic> json) =>
+      UsedIngredientRecord(
+        name: json['name'] as String? ?? '',
+        unit: json['unit'] as String? ?? '',
+        grams: _double(json['grams']),
+        quantityBefore: _double(json['quantity_before']),
+        quantityAfter: _double(json['quantity_after']),
+      );
+
+  final String name;
+  final String unit;
+  final double grams;
+  final double quantityBefore;
+  final double quantityAfter;
+
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'unit': unit,
+    'grams': grams,
+    'quantity_before': quantityBefore,
+    'quantity_after': quantityAfter,
+  };
+}
+
 /// Satu catatan riwayat memasak pada `GET /api/recipes/history/`.
 class CookingHistoryItem {
   const CookingHistoryItem({
@@ -763,29 +791,26 @@ class CookingHistoryItem {
     this.externalIngredients = const [],
   });
 
-  factory CookingHistoryItem.fromJson(Map<String, dynamic> json) =>
-      CookingHistoryItem(
-        id: _int(json['id']),
-        recipeCode: json['recipe_code'] as String?,
-        recipeName: json['recipe_name'] as String? ?? '',
-        servings: _int(json['servings'], 1),
-        plannedMeal: _nullableInt(json['planned_meal']),
-        cookedAt:
-            DateTime.tryParse(json['cooked_at'] as String? ?? '') ??
-            DateTime.fromMillisecondsSinceEpoch(0),
-        usedIngredients: [
-          for (final row in (json['used_ingredients'] as List? ?? const []))
-            StockIngredientAmount.fromJson(
-              Map<String, dynamic>.from(row as Map),
-            ),
-        ],
-        externalIngredients: [
-          for (final row in (json['external_ingredients'] as List? ?? const []))
-            StockIngredientAmount.fromJson(
-              Map<String, dynamic>.from(row as Map),
-            ),
-        ],
-      );
+  factory CookingHistoryItem.fromJson(
+    Map<String, dynamic> json,
+  ) => CookingHistoryItem(
+    id: _int(json['id']),
+    recipeCode: json['recipe_code'] as String?,
+    recipeName: json['recipe_name'] as String? ?? '',
+    servings: _int(json['servings'], 1),
+    plannedMeal: _nullableInt(json['planned_meal']),
+    cookedAt:
+        DateTime.tryParse(json['cooked_at'] as String? ?? '') ??
+        DateTime.fromMillisecondsSinceEpoch(0),
+    usedIngredients: [
+      for (final row in (json['used_ingredients'] as List? ?? const []))
+        UsedIngredientRecord.fromJson(Map<String, dynamic>.from(row as Map)),
+    ],
+    externalIngredients: [
+      for (final row in (json['external_ingredients'] as List? ?? const []))
+        StockIngredientAmount.fromJson(Map<String, dynamic>.from(row as Map)),
+    ],
+  );
 
   final int id;
   final String? recipeCode;
@@ -793,7 +818,7 @@ class CookingHistoryItem {
   final int servings;
   final int? plannedMeal;
   final DateTime cookedAt;
-  final List<StockIngredientAmount> usedIngredients;
+  final List<UsedIngredientRecord> usedIngredients;
   final List<StockIngredientAmount> externalIngredients;
 
   Map<String, dynamic> toJson() => {

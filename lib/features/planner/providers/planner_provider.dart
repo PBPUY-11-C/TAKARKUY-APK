@@ -9,6 +9,9 @@ import 'package:takarkuy_apk/core/api/api_client.dart';
 import '../data/plan_models.dart';
 import '../data/planner_repository.dart';
 
+/// Pill filter di atas daftar: Semua · Tersimpan · Draft.
+enum PlanFilter { all, saved, draft }
+
 /// State daftar Rencana Saya: memuat, gagal, cache offline, pencarian, dan hapus dengan Batal.
 class PlannerProvider extends ChangeNotifier {
   PlannerProvider(this._repo);
@@ -21,6 +24,7 @@ class PlannerProvider extends ChangeNotifier {
   final _pending = <String, ({PlanSummary plan, int index, Timer timer})>{};
   List<PlanSummary> _plans = [];
   String _query = '';
+  PlanFilter filter = PlanFilter.all;
   bool _disposed = false;
 
   bool loading = false;
@@ -36,8 +40,12 @@ class PlannerProvider extends ChangeNotifier {
 
   List<PlanSummary> get visiblePlans {
     final query = _query.trim().toLowerCase();
-    if (query.isEmpty) return plans;
-    return [for (final plan in _plans) if (plan.title.toLowerCase().contains(query)) plan];
+    return [
+      for (final plan in _plans)
+        if (plan.title.toLowerCase().contains(query) &&
+            (filter == PlanFilter.all || plan.isDraft == (filter == PlanFilter.draft)))
+          plan,
+    ];
   }
 
   Future<void> load() async {
@@ -63,6 +71,11 @@ class PlannerProvider extends ChangeNotifier {
 
   void search(String query) {
     _query = query;
+    _notify();
+  }
+
+  void setFilter(PlanFilter value) {
+    filter = value;
     _notify();
   }
 

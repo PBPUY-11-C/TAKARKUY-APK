@@ -5,15 +5,18 @@ import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/router/app_router.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
 import 'package:takarkuy_apk/core/utils/debouncer.dart';
+import 'package:takarkuy_apk/core/utils/format_utils.dart';
 import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
 import 'package:takarkuy_apk/core/widgets/async_state_view.dart';
 import 'package:takarkuy_apk/core/widgets/left_drawer.dart';
+import 'package:takarkuy_apk/core/widgets/recipe_grid_card.dart';
+import 'package:takarkuy_apk/core/widgets/status_pill.dart';
 
 import '../data/recipe_models.dart';
 import '../data/recipe_repository.dart';
 import '../providers/recipe_book_provider.dart';
 import '../widgets/cooking_history_sheet.dart';
-import '../widgets/recipe_card.dart';
+import '../widgets/recipe_visual.dart';
 import 'recipe_detail_page.dart';
 
 /// Halaman utama Modul 4 (Recipe Book & Cooking Tracker):
@@ -105,6 +108,8 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
             history: p.history,
             loading: p.historyLoading,
             onRefresh: p.loadHistory,
+            onLoadMore: p.loadMoreHistory,
+            loadingMore: p.historyLoadingMore,
             onSelectRecipe: (code) {
               Navigator.pop(sheetContext);
               _openRecipe(provider, code);
@@ -146,26 +151,36 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
       backgroundColor: AppColors.canvas,
       drawer: const LeftDrawer(),
       appBar: AppBar(
-        title: const Text('Buku Resep'),
+        title: const Text(
+          'Buku Resep',
+          style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
+        ),
         actions: [
-          TextButton.icon(
+          IconButton(
+            tooltip: 'Riwayat masak',
+            style: _roundButton,
             onPressed: () => _openHistorySheet(provider),
-            style: TextButton.styleFrom(foregroundColor: Colors.white),
-            icon: const Icon(Icons.history_rounded, size: 20),
-            label: Text(
-              weekCount > 0 ? 'Riwayat ($weekCount)' : 'Riwayat',
-              style: const TextStyle(fontWeight: FontWeight.w700),
+            icon: Badge(
+              isLabelVisible: weekCount > 0,
+              label: Text('$weekCount'),
+              textStyle: const TextStyle(fontSize: 12),
+              backgroundColor: AppColors.green,
+              textColor: AppColors.surface,
+              child: const Icon(Icons.history_rounded),
             ),
           ),
+          const SizedBox(width: 8),
           IconButton(
             tooltip: 'Filter stok & harga',
+            style: _roundButton,
             onPressed: () => _openAdvancedFilterSheet(provider),
             icon: Badge(
               isLabelVisible: hasExtraFilter,
-              backgroundColor: AppColors.lime,
+              backgroundColor: AppColors.green,
               child: const Icon(Icons.tune_rounded),
             ),
           ),
+          const SizedBox(width: 12),
         ],
       ),
       body: LayoutBuilder(
@@ -187,12 +202,13 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
                         key: ValueKey<String>(selectedCode),
                         recipeCode: selectedCode,
                         embedded: true,
-                        onFavoriteChanged: (code, fav, name) => provider
-                            .syncFavoriteState(
+                        onFavoriteChanged: (code, fav, name) =>
+                            provider.syncFavoriteState(
                               code,
                               favorite: fav,
                               recipeName: name,
                             ),
+                        onCooked: provider.loadHistory,
                       ),
               ),
             ],
@@ -205,6 +221,7 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
   Widget _buildListPane(RecipeBookProvider provider) {
     final activeMeal = provider.query.meal ?? 'semua';
     final recipes = provider.recipes;
+    final rowCount = (recipes.length + 1) ~/ 2;
 
     return Column(
       children: [
@@ -297,7 +314,9 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
                         : AppColors.border,
                   ),
                   labelStyle: TextStyle(
-                    color: activeMeal == value ? Colors.white : AppColors.ink,
+                    color: activeMeal == value
+                        ? AppColors.surface
+                        : AppColors.ink,
                     fontWeight: activeMeal == value
                         ? FontWeight.w700
                         : FontWeight.w500,
@@ -313,7 +332,7 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
                       : Icons.favorite_border_rounded,
                   size: 16,
                   color: provider.query.favoritesOnly
-                      ? Colors.white
+                      ? AppColors.surface
                       : AppColors.danger,
                 ),
                 label: const Text('Favorit'),
@@ -328,7 +347,7 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
                 ),
                 labelStyle: TextStyle(
                   color: provider.query.favoritesOnly
-                      ? Colors.white
+                      ? AppColors.surface
                       : AppColors.ink,
                   fontWeight: FontWeight.w600,
                 ),
@@ -339,7 +358,7 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
                 label: const Text('Panduan lengkap'),
                 selected: provider.query.guidanceOnly,
                 selectedColor: AppColors.green,
-                checkmarkColor: Colors.white,
+                checkmarkColor: AppColors.surface,
                 backgroundColor: AppColors.surface,
                 side: BorderSide(
                   color: provider.query.guidanceOnly
@@ -348,7 +367,7 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
                 ),
                 labelStyle: TextStyle(
                   color: provider.query.guidanceOnly
-                      ? Colors.white
+                      ? AppColors.surface
                       : AppColors.ink,
                   fontWeight: FontWeight.w600,
                 ),
@@ -406,14 +425,12 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
             builder: (context) => RefreshIndicator(
               color: AppColors.green,
               onRefresh: provider.loadInitial,
-              child: ListView.separated(
+              child: ListView.builder(
                 padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
                 itemCount:
-                    recipes.length +
-                    (provider.hasNext && !provider.offline ? 1 : 0),
-                separatorBuilder: (_, _) => const SizedBox(height: 10),
+                    rowCount + (provider.hasNext && !provider.offline ? 1 : 0),
                 itemBuilder: (context, index) {
-                  if (index >= recipes.length) {
+                  if (index >= rowCount) {
                     return Padding(
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       child: Center(
@@ -429,15 +446,23 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
                       ),
                     );
                   }
-                  final recipe = recipes[index];
-                  return RecipeCard(
-                    recipe: recipe,
-                    isFavorite: provider.isFavorite(recipe.recipeCode),
-                    selected: _isWide && _selectedCode == recipe.recipeCode,
-                    onTap: () => _openRecipe(provider, recipe.recipeCode),
-                    onToggleFavorite: () => provider.toggleFavorite(
-                      recipe.recipeCode,
-                      recipeName: recipe.name,
+                  // Grid 2 kolom manual: tinggi kartu ikut ukuran teks pengguna, tanpa rasio tetap.
+                  final right = index * 2 + 1;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: _gridCard(provider, recipes[index * 2]),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: right < recipes.length
+                              ? _gridCard(provider, recipes[right])
+                              : const SizedBox.shrink(),
+                        ),
+                      ],
                     ),
                   );
                 },
@@ -448,6 +473,47 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
       ],
     );
   }
+
+  Widget _gridCard(RecipeBookProvider provider, RecipeSummary recipe) {
+    final stock = recipe.stockMatch;
+    // stock_match hanya dikirim server saat filter stok aktif.
+    final (label, tone, icon) = stock == null
+        ? (
+            'Stok belum dicek',
+            StatusPillTone.neutral,
+            Icons.inventory_2_outlined,
+          )
+        : stock.complete
+        ? ('Semua bahan tersedia', StatusPillTone.safe, Icons.check_circle)
+        : (
+            'butuh ${stock.missingIngredients.length} bahan tambahan',
+            StatusPillTone.warn,
+            Icons.add_circle,
+          );
+    final price = recipe.cost == null
+        ? 'Harga belum tersedia'
+        : formatRupiah(recipe.cost!);
+    return RecipeGridCard(
+      title: recipe.name,
+      subtitle: '${recipe.mealLabel} · $price',
+      statusLabel: label,
+      statusTone: tone,
+      statusIcon: icon,
+      imageWidget: RecipeVisual(
+        recipeName: recipe.name,
+        mealType: recipe.mealType,
+        apiPhoto: recipe.photo,
+        compact: true,
+      ),
+      onTap: () => _openRecipe(provider, recipe.recipeCode),
+    );
+  }
+
+  static final _roundButton = IconButton.styleFrom(
+    backgroundColor: AppColors.surface,
+    foregroundColor: AppColors.green,
+    minimumSize: const Size(48, 48),
+  );
 
   static String _stockLabel(String stock) => switch (stock) {
     'complete' => 'Stok lengkap',
@@ -484,14 +550,12 @@ class _EmptyDetailPlaceholder extends StatelessWidget {
             const SizedBox(height: 14),
             Text(
               'Pilih Resep di Panel Kiri',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: AppColors.ink,
-                fontWeight: FontWeight.w700,
-              ),
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(color: AppColors.ink, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 6),
             const Text(
-              'Takaran bahan, rincian gizi, catatan pribadi, serta mode memasak akan tampil di sini.',
+              'Takaran bahan, rincian gizi, langkah, serta mode memasak akan tampil di sini.',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.muted),
             ),
@@ -525,7 +589,10 @@ class _AdvancedFilterSheetState extends State<_AdvancedFilterSheet> {
     ('Bahan segera kedaluwarsa', 'soon'),
   ];
 
-  static const _presetPrices = [15000, 25000, 40000];
+  // Preset sama dengan PRICE_LIMITS web; nominal sendiri tetap boleh (Rp 1.000–10.000.000).
+  static const _presetPrices = [10000, 15000, 25000, 50000];
+  static const _minPrice = 1000;
+  static const _maxPrice = 10000000;
 
   @override
   void dispose() {
@@ -538,9 +605,16 @@ class _AdvancedFilterSheetState extends State<_AdvancedFilterSheet> {
     int? parsedPrice;
     if (raw.isNotEmpty) {
       parsedPrice = int.tryParse(raw.replaceAll('.', ''));
-      if (parsedPrice == null || parsedPrice < 1000) {
+      if (parsedPrice == null || parsedPrice < _minPrice) {
         setState(() {
-          _priceError = 'Masukkan batas harga minimal Rp1.000.';
+          _priceError =
+              'Masukkan batas harga minimal ${formatRupiah(_minPrice)}.';
+        });
+        return;
+      }
+      if (parsedPrice > _maxPrice) {
+        setState(() {
+          _priceError = 'Batas harga maksimal ${formatRupiah(_maxPrice)}.';
         });
         return;
       }
@@ -577,18 +651,13 @@ class _AdvancedFilterSheetState extends State<_AdvancedFilterSheet> {
           const SizedBox(height: 16),
           Text(
             'Filter Stok & Batas Harga',
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              color: AppColors.ink,
-              fontWeight: FontWeight.w800,
-            ),
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(color: AppColors.ink, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 16),
           const Text(
             'Kecocokan Stok Pantry',
-            style: TextStyle(
-              fontWeight: FontWeight.w700,
-              color: AppColors.ink,
-            ),
+            style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -601,7 +670,7 @@ class _AdvancedFilterSheetState extends State<_AdvancedFilterSheet> {
                   selected: _stock == value,
                   selectedColor: AppColors.green,
                   labelStyle: TextStyle(
-                    color: _stock == value ? Colors.white : AppColors.ink,
+                    color: _stock == value ? AppColors.surface : AppColors.ink,
                     fontWeight: FontWeight.w600,
                   ),
                   onSelected: (_) => setState(() => _stock = value),
@@ -611,10 +680,7 @@ class _AdvancedFilterSheetState extends State<_AdvancedFilterSheet> {
           const SizedBox(height: 18),
           const Text(
             'Batas Estimasi Harga (Rp)',
-            style: TextStyle(
-              fontWeight: FontWeight.w700,
-              color: AppColors.ink,
-            ),
+            style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
           ),
           const SizedBox(height: 4),
           const Text(

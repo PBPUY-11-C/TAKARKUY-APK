@@ -189,9 +189,9 @@ class _StepIndicatorBar extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 11.5,
+                  fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: i <= activeStep ? Colors.white : AppColors.muted,
+                  color: i <= activeStep ? AppColors.surface : AppColors.muted,
                 ),
               ),
             ),
@@ -288,7 +288,7 @@ class _StepOneSetup extends StatelessWidget {
                     height: 18,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: Colors.white,
+                      color: AppColors.surface,
                     ),
                   )
                 : const Icon(Icons.search_rounded),
@@ -332,6 +332,41 @@ class _StepTwoStockCheck extends StatelessWidget {
                 style: const TextStyle(fontSize: 13, color: AppColors.ink),
               ),
             ),
+          const SizedBox(height: 12),
+        ],
+        if (preview.manualBatches.isNotEmpty) ...[
+          const Text(
+            'Stok Tanpa Konversi Gram',
+            style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Isi jumlah yang dipakai dan berat per satuannya agar stok ini ikut terpotong.',
+            style: TextStyle(fontSize: 12, color: AppColors.muted),
+          ),
+          const SizedBox(height: 8),
+          for (final batch in preview.manualBatches)
+            _ManualBatchInput(batch: batch, provider: provider),
+          if (provider.validationErrors['manual'] != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(
+                provider.validationErrors['manual']!,
+                style: const TextStyle(
+                  color: AppColors.danger,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: provider.loadingPreview ? null : provider.runPreview,
+              icon: const Icon(Icons.refresh_rounded),
+              label: const Text('Terapkan & periksa ulang'),
+            ),
+          ),
           const SizedBox(height: 12),
         ],
         if (missing.isEmpty)
@@ -439,6 +474,81 @@ class _StepTwoStockCheck extends StatelessWidget {
   }
 }
 
+/// Input jumlah & berat per satuan untuk batch Pantry yang belum punya konversi gram.
+class _ManualBatchInput extends StatelessWidget {
+  const _ManualBatchInput({required this.batch, required this.provider});
+
+  final CookManualBatch batch;
+  final CookTrackerProvider provider;
+
+  @override
+  Widget build(BuildContext context) {
+    final id = batch.batchId;
+    final error = provider.validationErrors['manual_$id'];
+    const decimal = TextInputType.numberWithOptions(decimal: true);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.canvas,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            batch.name,
+            style: const TextStyle(
+              fontWeight: FontWeight.w700,
+              color: AppColors.ink,
+            ),
+          ),
+          Text(
+            'Stok: ${formatGrams(batch.quantity)} ${batch.unit}',
+            style: const TextStyle(fontSize: 12, color: AppColors.muted),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: TextFormField(
+                  initialValue: provider.manualQuantities[id],
+                  keyboardType: decimal,
+                  decoration: InputDecoration(
+                    labelText: 'Jumlah dipakai (${batch.unit})',
+                  ),
+                  onChanged: (value) => provider.setManualQuantity(id, value),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextFormField(
+                  initialValue: provider.manualGramsPerUnit[id],
+                  keyboardType: decimal,
+                  decoration: InputDecoration(
+                    labelText: 'Berat per ${batch.unit} (g)',
+                  ),
+                  onChanged: (value) =>
+                      provider.setManualGramsPerUnit(id, value),
+                ),
+              ),
+            ],
+          ),
+          if (error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                error,
+                style: const TextStyle(color: AppColors.danger, fontSize: 12),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _StepThreeConfirm extends StatelessWidget {
   const _StepThreeConfirm({
     super.key,
@@ -502,7 +612,8 @@ class _StepThreeConfirm extends StatelessWidget {
           minLines: 2,
           maxLines: 4,
           decoration: InputDecoration(
-            hintText: 'Tulis evaluasi rasa atau takaran untuk masak berikutnya...',
+            hintText:
+                'Tulis evaluasi rasa atau takaran untuk masak berikutnya...',
             errorText: provider.validationErrors['note'],
           ),
           onChanged: provider.setNoteDraft,
@@ -529,7 +640,7 @@ class _StepThreeConfirm extends StatelessWidget {
                         height: 16,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: AppColors.surface,
                         ),
                       )
                     : const Icon(Icons.check_circle_outline_rounded, size: 18),

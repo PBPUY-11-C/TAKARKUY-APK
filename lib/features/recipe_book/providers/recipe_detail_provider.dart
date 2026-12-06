@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -10,7 +9,7 @@ import '../data/recipe_models.dart';
 import '../data/recipe_repository.dart';
 
 /// State halaman Detail Resep: memuat detail & porsi dinamis (1–10), cache offline
-/// per resep, optimistic toggle favorit, serta simpan/hapus catatan pribadi dengan Undo.
+/// per resep, dan optimistic toggle favorit.
 class RecipeDetailProvider extends ChangeNotifier {
   RecipeDetailProvider(
     this._repo, {
@@ -18,29 +17,22 @@ class RecipeDetailProvider extends ChangeNotifier {
     this.onFavoriteChanged,
   });
 
-  /// Durasi jendela "Batal" saat menghapus catatan pribadi sebelum dikirim ke server.
-  static const undoWindow = Duration(seconds: 4);
-  static const maxNoteLength = 2000;
-
   final RecipeRepository _repo;
   final String recipeCode;
   final void Function(String code, bool favorite, String name)?
-      onFavoriteChanged;
+  onFavoriteChanged;
 
   RecipeDetail? _detail;
-  ({RecipeNote note, Timer timer})? _pendingNoteDelete;
   bool _disposed = false;
 
   bool loading = false;
   bool changingServings = false;
-  bool savingNote = false;
   bool offline = false;
   String? error;
   String? actionError;
 
   RecipeDetail? get detail => _detail;
   int get selectedServings => _detail?.servings ?? 2;
-  bool get hasPendingNoteDelete => _pendingNoteDelete != null;
 
   String get _cacheKey => 'takarkuy.recipes.detail.$recipeCode';
 
@@ -131,104 +123,6 @@ class RecipeDetailProvider extends ChangeNotifier {
     }
   }
 
-  /// Menyimpan catatan pribadi dengan pembaruan tampilan seketika (optimistic).
-  Future<bool> saveNote(String rawContent) async {
-    final current = _detail;
-    if (current == null) return false;
-    final trimmed = rawContent.trim();
-    if (trimmed.length > maxNoteLength) {
-      actionError = 'Catatan pribadi maksimal $maxNoteLength karakter.';
-      _notify();
-      return false;
-    }
-    if (trimmed.isEmpty) {
-      deleteNoteWithUndo();
-      return true;
-    }
-
-    _cancelPendingTimerOnly();
-    savingNote = true;
-    final previous = current;
-    final optimisticNote = RecipeNote(
-      content: trimmed,
-      updatedAt: DateTime.now(),
-    );
-
-    try {
-      await optimistic(
-        apply: () {
-          _detail = current.copyWith(note: optimisticNote);
-          _notify();
-        },
-        rollback: () {
-          _detail = previous;
-          _notify();
-        },
-        commit: () async {
-          final saved = await _repo.saveNote(recipeCode, trimmed);
-          _detail = current.copyWith(note: saved ?? optimisticNote);
-          await _writeCache(_detail!);
-        },
-      );
-      savingNote = false;
-      _notify();
-      return true;
-    } on ApiException catch (e) {
-      savingNote = false;
-      actionError = e.message;
-      _notify();
-      return false;
-    }
-  }
-
-  /// Menghapus catatan pribadi secara instan di layar, namun menunda pengiriman
-  /// ke server selama [undoWindow] agar pengguna bisa menekan "Batal".
-  void deleteNoteWithUndo() {
-    final current = _detail;
-    final existingNote = current?.note;
-    if (current == null || existingNote == null) return;
-
-    _cancelPendingTimerOnly();
-    _detail = current.copyWith(clearNote: true);
-    _pendingNoteDelete = (
-      note: existingNote,
-      timer: Timer(undoWindow, _commitNoteDelete),
-    );
-    _notify();
-  }
-
-  /// Membatalkan penghapusan catatan pribadi selama jendela Undo masih aktif.
-  void undoDeleteNote() {
-    final pending = _pendingNoteDelete;
-    final current = _detail;
-    if (pending == null || current == null) return;
-    pending.timer.cancel();
-    _pendingNoteDelete = null;
-    _detail = current.copyWith(note: pending.note);
-    _notify();
-  }
-
-  Future<void> _commitNoteDelete() async {
-    final pending = _pendingNoteDelete;
-    _pendingNoteDelete = null;
-    if (pending == null) return;
-    try {
-      await _repo.saveNote(recipeCode, '');
-      if (_detail != null) await _writeCache(_detail!);
-    } on ApiException catch (e) {
-      if (_detail != null) {
-        _detail = _detail!.copyWith(note: pending.note);
-      }
-      actionError = e.message;
-      _notify();
-    }
-  }
-
-  void _cancelPendingTimerOnly() {
-    _pendingNoteDelete?.timer.cancel();
-    _pendingNoteDelete = null;
-  }
-
   RecipeDetail _scaleOfflineDetail(RecipeDetail base, int targetServings) {
     final ratio = targetServings / (base.servings == 0 ? 1 : base.servings);
     return RecipeDetail(
@@ -293,10 +187,6 @@ class RecipeDetailProvider extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    if (_pendingNoteDelete != null) {
-      _pendingNoteDelete!.timer.cancel();
-      _commitNoteDelete();
-    }
     super.dispose();
   }
 }

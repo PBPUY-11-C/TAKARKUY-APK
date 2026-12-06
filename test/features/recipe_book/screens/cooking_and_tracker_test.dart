@@ -126,10 +126,7 @@ void main() {
 
       expect(find.text('Langkah 2 dari 2'), findsOneWidget);
       // Langkah 2 menyebut "selama 20 menit" -> otomatis tersetel 20:00!
-      expect(
-        find.text('Terdeteksi 20 menit dari langkah ini'),
-        findsOneWidget,
-      );
+      expect(find.text('Terdeteksi 20 menit dari langkah ini'), findsOneWidget);
       expect(find.text('20:00'), findsOneWidget);
 
       // Jalankan timer 3 detik lalu jeda.
@@ -212,10 +209,7 @@ void main() {
       // Klik Lanjut Konfirmasi sebelum mencentang bahan kurang -> ditahan validasi.
       await tester.tap(find.text('Lanjut Konfirmasi'));
       await tester.pumpAndSettle();
-      expect(
-        find.textContaining('Centang bahan yang kurang'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Centang bahan yang kurang'), findsOneWidget);
 
       // Tandai semua kekurangan sebagai bahan luar Pantry -> Lanjut ke Langkah 3.
       await tester.tap(find.text('Tandai semua dari luar Pantry'));
@@ -232,10 +226,83 @@ void main() {
       expect(submittedCook, isNotNull);
       expect((submittedCook!['operation_key'] as String).length, 36);
       expect(submittedCook!['external_ingredients'], [
-        {'ingredient_code': 'ING-IKAN', 'grams': '500'},
+        {'ingredient_code': 'ING-IKAN', 'grams': '500.0'},
       ]);
       expect(
         find.textContaining('Berhasil mencatat Sudah Masak'),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'Langkah 2 menampilkan input batch manual dan mengirim grams_per_unit saat diterapkan',
+    (tester) async {
+      final previewBodies = <Map<String, dynamic>>[];
+      final client = MockClient((request) async {
+        if (request.url.path == '/api/recipes/cook/preview/') {
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          previewBodies.add(body);
+          return _json({
+            'name': 'Asam Padeh Ikan Tongkol',
+            'complete': body['manual'] != null,
+            'missing': body['manual'] != null
+                ? []
+                : [
+                    {'ingredient_code': 'ING-IKAN', 'grams': '500.0'},
+                  ],
+            'batches': [],
+            'manual_batches': [
+              {
+                'batch_id': 31,
+                'version': 2,
+                'name': 'Ikan Tongkol Ekor',
+                'quantity': '3.000000',
+                'unit': 'buah',
+              },
+            ],
+          });
+        }
+        return _json(_sampleDetail());
+      });
+
+      await tester.pumpWidget(
+        _wrapWithApi(
+          client,
+          const RecipeDetailPage(recipeCode: 'RCP-MDL-0790'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sudah Masak'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Periksa Pemakaian Stok'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Ikan Tongkol Ekor'), findsOneWidget);
+      expect(find.textContaining('Stok: 3 buah'), findsOneWidget);
+
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Jumlah dipakai (buah)'),
+        '2',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Berat per buah (g)'),
+        '250',
+      );
+      await tester.ensureVisible(find.text('Terapkan & periksa ulang'));
+      await tester.tap(find.text('Terapkan & periksa ulang'));
+      await tester.pumpAndSettle();
+
+      expect(previewBodies.last['manual'], [
+        {
+          'batch_id': 31,
+          'version': 2,
+          'quantity': '2',
+          'grams_per_unit': '250',
+        },
+      ]);
+      expect(
+        find.text('Semua bahan yang dilacak tersedia cukup di stok Pantry!'),
         findsOneWidget,
       );
     },

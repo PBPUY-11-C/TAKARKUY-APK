@@ -1,40 +1,29 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:takarkuy_apk/core/router/app_router.dart';
 import 'package:takarkuy_apk/features/akun/screens/akun_page.dart';
+import 'package:takarkuy_apk/features/akun/screens/signup_page.dart';
 import 'package:takarkuy_apk/main.dart';
 
 import 'login_validation_test.dart' show fillLogin;
 
-void main() {
-  testWidgets('tema gelap mengikuti navigasi login ke daftar dan kembali', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const TakarKuyApp());
-    await tester.ensureVisible(find.text('Akun'));
-    await tester.tap(find.text('Akun'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byTooltip('Gunakan mode gelap'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Gunakan mode gelap'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('DaftarKuy'));
-    await tester.tap(find.text('DaftarKuy'));
-    await tester.pumpAndSettle();
-    expect(find.text('Daftar Akun'), findsOneWidget);
-    expect(
-      tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
-      const Color(0xFF0F1713),
-    );
-    await tester.ensureVisible(find.text('MasukKuy'));
-    await tester.tap(find.text('MasukKuy'));
-    await tester.pumpAndSettle();
-    expect(find.text('Selamat Datang'), findsOneWidget);
-    expect(
-      tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
-      const Color(0xFF0F1713),
-    );
-  });
+/// Membuka aplikasi utuh langsung di [path], tanpa bergantung pada isi halaman awal.
+Future<void> pumpAppAt(
+  WidgetTester tester,
+  String path, {
+  http.Client? client,
+}) async {
+  SharedPreferences.setMockInitialValues({});
+  await tester.pumpWidget(TakarKuyApp(client: client));
+  await tester.pumpAndSettle();
+  GoRouter.of(tester.element(find.byType(Scaffold).first)).go(path);
+  await tester.pumpAndSettle();
+}
 
+void main() {
   testWidgets(
     'kata sandi bisa ditampilkan dan disembunyikan tanpa mengubah isi',
     (tester) async {
@@ -67,53 +56,25 @@ void main() {
     expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
   });
 
-  testWidgets('ganti tema mempertahankan isian dan pilihan ingat saya', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const MaterialApp(home: AkunPage()));
-    await fillLogin(tester, 'identifier', 'attar_rais');
-    await tester.tap(find.text('Ingat saya'));
-    await tester.ensureVisible(find.byTooltip('Gunakan mode gelap'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Gunakan mode gelap'));
-    await tester.pumpAndSettle();
-    expect(
-      tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
-      const Color(0xFF0F1713),
-    );
-    expect(find.text('attar_rais'), findsOneWidget);
-    expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isTrue);
-    await tester.tap(find.byTooltip('Gunakan mode terang'));
-    await tester.pumpAndSettle();
-    expect(
-      tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
-      const Color(0xFFE9FFF4),
-    );
-  });
-
   testWidgets('login dan daftar bolak-balik tanpa menumpuk halaman login', (
     tester,
   ) async {
-    await tester.pumpWidget(const TakarKuyApp());
-    await tester.ensureVisible(find.text('Akun'));
-    await tester.tap(find.text('Akun'));
-    await tester.pumpAndSettle();
+    await pumpAppAt(tester, AppRoutes.login);
     await fillLogin(tester, 'identifier', 'attar_rais');
     for (var index = 0; index < 2; index++) {
-      await tester.ensureVisible(find.text('DaftarKuy'));
-      await tester.tap(find.text('DaftarKuy'));
+      await tester.ensureVisible(find.text('Daftar'));
+      await tester.tap(find.text('Daftar'));
       await tester.pumpAndSettle();
-      expect(find.text('Daftar Akun'), findsOneWidget);
-      await tester.ensureVisible(find.text('MasukKuy'));
-      await tester.tap(find.text('MasukKuy'));
+      expect(find.byType(SignupPage), findsOneWidget);
+      await tester.ensureVisible(find.text('Masuk'));
+      await tester.tap(find.text('Masuk'));
       await tester.pumpAndSettle();
-      expect(find.text('Selamat Datang'), findsOneWidget);
+      expect(find.byType(SignupPage), findsNothing);
+      expect(find.byType(AkunPage), findsOneWidget);
       expect(find.text('attar_rais'), findsOneWidget);
     }
-    await tester.ensureVisible(find.text('Kembali ke beranda'));
-    await tester.tap(find.text('Kembali ke beranda'));
+    await tester.tap(find.byTooltip('Kembali'));
     await tester.pumpAndSettle();
-    expect(find.text('Akun'), findsOneWidget);
-    expect(find.text('Selamat Datang'), findsNothing);
+    expect(find.byType(AkunPage), findsNothing);
   });
 }

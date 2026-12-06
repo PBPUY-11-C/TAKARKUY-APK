@@ -9,12 +9,6 @@ void main() {
       expect(formatGrams(6.750), '6.75');
     });
 
-    test('formatRupiah memberi pemisah ribuan titik', () {
-      expect(formatRupiah(0), 'Rp0');
-      expect(formatRupiah(26500), 'Rp26.500');
-      expect(formatRupiah(1250000), 'Rp1.250.000');
-    });
-
     test('mealTypeLabel menerjemahkan kode waktu makan', () {
       expect(mealTypeLabel('sarapan'), 'Sarapan');
       expect(mealTypeLabel('makan_siang'), 'Makan Siang');
@@ -143,106 +137,185 @@ void main() {
   });
 
   group('RecipeDetail, CookPreview, dan CookingHistory', () {
-    test('RecipeDetail memetakan bahan, gizi, langkah, catatan, dan copyWith', () {
-      final detail = RecipeDetail.fromJson({
-        'recipe_code': 'RCP-MDL-0790',
-        'name': 'Asam Padeh Ikan Tongkol',
-        'meal_type': 'makan_siang',
-        'servings': 3,
-        'cost': 39500,
+    test(
+      'RecipeDetail memetakan bahan, gizi, langkah, catatan, dan copyWith',
+      () {
+        final detail = RecipeDetail.fromJson({
+          'recipe_code': 'RCP-MDL-0790',
+          'name': 'Asam Padeh Ikan Tongkol',
+          'meal_type': 'makan_siang',
+          'servings': 3,
+          'cost': 39500,
+          'ingredients': [
+            {
+              'ingredient_code': 'ING-IKAN',
+              'name': 'Ikan Tongkol',
+              'grams': '750.0',
+              'tracked': true,
+              'common_staple': false,
+              'optional': false,
+              'estimated': true,
+              'missing': '250.0',
+            },
+            {
+              'ingredient_code': 'ING-GARAM',
+              'name': 'Garam',
+              'grams': '4.5',
+              'tracked': false,
+              'common_staple': true,
+              'optional': false,
+              'estimated': true,
+              'missing': '0',
+            },
+          ],
+          'nutrition': {
+            'calories': '892.8',
+            'protein': '108.7',
+            'carbs': '88.6',
+            'fat': null,
+          },
+          'complete': false,
+          'unknown_expiry': false,
+          'guidance': true,
+          'steps': ['Langkah 1', 'Langkah 2'],
+          'source_url': 'https://data.mendeley.com/datasets/example',
+          'favorite': false,
+          'note': {
+            'content': 'Tambah cabai rawit.',
+            'updated_at': '2026-11-29T11:39:00Z',
+          },
+        });
+
+        expect(detail.missingIngredientCount, 1);
+        expect(detail.ingredients.first.hasShortage, isTrue);
+        expect(detail.ingredients.first.coveredGrams, 500.0);
+        expect(detail.nutrition.calories, 892.8);
+        expect(detail.nutrition.fat, isNull);
+        expect(detail.nutrition.hasAnyData, isTrue);
+        expect(detail.note?.content, 'Tambah cabai rawit.');
+
+        final toggled = detail.copyWith(favorite: true, clearNote: true);
+        expect(toggled.favorite, isTrue);
+        expect(toggled.note, isNull);
+
+        final cached = RecipeDetail.fromJson(detail.toJson());
+        expect(cached.steps, ['Langkah 1', 'Langkah 2']);
+        expect(cached.note?.content, 'Tambah cabai rawit.');
+      },
+    );
+
+    test(
+      'CookPreview melengkapi nama bahan yang kurang dari daftar ingredients',
+      () {
+        final preview = CookPreview.fromJson({
+          'name': 'Asam Padeh Ikan Tongkol',
+          'ingredients': [
+            {
+              'ingredient_code': 'ING-IKAN',
+              'name': 'Ikan Segar Tongkol',
+              'grams': '500.0',
+              'tracked': true,
+            },
+          ],
+          'nutrition': {
+            'calories': '595.2',
+            'protein': '72.5',
+            'carbs': '59.1',
+            'fat': '8.0',
+          },
+          'complete': false,
+          'external_ingredients': [],
+          'missing': [
+            {'ingredient_code': 'ING-IKAN', 'grams': '500.0'},
+          ],
+          'batches': [
+            {
+              'id': 12,
+              'name': 'Bawang Merah',
+              'quantity': '2',
+              'unit': 'ons',
+              'grams': '60.0',
+              'manual': false,
+            },
+          ],
+          'manual_batches': [],
+        });
+
+        expect(preview.missing.single.name, 'Ikan Segar Tongkol');
+        // Nilai mentah server dikirim balik apa adanya, tanpa dibulatkan.
+        expect(preview.missing.single.toExternalPayload(), {
+          'ingredient_code': 'ING-IKAN',
+          'grams': '500.0',
+        });
+        expect(preview.batches.single.id, 12);
+      },
+    );
+
+    test('rawGrams menjaga desimal presisi tinggi dari server untuk payload & cache', () {
+      final missing = StockIngredientAmount.fromJson({
+        'ingredient_code': 'ING-BAWANG',
+        'grams': '12.3456789012345',
+      });
+      expect(missing.rawGrams, '12.3456789012345');
+      expect(missing.grams, closeTo(12.3456789, 1e-6));
+      expect(missing.toExternalPayload(), {
+        'ingredient_code': 'ING-BAWANG',
+        'grams': '12.3456789012345',
+      });
+      final cached = StockIngredientAmount.fromJson(missing.toJson());
+      expect(cached.toExternalPayload()['grams'], '12.3456789012345');
+
+      final preview = CookPreview.fromJson({
         'ingredients': [
           {
-            'ingredient_code': 'ING-IKAN',
-            'name': 'Ikan Tongkol',
-            'grams': '750.0',
+            'ingredient_code': 'ING-BAWANG',
+            'name': 'Bawang',
+            'grams': '20',
             'tracked': true,
-            'common_staple': false,
-            'optional': false,
-            'estimated': true,
-            'missing': '250.0',
-          },
-          {
-            'ingredient_code': 'ING-GARAM',
-            'name': 'Garam',
-            'grams': '4.5',
-            'tracked': false,
-            'common_staple': true,
-            'optional': false,
-            'estimated': true,
-            'missing': '0',
           },
         ],
-        'nutrition': {
-          'calories': '892.8',
-          'protein': '108.7',
-          'carbs': '88.6',
-          'fat': null,
-        },
-        'complete': false,
-        'unknown_expiry': false,
-        'guidance': true,
-        'steps': ['Langkah 1', 'Langkah 2'],
-        'source_url': 'https://data.mendeley.com/datasets/example',
-        'favorite': false,
-        'note': {
-          'content': 'Tambah cabai rawit.',
-          'updated_at': '2026-11-29T11:39:00Z',
-        },
+        'missing': [
+          {'ingredient_code': 'ING-BAWANG', 'grams': '0.000001'},
+        ],
       });
+      expect(preview.missing.single.name, 'Bawang');
+      expect(preview.missing.single.toExternalPayload()['grams'], '0.000001');
 
-      expect(detail.missingIngredientCount, 1);
-      expect(detail.ingredients.first.hasShortage, isTrue);
-      expect(detail.ingredients.first.coveredGrams, 500.0);
-      expect(detail.nutrition.calories, 892.8);
-      expect(detail.nutrition.fat, isNull);
-      expect(detail.nutrition.hasAnyData, isTrue);
-      expect(detail.note?.content, 'Tambah cabai rawit.');
-
-      final toggled = detail.copyWith(favorite: true, clearNote: true);
-      expect(toggled.favorite, isTrue);
-      expect(toggled.note, isNull);
-
-      final cached = RecipeDetail.fromJson(detail.toJson());
-      expect(cached.steps, ['Langkah 1', 'Langkah 2']);
-      expect(cached.note?.content, 'Tambah cabai rawit.');
+      // Dibuat lokal tanpa nilai server: tetap diformat dari angka.
+      const local = StockIngredientAmount(ingredientCode: 'ING-X', grams: 250);
+      expect(local.toExternalPayload()['grams'], '250');
     });
 
-    test('CookPreview melengkapi nama bahan yang kurang dari daftar ingredients', () {
-      final preview = CookPreview.fromJson({
-        'name': 'Asam Padeh Ikan Tongkol',
-        'ingredients': [
+    test('UsedIngredientRecord memetakan used_ingredients CookingHistorySerializer', () {
+      final item = CookingHistoryItem.fromJson({
+        'id': 3,
+        'recipe_code': 'RCP-01',
+        'recipe_name': 'Tumis Kangkung',
+        'servings': 2,
+        'planned_meal': null,
+        'cooked_at': '2026-11-29T18:46:04+07:00',
+        'used_ingredients': [
           {
-            'ingredient_code': 'ING-IKAN',
-            'name': 'Ikan Segar Tongkol',
-            'grams': '500.0',
-            'tracked': true,
+            'name': 'Kangkung',
+            'unit': 'ikat',
+            'grams': '250.5',
+            'quantity_before': '2',
+            'quantity_after': '0.75',
           },
         ],
-        'nutrition': {'calories': '595.2', 'protein': '72.5', 'carbs': '59.1', 'fat': '8.0'},
-        'complete': false,
         'external_ingredients': [],
-        'missing': [
-          {'ingredient_code': 'ING-IKAN', 'grams': '500.0'},
-        ],
-        'batches': [
-          {
-            'id': 12,
-            'name': 'Bawang Merah',
-            'quantity': '2',
-            'unit': 'ons',
-            'grams': '60.0',
-            'manual': false,
-          },
-        ],
-        'manual_batches': [],
       });
+      final used = item.usedIngredients.single;
+      expect(used, isA<UsedIngredientRecord>());
+      expect(used.name, 'Kangkung');
+      expect(used.unit, 'ikat');
+      expect(used.grams, 250.5);
+      expect(used.quantityBefore, 2);
+      expect(used.quantityAfter, 0.75);
 
-      expect(preview.missing.single.name, 'Ikan Segar Tongkol');
-      expect(preview.missing.single.toExternalPayload(), {
-        'ingredient_code': 'ING-IKAN',
-        'grams': '500',
-      });
-      expect(preview.batches.single.id, 12);
+      final restored = CookingHistoryItem.fromJson(item.toJson());
+      expect(restored.usedIngredients.single.quantityAfter, 0.75);
+      expect(restored.usedIngredients.single.unit, 'ikat');
     });
 
     test('CookingHistoryPage membaca riwayat dan hitungan mingguan', () {

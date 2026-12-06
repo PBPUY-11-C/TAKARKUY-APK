@@ -14,13 +14,16 @@ class _Server {
   http.Response Function(http.Request request) reply = (_) => http.Response(jsonEncode(detailJson), 201);
   final requests = <http.Request>[];
 
-  CreatePlanProvider provider() => CreatePlanProvider(PlannerRepository(ApiClient(
-        client: MockClient((request) async {
-          requests.add(request);
-          return reply(request);
-        }),
-        baseUrl: 'https://api.test',
-      )));
+  CreatePlanProvider provider({Map<String, dynamic>? preferences}) => CreatePlanProvider(
+        PlannerRepository(ApiClient(
+          client: MockClient((request) async {
+            requests.add(request);
+            return reply(request);
+          }),
+          baseUrl: 'https://api.test',
+        )),
+        preferences: preferences,
+      );
 }
 
 void main() {
@@ -34,7 +37,47 @@ void main() {
     expect(form.targets, {'seimbang'});
     expect(form.rice, 'nasi');
     expect(form.input.perPersonPerDay, 25000);
-    expect(form.step, 0);
+  });
+
+  test('isian awal mengikuti preferensi profil Akun bila tersedia', () {
+    final form = _Server().provider(preferences: {
+      'targets': ['tinggi_protein', 'rendah_kalori'],
+      'meal_types': ['sarapan', 'makan_malam'],
+      'servings': 4,
+      'allergens': ['udang'],
+      'avoided_ingredients': [
+        {'code': 'ING-PETAI', 'name': 'Petai'},
+        {'code': 'ING-X', 'name': 'Jeroan, sapi'},
+      ],
+      'halal_only': true,
+    });
+
+    expect(form.servings, 4);
+    expect(form.mealTypes, {'sarapan', 'makan_malam'});
+    expect(form.targets, {'tinggi_protein', 'rendah_kalori'});
+    // Koma dibuang seperti planner_defaults di web, karena koma adalah pemisah bahan.
+    expect(form.exclusions, ['Petai', 'Jeroan sapi']);
+  });
+
+  test('preferensi kosong atau tidak dikenal tetap memakai isian awal web', () {
+    final form = _Server().provider(preferences: {'targets': [], 'meal_types': ['brunch'], 'servings': 99});
+
+    expect(form.servings, 2);
+    expect(form.mealTypes, {'sarapan', 'makan_siang', 'makan_malam'});
+    expect(form.targets, {'seimbang'});
+  });
+
+  test('Seimbang tidak bisa digabung dengan target gizi lain', () {
+    final form = _Server().provider();
+
+    form.toggleTarget('tinggi_protein');
+    expect(form.targets, {'tinggi_protein'});
+    form.toggleTarget('rendah_kalori');
+    expect(form.targets, {'tinggi_protein', 'rendah_kalori'});
+    form.toggleTarget('seimbang');
+    expect(form.targets, {'seimbang'});
+    form.toggleTarget('seimbang');
+    expect(form.targets, isEmpty);
   });
 
   test('hari dibatasi 1 sampai 7 dan orang 1 sampai 10', () {
@@ -52,35 +95,35 @@ void main() {
     expect((form.days, form.servings), (1, 1));
   });
 
-  test('langkah budget menolak nominal di luar Rp 1 sampai Rp 100.000.000', () {
-    final form = _Server().provider();
+  test('budget di luar Rp 1 sampai Rp 100.000.000 ditolak tanpa memanggil server', () async {
+    final server = _Server();
+    final form = server.provider();
 
     form.setBudget(0);
-    expect(form.next(), isFalse);
-    expect(form.stepError, 'Isi budget minimal Rp 1.');
+    expect(await form.submit(), isNull);
+    expect(form.submitError, 'Isi budget minimal Rp 1.');
     form.setBudget(100000001);
-    expect(form.next(), isFalse);
-    expect(form.stepError, 'Maksimal budget Rp 100.000.000.');
-    form.setBudget(150000);
-    expect(form.next(), isTrue);
-    expect(form.step, 1);
+    expect(await form.submit(), isNull);
+    expect(form.submitError, 'Maksimal budget Rp 100.000.000.');
+    expect(server.requests, isEmpty);
   });
 
-  test('langkah preferensi wajib punya waktu makan dan target gizi', () {
-    final form = _Server().provider()..next();
+  test('waktu makan dan target gizi wajib dipilih sebelum dikirim', () async {
+    final server = _Server();
+    final form = server.provider();
 
     form.toggleTarget('seimbang');
-    expect(form.next(), isFalse);
-    expect(form.stepError, 'Pilih minimal satu target gizi.');
+    expect(await form.submit(), isNull);
+    expect(form.submitError, 'Pilih minimal satu target gizi.');
     form.toggleTarget('tinggi_protein');
     for (final meal in ['sarapan', 'makan_siang', 'makan_malam']) {
       form.toggleMeal(meal);
     }
-    expect(form.next(), isFalse);
-    expect(form.stepError, 'Pilih minimal satu waktu makan.');
+    expect(await form.submit(), isNull);
+    expect(form.submitError, 'Pilih minimal satu waktu makan.');
+    expect(server.requests, isEmpty);
     form.toggleMeal('makan_malam');
-    expect(form.next(), isTrue);
-    expect(form.step, 2);
+    expect(await form.submit(), isNotNull);
   });
 
   test('bahan dihindari dirapikan, tidak dobel, dan maksimal 10', () {
@@ -96,6 +139,20 @@ void main() {
     expect(form.exclusions.first, 'Udang');
     form.removeExclusion('Udang');
     expect(form.exclusions.length, 9);
+  });
+
+  test('bahan dihindari tidak boleh berisi koma dan gabungannya maksimal 250 karakter', () {
+    final form = _Server().provider();
+
+    expect(form.addExclusion('udang, kacang'), 'Satu bahan per isian, tanpa koma.');
+    expect(form.exclusions, isEmpty);
+    for (var i = 0; i < 4; i++) {
+      expect(form.addExclusion('${'a' * 55}$i'), isNull);
+    }
+    // 4 x 56 karakter + 3 pemisah ", " = 230; bahan 20 karakter membuat gabungannya 252.
+    expect(form.addExclusion('b' * 20), 'Total bahan dihindari maksimal 250 karakter.');
+    expect(form.addExclusion('b' * 18), isNull);
+    expect(form.input.toJson()['exclude_ingredients'].length, 250);
   });
 
   test('submit mengirim isian dan mengembalikan rencana', () async {
@@ -123,6 +180,38 @@ void main() {
     expect(await form.submit(), isNull);
     expect(form.submitError, 'Budget belum cukup untuk menu ini.');
     expect(form.needsReplaceConfirmation, isFalse);
+    expect(form.shortfall, isNull);
+  });
+
+  test('budget kurang (400) membaca saran minimum budget, hari, dan orang dari server', () async {
+    final server = _Server()
+      ..reply = (_) => http.Response(
+            jsonEncode({
+              'error': 'Budget belum cukup untuk menu ini.',
+              'result': {'minimum_budget': '182500', 'feasible_days': 2, 'feasible_servings': null},
+            }),
+            400,
+          );
+    final form = server.provider();
+
+    expect(await form.submit(), isNull);
+    expect(form.shortfall, (minimumBudget: 182500, feasibleDays: 2, feasibleServings: null));
+
+    server.reply = (_) => http.Response(jsonEncode(detailJson), 201);
+    expect(await form.submit(), isNotNull);
+    expect(form.shortfall, isNull);
+  });
+
+  test('409 tanpa draft lama (mis. konflik halal) langsung menampilkan pesan, bukan dialog ganti draft', () async {
+    final server = _Server();
+    server.reply = (request) => request.method == 'GET'
+        ? http.Response(jsonEncode([{...summaryJson, 'status': 'saved'}]), 200)
+        : http.Response(jsonEncode({'error': 'Menu tidak sesuai preferensi halal terbaru.'}), 409);
+    final form = server.provider();
+
+    expect(await form.submit(), isNull);
+    expect(form.needsReplaceConfirmation, isFalse);
+    expect(form.submitError, 'Menu tidak sesuai preferensi halal terbaru.');
   });
 
   test('draft lama (409) meminta persetujuan, lalu mengganti draft itu', () async {

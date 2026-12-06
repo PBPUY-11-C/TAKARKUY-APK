@@ -43,79 +43,41 @@ void main() {
     'guidance': true,
     'steps': ['Cuci ikan.', 'Masak bumbu hingga matang.'],
     'favorite': false,
-    'note': {
-      'content': 'Catatan lama.',
-      'updated_at': '2026-11-29T10:00:00Z',
-    },
+    'note': {'content': 'Catatan lama.', 'updated_at': '2026-11-29T10:00:00Z'},
   };
 
-  test('load memakai cache dan updateServings menghitung skala lokal saat offline', () async {
-    var offlineMode = false;
-    final client = MockClient((request) async {
-      if (offlineMode) throw http.ClientException('Offline');
-      return _json(baseDetailJson);
-    });
-
-    final provider = RecipeDetailProvider(
-      RecipeRepository(ApiClient(client: client, baseUrl: 'https://api.test')),
-      recipeCode: 'RCP-01',
-    );
-
-    await provider.load();
-    expect(provider.detail?.servings, 2);
-    expect(provider.offline, isFalse);
-
-    offlineMode = true;
-    await provider.updateServings(4);
-
-    expect(provider.offline, isTrue);
-    expect(provider.detail?.servings, 4);
-    expect(provider.detail?.cost, 52000);
-    expect(provider.detail?.ingredients.single.grams, 1000.0);
-    expect(provider.detail?.nutrition.calories, 1200.0);
-  });
-
-  testWidgets(
-    'deleteNoteWithUndo bisa dibatalkan sebelum dikirim, atau terkirim sesudah jendela habis',
-    (tester) async {
-      final postBodies = <Map<String, dynamic>>[];
+  test(
+    'load memakai cache dan updateServings menghitung skala lokal saat offline',
+    () async {
+      var offlineMode = false;
       final client = MockClient((request) async {
-        if (request.method == 'POST' &&
-            request.url.path == '/api/recipes/notes/') {
-          postBodies.add(jsonDecode(request.body) as Map<String, dynamic>);
-          return _json({'saved': false});
-        }
+        if (offlineMode) throw http.ClientException('Offline');
         return _json(baseDetailJson);
       });
 
       final provider = RecipeDetailProvider(
-        RecipeRepository(ApiClient(client: client, baseUrl: 'https://api.test')),
+        RecipeRepository(
+          ApiClient(client: client, baseUrl: 'https://api.test'),
+        ),
         recipeCode: 'RCP-01',
       );
 
-      await tester.runAsync(provider.load);
-      expect(provider.detail?.note?.content, 'Catatan lama.');
+      await provider.load();
+      expect(provider.detail?.servings, 2);
+      expect(provider.offline, isFalse);
 
-      // Hapus lalu tekan Batal dalam 2 detik -> tidak jadi dikirim ke server.
-      provider.deleteNoteWithUndo();
-      expect(provider.detail?.note, isNull);
-      await tester.pump(const Duration(seconds: 2));
-      provider.undoDeleteNote();
-      expect(provider.detail?.note?.content, 'Catatan lama.');
-      await tester.pump(RecipeDetailProvider.undoWindow * 2);
-      expect(postBodies, isEmpty);
+      offlineMode = true;
+      await provider.updateServings(4);
 
-      // Hapus dan biarkan lewat 4 detik -> dikirim ke server.
-      provider.deleteNoteWithUndo();
-      await tester.pump(RecipeDetailProvider.undoWindow);
-      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-      expect(postBodies, [
-        {'recipe_code': 'RCP-01', 'content': ''},
-      ]);
+      expect(provider.offline, isTrue);
+      expect(provider.detail?.servings, 4);
+      expect(provider.detail?.cost, 52000);
+      expect(provider.detail?.ingredients.single.grams, 1000.0);
+      expect(provider.detail?.nutrition.calories, 1200.0);
     },
   );
 
-  test('saveNote menolak catatan di atas 2000 karakter dan toggleFavorite memicu callback', () async {
+  test('toggleFavorite memicu callback sinkronisasi daftar', () async {
     String? syncedCode;
     bool? syncedFav;
     final client = MockClient((request) async {
@@ -134,10 +96,6 @@ void main() {
       },
     );
     await provider.load();
-
-    final ok = await provider.saveNote('a' * 2001);
-    expect(ok, isFalse);
-    expect(provider.actionError, contains('2000'));
 
     final toggled = await provider.toggleFavorite();
     expect(toggled, isTrue);

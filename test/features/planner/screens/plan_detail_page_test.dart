@@ -7,12 +7,17 @@ import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 
 import 'package:takarkuy_apk/core/api/api_client.dart';
+import 'package:takarkuy_apk/core/router/app_router.dart';
 import 'package:takarkuy_apk/features/planner/screens/plan_detail_page.dart';
 
 import '../planner_fixtures.dart';
 
+/// Rute bernama yang dibuka lewat openRoute (tanpa go_router di tes).
+final _pushed = <String?>[];
+
 void main() {
   setUp(() {
+    _pushed.clear();
     final view = TestWidgetsFlutterBinding.instance.platformDispatcher.views.first;
     view.physicalSize = const Size(1170, 2532);
     view.devicePixelRatio = 3;
@@ -33,6 +38,10 @@ void main() {
     await tester.pumpWidget(Provider.value(
       value: api,
       child: MaterialApp(
+        onGenerateRoute: (settings) {
+          _pushed.add(settings.name);
+          return MaterialPageRoute(builder: (_) => const Scaffold(body: Text('halaman resep')));
+        },
         home: Builder(
           builder: (context) => TextButton(
             onPressed: () async => results.add(await Navigator.push(
@@ -63,6 +72,28 @@ void main() {
     expect(find.text('Kamis, 26 Nov 2026'), findsOneWidget);
     expect(find.text('Nasi Goreng Telur Pakcoy'), findsOneWidget);
     expect(find.text('Rp 6.300 · 345 kkal/porsi'), findsOneWidget);
+  });
+
+  testWidgets('mengetuk kartu menu membuka detail resepnya', (tester) async {
+    await pumpDetail(tester, (_) => ok(detailJson));
+
+    await tester.tap(find.text('Nasi Goreng Telur Pakcoy'));
+    await tester.pumpAndSettle();
+
+    expect(_pushed, [AppRoutes.resepDetail('RCP-MVP-054')]);
+    expect(find.text('halaman resep'), findsOneWidget);
+  });
+
+  testWidgets('tab Belanja menampilkan pembulatan Rp500 agar totalnya sama dengan kartu budget', (tester) async {
+    await pumpDetail(tester, (_) => ok({...detailJson, 'total': 4000}));
+
+    await tester.tap(find.text('Belanja'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pembulatan estimasi'), findsOneWidget);
+    expect(find.text('Rp 500'), findsOneWidget);
+    // Total di kartu budget dan di bawah daftar belanja.
+    expect(find.text('Rp 4.000'), findsNWidgets(2));
   });
 
   testWidgets('tab Belanja menampilkan kelompok bahan yang bisa dibuka', (tester) async {
@@ -145,5 +176,49 @@ void main() {
     await tester.tap(find.text('Coba lagi'));
     await tester.pumpAndSettle();
     expect(find.text('Nasi Goreng Telur Pakcoy'), findsOneWidget);
+  });
+
+  testWidgets('lembar simpan rencana tersimpan berjudul Ubah judul & tanggal', (tester) async {
+    await pumpDetail(tester, (_) => ok({...detailJson, 'status': 'saved'}));
+
+    await tester.tap(find.text('Ubah judul & tanggal'));
+    await tester.pumpAndSettle();
+
+    final sheet = find.byType(BottomSheet);
+    expect(find.descendant(of: sheet, matching: find.text('Ubah judul & tanggal')), findsOneWidget);
+    expect(find.descendant(of: sheet, matching: find.text('Simpan rencana')), findsNothing);
+  });
+
+  testWidgets('pesan gagal simpan hilang saat lembar simpan dibuka ulang', (tester) async {
+    await pumpDetail(tester, (_) => ok(detailJson));
+
+    await tester.tap(find.text('Simpan rencana'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Rencana Makan Saya'), '   ');
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Isi judul rencana.'), findsOneWidget);
+
+    await tester.tap(find.text('Batal'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Simpan rencana'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Isi judul rencana.'), findsNothing);
+  });
+
+  testWidgets('pemilih tanggal mulai tidak menawarkan tanggal yang sudah lewat', (tester) async {
+    // Tanggal mulai fixture (26 Nov 2026) sudah lewat.
+    await pumpDetail(tester, (_) => ok(detailJson));
+
+    await tester.tap(find.text('Simpan rencana'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Mulai '));
+    await tester.pumpAndSettle();
+
+    final today = DateUtils.dateOnly(DateTime.now());
+    final picker = tester.widget<DatePickerDialog>(find.byType(DatePickerDialog));
+    expect(picker.firstDate, today);
+    expect(picker.initialDate!.isBefore(today), isFalse);
   });
 }

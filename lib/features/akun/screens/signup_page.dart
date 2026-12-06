@@ -2,16 +2,45 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../data/auth_state.dart';
-import '../../../core/router/app_router.dart';
-import '../../../core/widgets/app_snackbar.dart';
-import '../auth_error_banner.dart';
-import '../auth_layout.dart';
-import '../auth_theme.dart';
-import '../password_requirements.dart';
+import 'package:takarkuy_apk/core/router/app_router.dart';
+import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/widgets/ambient_auth_scaffold.dart';
+import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
 
+import '../auth_error_banner.dart';
+import '../auth_field.dart';
+import '../data/auth_state.dart';
 import '../signup_validation.dart';
 
+/// Ringkasan ketentuan penggunaan yang disetujui saat mendaftar.
+const signupTerms = [
+  (
+    'Akun pribadi',
+    'Satu akun untuk satu orang. Jaga kerahasiaan kata sandi; aktivitas di akunmu menjadi tanggung jawabmu.',
+  ),
+  (
+    'Data yang kami simpan',
+    'Nama, username, email, preferensi makanan, stok pantry, rencana makan, dan riwayat masak hanya dipakai untuk menjalankan fitur TAKARKUY dan tidak dijual ke pihak lain.',
+  ),
+  (
+    'Harga, gizi, dan kedaluwarsa',
+    'Estimasi harga, porsi, gizi, dan tanggal kedaluwarsa adalah perkiraan. Cek kembali sebelum belanja atau memasak.',
+  ),
+  (
+    'Alergi tetap perlu dicek',
+    'Filter alergi membantu menyaring resep, tetapi selalu periksa bahan dan label kemasan sebelum dikonsumsi.',
+  ),
+  (
+    'Pemakaian wajar',
+    'Jangan menyalahgunakan layanan, misalnya spam, otomatisasi berlebihan, atau konten yang melanggar hukum. Akun yang melanggar dapat dibatasi.',
+  ),
+  (
+    'Persetujuan dapat dicabut',
+    'Kamu bisa berhenti memakai TAKARKUY dan keluar dari akun kapan saja.',
+  ),
+];
+
+/// Halaman daftar akun Modul 3 (`/signup`).
 class SignupPage extends StatefulWidget {
   const SignupPage({super.key});
 
@@ -32,14 +61,7 @@ class _SignupPageState extends State<SignupPage> {
   bool _submitted = false;
   bool _showPassword = false;
   bool _showConfirmation = false;
-  Brightness? _brightnessOverride;
-  bool _themeInitialized = false;
   Map<String, String> _serverErrors = {};
-
-  Brightness get _brightness =>
-      _brightnessOverride ?? Theme.of(context).brightness;
-
-  ThemeData get _theme => authTheme(Theme.of(context), _brightness);
 
   bool get _hasErrors =>
       !_acceptedTerms ||
@@ -69,24 +91,6 @@ class _SignupPageState extends State<SignupPage> {
       setState(() => _serverErrors = {});
     }
   }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!_themeInitialized) {
-      _brightnessOverride = authBrightnessFromRoute(context);
-      _themeInitialized = true;
-    }
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _password.addListener(_refreshRequirements);
-    _confirmation.addListener(_refreshRequirements);
-  }
-
-  void _refreshRequirements() => setState(() {});
 
   @override
   void dispose() {
@@ -128,13 +132,12 @@ class _SignupPageState extends State<SignupPage> {
     });
     if (!mounted) return;
     if (success) {
-      showAppSnackBar(context, 'Akun berhasil dibuat. Silakan MasukKuy.');
+      showAppSnackBar(context, 'Akun berhasil dibuat. Silakan masuk.');
       context.go(AppRoutes.login);
       return;
     }
     setState(() {
       _serverErrors = auth.fieldErrors;
-      _submitted = true;
       _showTermsError = false;
     });
     if (_hasErrors) revealAuthError(_errorSummaryKey);
@@ -146,392 +149,250 @@ class _SignupPageState extends State<SignupPage> {
   }
 
   void _goToLogin() {
-    if (GoRouter.maybeOf(context) != null && context.canPop()) {
-      context.pop();
+    final arguments = ModalRoute.of(context)?.settings.arguments;
+    final fromLogin = arguments is Map && arguments['fromLogin'] == true;
+    if (fromLogin && Navigator.canPop(context)) {
+      Navigator.pop(context);
     } else if (GoRouter.maybeOf(context) != null) {
-      context.go(AppRoutes.login, extra: {'brightness': _brightness});
+      context.go(AppRoutes.login);
     } else {
-      final arguments = ModalRoute.of(context)?.settings.arguments;
-      if (arguments is Map &&
-          arguments['fromLogin'] == true &&
-          Navigator.canPop(context)) {
-        Navigator.pop(context);
-        return;
-      }
-      Navigator.pushReplacementNamed(
-        context,
-        AppRoutes.login,
-        arguments: {'brightness': _brightness},
-      );
+      Navigator.pushReplacementNamed(context, AppRoutes.login);
     }
   }
 
-  void _showNotice(String title, String message) {
-    final colors = AuthColors(_brightness);
+  void _back() {
+    if (Navigator.canPop(context)) {
+      Navigator.pop(context);
+    } else if (GoRouter.maybeOf(context) != null) {
+      context.go(AppRoutes.home);
+    }
+  }
+
+  void _showTerms() {
     showDialog<void>(
       context: context,
-      builder: (dialogContext) => Theme(
-        data: _theme,
-        child: AlertDialog(
-          backgroundColor: colors.card,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: BorderSide(color: colors.border, width: 1.5),
-          ),
-          title: Text(
-            title,
-            style: TextStyle(color: colors.text, fontSize: 20),
-          ),
-          content: Text(message, style: TextStyle(color: colors.muted)),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              style: TextButton.styleFrom(foregroundColor: colors.accent),
-              child: const Text('Mengerti'),
-            ),
+      builder: (dialogContext) => AlertDialog(
+        scrollable: true,
+        title: const Text('Syarat & Ketentuan TAKARKUY'),
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final (title, body) in signupTerms)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: '$title\n',
+                        style: const TextStyle(
+                          color: AppColors.ink,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      TextSpan(text: body),
+                    ],
+                  ),
+                  style: const TextStyle(color: AppColors.muted, fontSize: 14),
+                ),
+              ),
           ],
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Mengerti'),
+          ),
+        ],
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final colors = AuthColors(_brightness);
-    final auth = context.watch<AuthState?>();
-    return AuthLayout(
-      theme: _theme,
-      colors: colors,
-      backLabel: 'Kembali',
-      onBack: () {
-        if (GoRouter.maybeOf(context) != null) {
-          if (context.canPop()) {
-            context.pop();
-          } else {
-            context.go(AppRoutes.home);
-          }
-        } else {
-          Navigator.maybePop(context);
-        }
-      },
-      onToggleTheme: () => setState(
-        () => _brightnessOverride = colors.dark
-            ? Brightness.light
-            : Brightness.dark,
-      ),
-      title: 'Daftar Akun',
-      description: 'Mulai atur porsi dan belanja dapur lebih hemat.',
-      form: Form(
-        key: _formKey,
-        onChanged: _onFormChanged,
-        autovalidateMode: _submitted
-            ? AutovalidateMode.always
-            : AutovalidateMode.disabled,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (_submitted && _hasErrors) ...[
-              AuthErrorBanner(
-                key: _errorSummaryKey,
-                id: 'signup',
-                title: 'Periksa formulir',
-                colors: colors,
-              ),
-              const SizedBox(height: 18),
-            ],
-            _SignupField(
-              id: 'name',
-              showErrors: _submitted,
-              controller: _name,
-              validator: (value) =>
-                  _validation('name', SignupValidation.name(value)),
-              autofillHints: const [AutofillHints.name],
-              label: 'Nama Lengkap',
-              hint: 'Nama lengkap kamu',
-              icon: Icons.badge_outlined,
-              colors: colors,
-            ),
-            _SignupField(
-              id: 'username',
-              showErrors: _submitted,
-              controller: _username,
-              validator: (value) =>
-                  _validation('username', SignupValidation.username(value)),
-              autofillHints: const [AutofillHints.newUsername],
-              label: 'Username',
-              hint: 'username_kamu',
-              icon: Icons.alternate_email,
-              colors: colors,
-            ),
-            _SignupField(
-              id: 'email',
-              showErrors: _submitted,
-              controller: _email,
-              validator: (value) =>
-                  _validation('email', SignupValidation.email(value)),
-              autofillHints: const [AutofillHints.email],
-              label: 'Email',
-              hint: 'nama@email.com',
-              icon: Icons.mail_outline,
-              keyboardType: TextInputType.emailAddress,
-              colors: colors,
-            ),
-            _SignupField(
-              id: 'password',
-              showErrors: _submitted,
-              controller: _password,
-              validator: (value) =>
-                  _validation('password', SignupValidation.password(value)),
-              onToggle: () => setState(() => _showPassword = !_showPassword),
-              autofillHints: const [AutofillHints.newPassword],
-              label: 'Kata Sandi',
-              hint: 'Minimal 8 karakter',
-              icon: Icons.lock_outline,
-              obscure: !_showPassword,
-              colors: colors,
-            ),
-            _SignupField(
-              id: 'confirmation',
-              showErrors: _submitted,
-              controller: _confirmation,
-              validator: (value) => _validation(
-                'confirmation',
-                SignupValidation.confirmation(value, _password.text),
-              ),
-              onToggle: () =>
-                  setState(() => _showConfirmation = !_showConfirmation),
-              onSubmitted: (_) => _submit(),
-              autofillHints: const [AutofillHints.newPassword],
-              label: 'Konfirmasi Kata Sandi',
-              hint: 'Ulangi kata sandi',
-              icon: Icons.verified_user_outlined,
-              obscure: !_showConfirmation,
-              colors: colors,
-            ),
-            PasswordRequirements(
-              password: _password.text,
-              confirmation: _confirmation.text,
-            ),
-            const SizedBox(height: 16),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Checkbox(
-                  value: _acceptedTerms,
-                  semanticLabel: 'Setuju dengan Syarat & Ketentuan TAKARKUY',
-                  activeColor: colors.accent,
-                  checkColor: colors.actionText,
-                  onChanged: (value) => setState(() {
-                    _acceptedTerms = value ?? false;
-                    _showTermsError = !_acceptedTerms;
-                  }),
-                  side: BorderSide(
-                    color: _showTermsError ? colors.error : colors.muted,
+    final loading = context.watch<AuthState?>()?.isLoading == true;
+    const gap = SizedBox(height: 14);
+    return AmbientAuthScaffold(
+      showBackButton: true,
+      onBack: _back,
+      body: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: Form(
+              key: _formKey,
+              onChanged: _onFormChanged,
+              autovalidateMode: _submitted
+                  ? AutovalidateMode.always
+                  : AutovalidateMode.disabled,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const AuthHeading(
+                    title: 'Buat Akun Baru',
+                    subtitle: 'Satu akun untuk web dan aplikasi TAKARKUY.',
                   ),
-                ),
-                Expanded(
-                  child: TextButton(
-                    key: const ValueKey('signup-terms'),
-                    onPressed: () => _showNotice(
-                      'Syarat & Ketentuan',
-                      'Dokumen akan tersedia sebelum pendaftaran dibuka.',
+                  const SizedBox(height: 28),
+                  if (_submitted && _hasErrors) ...[
+                    AuthErrorBanner(
+                      key: _errorSummaryKey,
+                      id: 'signup',
+                      title: 'Periksa formulir',
                     ),
-                    style: TextButton.styleFrom(
-                      padding: EdgeInsets.zero,
-                      alignment: Alignment.centerLeft,
-                      minimumSize: const Size(0, 48),
+                    const SizedBox(height: 16),
+                  ],
+                  AuthPillField(
+                    key: const ValueKey('signup-name'),
+                    hint: 'Nama lengkap',
+                    icon: Icons.badge_outlined,
+                    controller: _name,
+                    validator: (value) =>
+                        _validation('name', SignupValidation.name(value)),
+                    showErrors: _submitted,
+                    words: true,
+                    autofillHints: const [AutofillHints.name],
+                  ),
+                  gap,
+                  AuthPillField(
+                    key: const ValueKey('signup-username'),
+                    hint: 'Username',
+                    icon: Icons.alternate_email,
+                    controller: _username,
+                    validator: (value) => _validation(
+                      'username',
+                      SignupValidation.username(value),
                     ),
-                    child: Text.rich(
-                      TextSpan(
-                        text: 'Saya setuju dengan ',
-                        style: TextStyle(color: colors.muted, fontSize: 12),
-                        children: [
-                          TextSpan(
-                            text: 'Syarat & Ketentuan',
-                            style: TextStyle(
-                              color: colors.accent,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const TextSpan(text: ' TAKARKUY.'),
-                        ],
+                    showErrors: _submitted,
+                    autofillHints: const [AutofillHints.newUsername],
+                  ),
+                  gap,
+                  AuthPillField(
+                    key: const ValueKey('signup-email'),
+                    hint: 'Alamat email',
+                    icon: Icons.mail_outline,
+                    controller: _email,
+                    validator: (value) =>
+                        _validation('email', SignupValidation.email(value)),
+                    showErrors: _submitted,
+                    keyboardType: TextInputType.emailAddress,
+                    autofillHints: const [AutofillHints.email],
+                  ),
+                  gap,
+                  AuthPillField(
+                    key: const ValueKey('signup-password'),
+                    hint: 'Kata sandi',
+                    icon: Icons.lock_outline,
+                    controller: _password,
+                    validator: (value) => _validation(
+                      'password',
+                      SignupValidation.password(value),
+                    ),
+                    showErrors: _submitted,
+                    obscure: !_showPassword,
+                    onToggleObscure: () =>
+                        setState(() => _showPassword = !_showPassword),
+                    helper: SignupValidation.passwordHint,
+                    autofillHints: const [AutofillHints.newPassword],
+                  ),
+                  gap,
+                  AuthPillField(
+                    key: const ValueKey('signup-confirmation'),
+                    hint: 'Konfirmasi kata sandi',
+                    icon: Icons.verified_user_outlined,
+                    controller: _confirmation,
+                    validator: (value) => _validation(
+                      'confirmation',
+                      SignupValidation.confirmation(value, _password.text),
+                    ),
+                    showErrors: _submitted,
+                    obscure: !_showConfirmation,
+                    onToggleObscure: () =>
+                        setState(() => _showConfirmation = !_showConfirmation),
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => _submit(),
+                    autofillHints: const [AutofillHints.newPassword],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Checkbox(
+                        value: _acceptedTerms,
+                        semanticLabel:
+                            'Setuju dengan Syarat & Ketentuan TAKARKUY',
+                        activeColor: AppColors.green,
+                        onChanged: (value) => setState(() {
+                          _acceptedTerms = value ?? false;
+                          _showTermsError = !_acceptedTerms;
+                        }),
+                        side: BorderSide(
+                          color: _showTermsError
+                              ? AppColors.danger
+                              : AppColors.muted,
+                          width: 1.5,
+                        ),
                       ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            if (_showTermsError)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Text(
-                  'Setujui syarat terlebih dahulu.',
-                  style: TextStyle(color: colors.error, fontSize: 12),
-                ),
-              ),
-            FilledButton(
-              onPressed: auth?.isLoading == true ? null : _submit,
-              style: FilledButton.styleFrom(
-                backgroundColor: colors.accent,
-                foregroundColor: colors.actionText,
-                minimumSize: const Size.fromHeight(48),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              child: auth?.isLoading == true
-                  ? const SizedBox.square(
-                      dimension: 21,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            'DaftarKuy',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
+                      Expanded(
+                        child: TextButton(
+                          key: const ValueKey('signup-terms'),
+                          onPressed: _showTerms,
+                          style: TextButton.styleFrom(
+                            padding: EdgeInsets.zero,
+                            alignment: Alignment.centerLeft,
+                            minimumSize: const Size(0, 48),
+                          ),
+                          child: const Text.rich(
+                            TextSpan(
+                              text: 'Saya setuju dengan ',
+                              style: TextStyle(
+                                color: AppColors.muted,
+                                fontSize: 13,
+                              ),
+                              children: [
+                                TextSpan(
+                                  text: 'Syarat & Ketentuan',
+                                  style: TextStyle(
+                                    color: AppColors.green,
+                                    fontWeight: FontWeight.w700,
+                                    decoration: TextDecoration.underline,
+                                  ),
+                                ),
+                                TextSpan(text: ' TAKARKUY.'),
+                              ],
                             ),
                           ),
                         ),
-                        SizedBox(width: 10),
-                        Icon(Icons.arrow_forward, size: 20),
-                      ],
-                    ),
-            ),
-          ],
-        ),
-      ),
-      footerLabel: 'Sudah punya akun?',
-      footerAction: 'MasukKuy',
-      onFooterAction: _goToLogin,
-    );
-  }
-}
-
-class _SignupField extends StatelessWidget {
-  const _SignupField({
-    required this.id,
-    required this.label,
-    required this.hint,
-    required this.icon,
-    required this.colors,
-    this.keyboardType,
-    this.obscure = false,
-    this.showErrors = false,
-    this.controller,
-    this.validator,
-    this.autofillHints,
-    this.onToggle,
-    this.onSubmitted,
-  });
-
-  final String id, label, hint;
-  final IconData icon;
-  final AuthColors colors;
-  final TextInputType? keyboardType;
-  final bool obscure;
-  final bool showErrors;
-  final TextEditingController? controller;
-  final FormFieldValidator<String>? validator;
-  final Iterable<String>? autofillHints;
-  final VoidCallback? onToggle;
-  final ValueChanged<String>? onSubmitted;
-
-  @override
-  Widget build(BuildContext context) {
-    final invalid = showErrors && validator?.call(controller?.text) != null;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: TextStyle(
-              color: colors.text,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 6),
-          TextFormField(
-            key: ValueKey('signup-$id'),
-            controller: controller,
-            validator: validator,
-            autovalidateMode: AutovalidateMode.onUserInteraction,
-            autofillHints: autofillHints,
-            autocorrect: id == 'name',
-            enableSuggestions: id != 'password' && id != 'confirmation',
-            textCapitalization: id == 'name'
-                ? TextCapitalization.words
-                : TextCapitalization.none,
-            textInputAction: id == 'confirmation'
-                ? TextInputAction.done
-                : TextInputAction.next,
-            onFieldSubmitted: onSubmitted,
-            keyboardType: keyboardType,
-            obscureText: obscure,
-            style: TextStyle(color: colors.text, fontSize: 14),
-            decoration: InputDecoration(
-              hintText: hint,
-              errorMaxLines: 3,
-              errorStyle: TextStyle(color: colors.error),
-              errorBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: colors.error),
-              ),
-              focusedErrorBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: colors.error, width: 1.5),
-              ),
-              hintStyle: TextStyle(color: colors.muted, fontSize: 13),
-              prefixIcon: Icon(
-                icon,
-                size: 18,
-                color: invalid ? colors.error : colors.muted,
-              ),
-              suffixIcon: onToggle != null
-                  ? IconButton(
-                      onPressed: onToggle,
-                      tooltip:
-                          '${obscure ? 'Tampilkan' : 'Sembunyikan'} $label',
-                      icon: Icon(
-                        obscure
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
-                        size: 19,
-                        color: colors.accent,
                       ),
-                    )
-                  : null,
-              filled: true,
-              fillColor: invalid ? colors.errorSurface : colors.field,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 14,
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: colors.border),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: colors.accent, width: 1.5),
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
+                    ],
+                  ),
+                  if (_showTermsError)
+                    const Padding(
+                      padding: EdgeInsets.only(left: 12, bottom: 8),
+                      child: Text(
+                        'Setujui syarat terlebih dahulu.',
+                        style: TextStyle(color: AppColors.danger, fontSize: 12),
+                      ),
+                    ),
+                  const SizedBox(height: 12),
+                  AuthCtaButton(
+                    label: 'Buat Akun',
+                    loading: loading,
+                    onPressed: _submit,
+                    background: AppColors.green,
+                    foreground: Colors.white,
+                  ),
+                  const SizedBox(height: 16),
+                  AuthFooterLink(
+                    prompt: 'Sudah punya akun?',
+                    action: 'Masuk',
+                    onPressed: _goToLogin,
+                  ),
+                ],
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }

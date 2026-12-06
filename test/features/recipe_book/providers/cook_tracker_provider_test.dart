@@ -85,7 +85,7 @@ void main() {
     expect(provider.result?.historyId, 77);
     expect(cookPayload?['operation_key'], provider.operationKey);
     expect(cookPayload?['external_ingredients'], [
-      {'ingredient_code': 'ING-KANGKUNG', 'grams': '300'},
+      {'ingredient_code': 'ING-KANGKUNG', 'grams': '300.0'},
     ]);
     expect(notePayload, {
       'recipe_code': 'RCP-01',
@@ -93,32 +93,146 @@ void main() {
     });
   });
 
-  test('mengubah porsi mereset langkah kembali ke 0 dan memperbarui operationKey', () async {
-    final client = MockClient((_) async => _json({
-      'name': 'Omelet Sayur',
-      'ingredients': [],
-      'nutrition': {},
-      'complete': true,
-      'external_ingredients': [],
-      'missing': [],
-      'batches': [],
-      'manual_batches': [],
-    }));
+  test(
+    'mengubah porsi mereset langkah kembali ke 0 dan memperbarui operationKey',
+    () async {
+      final client = MockClient(
+        (_) async => _json({
+          'name': 'Omelet Sayur',
+          'ingredients': [],
+          'nutrition': {},
+          'complete': true,
+          'external_ingredients': [],
+          'missing': [],
+          'batches': [],
+          'manual_batches': [],
+        }),
+      );
+
+      final provider = CookTrackerProvider(
+        RecipeRepository(
+          ApiClient(client: client, baseUrl: 'https://api.test'),
+        ),
+        recipeCode: 'RCP-02',
+        recipeName: 'Omelet Sayur',
+        initialServings: 2,
+      );
+
+      final firstKey = provider.operationKey;
+      await provider.runPreview();
+      expect(provider.step, 1);
+
+      provider.setServings(4);
+      expect(provider.step, 0);
+      expect(provider.preview, isNull);
+      expect(provider.operationKey, isNot(firstKey));
+    },
+  );
+
+  test('manual_batches mengirim grams_per_unit wajib dan harus diterapkan ulang sebelum konfirmasi', () async {
+    final previewBodies = <Map<String, dynamic>>[];
+    Map<String, dynamic>? cookBody;
+    final client = MockClient((request) async {
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      if (request.url.path == '/api/recipes/cook/preview/') {
+        previewBodies.add(body);
+        final manualApplied = body['manual'] != null;
+        return _json({
+          'name': 'Sayur Asem',
+          'ingredients': [],
+          'nutrition': {},
+          'complete': manualApplied,
+          'external_ingredients': [],
+          'missing': manualApplied
+              ? []
+              : [
+                  {'ingredient_code': 'ING-LABU', 'grams': '150.000000'},
+                ],
+          'batches': [],
+          'manual_batches': [
+            {
+              'batch_id': 31,
+              'version': 4,
+              'name': 'Labu Siam',
+              'quantity': '2.000000',
+              'unit': 'buah',
+            },
+          ],
+        });
+      }
+      cookBody = body;
+      return _json({
+        'history_id': 5,
+        'name': 'Sayur Asem',
+        'consumed': [],
+      }, 201);
+    });
 
     final provider = CookTrackerProvider(
       RecipeRepository(ApiClient(client: client, baseUrl: 'https://api.test')),
-      recipeCode: 'RCP-02',
-      recipeName: 'Omelet Sayur',
-      initialServings: 2,
+      recipeCode: 'RCP-03',
+      recipeName: 'Sayur Asem',
     );
-
-    final firstKey = provider.operationKey;
     await provider.runPreview();
-    expect(provider.step, 1);
+    expect(previewBodies.single.containsKey('manual'), isFalse);
 
-    provider.setServings(4);
-    expect(provider.step, 0);
-    expect(provider.preview, isNull);
-    expect(provider.operationKey, isNot(firstKey));
+    provider.setManualQuantity(31, '1,5');
+    // Berat per unit belum diisi -> ditahan validasi.
+    expect(provider.proceedToConfirmation(), isFalse);
+    expect(provider.validationErrors['manual_31'], contains('Berat per buah'));
+
+    provider.setManualGramsPerUnit(31, '100');
+    // Isian manual berubah sejak pemeriksaan terakhir -> wajib Terapkan dulu.
+    expect(provider.proceedToConfirmation(), isFalse);
+    expect(provider.validationErrors['manual'], isNotNull);
+
+    expect(await provider.runPreview(), isTrue);
+    expect(previewBodies.last['manual'], [
+      {
+        'batch_id': 31,
+        'version': 4,
+        'quantity': '1.5',
+        'grams_per_unit': '100',
+      },
+    ]);
+    expect(provider.manualQuantities[31], '1.5');
+    expect(provider.proceedToConfirmation(), isTrue);
+
+    expect(await provider.submitCook(), isTrue);
+    expect(cookBody?['manual'], [
+      {
+        'batch_id': 31,
+        'version': 4,
+        'quantity': '1.5',
+        'grams_per_unit': '100',
+      },
+    ]);
+  });
+
+  test('pemakaian manual melebihi stok batch ditolak di client', () async {
+    final client = MockClient(
+      (_) async => _json({
+        'complete': true,
+        'manual_batches': [
+          {
+            'batch_id': 7,
+            'version': 1,
+            'name': 'Tahu',
+            'quantity': '3',
+            'unit': 'papan',
+          },
+        ],
+      }),
+    );
+    final provider = CookTrackerProvider(
+      RecipeRepository(ApiClient(client: client, baseUrl: 'https://api.test')),
+      recipeCode: 'RCP-04',
+      recipeName: 'Tahu Goreng',
+    );
+    await provider.runPreview();
+    provider.setManualQuantity(7, '4');
+    provider.setManualGramsPerUnit(7, '150');
+    expect(provider.proceedToConfirmation(), isFalse);
+    expect(provider.validationErrors['manual_7'], contains('melebihi stok'));
   });
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:takarkuy_apk/app/menu_page.dart';
@@ -7,7 +8,7 @@ import 'package:takarkuy_apk/features/dashboard/screens/dashboard_screen.dart';
 import 'package:takarkuy_apk/main.dart';
 
 void main() {
-  // Ukuran layar HP umum (360 x 800) agar kelima kartu terlihat tanpa scroll.
+  // Ukuran layar HP umum (360 x 800).
   setUp(() {
     final view =
         TestWidgetsFlutterBinding.instance.platformDispatcher.views.first;
@@ -18,26 +19,64 @@ void main() {
     TestWidgetsFlutterBinding.instance.platformDispatcher.views.first.reset();
   });
 
-  testWidgets('halaman awal menampilkan nama aplikasi dan kelima modul', (
+  testWidgets('landing tamu: logo, headline, satu ajakan, tanpa kartu modul', (
     tester,
   ) async {
     await tester.pumpWidget(const TakarKuyApp());
+    await tester.pumpAndSettle();
 
-    expect(find.text('TAKARKUY'), findsOneWidget);
-    for (final name in ['Planner', 'Pantry', 'Akun', 'Resep', 'Dashboard']) {
-      expect(find.text(name), findsOneWidget);
+    expect(find.byType(MenuPage), findsOneWidget);
+    expect(find.text(MenuPage.headline), findsOneWidget);
+    expect(find.text('TATA KELOLA ANGGARAN & RESEP'), findsOneWidget);
+    expect(find.bySemanticsLabel('TAKARKUY'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Mulai Sekarang →'), findsOneWidget);
+    expect(find.byType(SvgPicture), findsWidgets);
+    for (final old in ['Planner', 'Pantry', 'Dashboard', 'Akun']) {
+      expect(find.text(old), findsNothing);
     }
+    expect(find.byType(TextField), findsNothing);
   });
 
-  for (final name in ['Planner', 'Pantry', 'Dashboard', 'Resep']) {
-    testWidgets('kartu $name untuk tamu diarahkan ke login', (tester) async {
-      await tester.pumpWidget(const TakarKuyApp());
-      await tester.tap(find.text(name));
-      await tester.pumpAndSettle();
+  testWidgets('"Mulai Sekarang" membuka halaman login', (tester) async {
+    await tester.pumpWidget(const TakarKuyApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mulai Sekarang →'));
+    await tester.pumpAndSettle();
 
-      expect(find.byType(AkunPage), findsOneWidget);
-    });
-  }
+    expect(find.byType(AkunPage), findsOneWidget);
+  });
+
+  testWidgets('layar pendek tetap bisa digulir tanpa overflow', (tester) async {
+    final view =
+        TestWidgetsFlutterBinding.instance.platformDispatcher.views.first;
+    view.physicalSize = const Size(960, 1500); // 320 x 500
+    await tester.pumpWidget(const TakarKuyApp());
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    await tester.scrollUntilVisible(find.text('Mulai Sekarang →'), 100);
+    expect(find.text('Mulai Sekarang →'), findsOneWidget);
+  });
+
+  testWidgets('kurangi gerakan: konten langsung tampil tanpa animasi', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MediaQuery(
+        data: MediaQueryData(disableAnimations: true),
+        child: MaterialApp(home: MenuPage()),
+      ),
+    );
+    await tester.pump();
+
+    final fades = tester.widgetList<FadeTransition>(
+      find.ancestor(
+        of: find.text(MenuPage.headline),
+        matching: find.byType(FadeTransition),
+      ),
+    );
+    expect(fades.first.opacity.value, 1);
+  });
 
   testWidgets('pengguna login langsung mendarat di Dashboard', (tester) async {
     await tester.pumpWidget(const TakarKuyApp(initialToken: 'test-token'));
@@ -45,13 +84,5 @@ void main() {
 
     expect(find.byType(MenuPage), findsNothing);
     expect(find.byType(DashboardScreen), findsOneWidget);
-  });
-
-  testWidgets('kartu Akun membuka halaman Akun', (tester) async {
-    await tester.pumpWidget(const TakarKuyApp());
-    await tester.tap(find.text('Akun'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(AkunPage), findsOneWidget);
   });
 }

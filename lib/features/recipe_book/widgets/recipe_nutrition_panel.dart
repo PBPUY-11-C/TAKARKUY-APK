@@ -67,7 +67,7 @@ class _RecipeNutritionPanelState extends State<RecipeNutritionPanel> {
                   visualDensity: VisualDensity.compact,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   textStyle: WidgetStatePropertyAll(
-                    Theme.of(context).textTheme.labelSmall?.copyWith(
+                    Theme.of(context).textTheme.labelMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -130,7 +130,7 @@ class _RecipeNutritionPanelState extends State<RecipeNutritionPanel> {
             const SizedBox(height: 10),
             const Text(
               'Persentase dibandingkan terhadap acuan kebutuhan gizi harian (2.150 kkal).',
-              style: TextStyle(fontSize: 11.5, color: AppColors.muted),
+              style: TextStyle(fontSize: 12, color: AppColors.muted),
             ),
           ],
         ],

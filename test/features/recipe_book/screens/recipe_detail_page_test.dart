@@ -7,6 +7,7 @@ import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:takarkuy_apk/core/api/api_client.dart';
+import 'package:takarkuy_apk/core/theme/app_colors.dart';
 import 'package:takarkuy_apk/core/theme/app_theme.dart';
 import 'package:takarkuy_apk/features/recipe_book/screens/recipe_detail_page.dart';
 
@@ -68,6 +69,9 @@ Widget _wrapWithApi(MockClient client, Widget child) {
   );
 }
 
+// Daftar vertikal utama (selain daftar pill porsi yang menyamping).
+Finder get _mainScroll => find.byType(Scrollable).first;
+
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -81,106 +85,183 @@ void main() {
     TestWidgetsFlutterBinding.instance.platformDispatcher.views.first.reset();
   });
 
-  testWidgets('mengubah porsi memperbarui takaran bahan, harga, dan toggle gizi', (
-    tester,
-  ) async {
-    final requestedServings = <String?>[];
-    final client = MockClient((request) async {
-      requestedServings.add(request.url.queryParameters['servings']);
-      final s = int.tryParse(request.url.queryParameters['servings'] ?? '') ?? 2;
-      return _json(_detailPayload(servings: s));
-    });
+  testWidgets(
+    'pill porsi lime memperbarui takaran, Estimasi Biaya di bar bawah, dan gizi',
+    (tester) async {
+      final requestedServings = <String?>[];
+      final client = MockClient((request) async {
+        requestedServings.add(request.url.queryParameters['servings']);
+        final s =
+            int.tryParse(request.url.queryParameters['servings'] ?? '') ?? 2;
+        return _json(_detailPayload(servings: s));
+      });
 
+      await tester.pumpWidget(
+        _wrapWithApi(client, const RecipeDetailPage(recipeCode: 'RCP-01')),
+      );
+      await tester.pumpAndSettle();
+
+      // Bar bawah lengket: Estimasi Biaya kiri, Mode Masak & Sudah Masak kanan.
+      expect(find.text('Estimasi Biaya'), findsOneWidget);
+      expect(find.text('Rp 26.000'), findsOneWidget);
+      expect(find.text('Mode Masak'), findsOneWidget);
+      expect(find.text('Sudah Masak'), findsOneWidget);
+
+      // Porsi aktif: latar lime, teks hijau (bukan putih).
+      final active = tester.widget<Text>(find.text('2 Porsi'));
+      expect(active.style?.color, AppColors.green);
+      final activeBox = tester.widget<Ink>(
+        find.ancestor(of: find.text('2 Porsi'), matching: find.byType(Ink)),
+      );
+      expect((activeBox.decoration! as BoxDecoration).color, AppColors.lime);
+
+      await tester.scrollUntilVisible(
+        find.text('500 g'),
+        200,
+        scrollable: _mainScroll,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Kurang 100 g di Pantry'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('3 Porsi'));
+      await tester.pumpAndSettle();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('3 Porsi'));
+      await tester.pumpAndSettle();
+
+      expect(requestedServings.last, '3');
+      expect(find.text('Rp 39.000'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('750 g'),
+        200,
+        scrollable: _mainScroll,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('750 g'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Total (3)'));
+      await tester.pumpAndSettle();
+      await tester.pumpAndSettle();
+      expect(find.textContaining('300.0 kkal'), findsOneWidget);
+      await tester.tap(find.text('Total (3)'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('900.0 kkal'), findsOneWidget);
+    },
+  );
+
+  testWidgets('hanya 2 tab Bahan | Langkah tanpa tab Catatan', (tester) async {
+    final client = MockClient(
+      (_) async => _json(_detailPayload(note: {'content': 'Catatan lama.'})),
+    );
     await tester.pumpWidget(
       _wrapWithApi(client, const RecipeDetailPage(recipeCode: 'RCP-01')),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('2 porsi'), findsOneWidget);
-    expect(find.textContaining('Rp26.000 total'), findsOneWidget);
-    // Banner visual resep mendorong daftar bahan ke bawah layar HP.
-    await tester.scrollUntilVisible(find.text('500 g'), 200);
-    await tester.pumpAndSettle();
-    expect(find.text('500 g'), findsOneWidget);
-    expect(find.text('Kurang 100 g di Pantry'), findsOneWidget);
+    expect(find.text('Bahan'), findsOneWidget);
+    expect(find.text('Langkah'), findsOneWidget);
+    expect(find.text('Catatan'), findsNothing);
+    expect(find.text('Catatan lama.'), findsNothing);
 
-    // Tambah porsi menjadi 3 -> memanggil endpoint dengan servings=3.
-    await tester.scrollUntilVisible(find.byTooltip('Tambah porsi'), -200);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Tambah porsi'));
-    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Ikan Tongkol Segar'),
+      200,
+      scrollable: _mainScroll,
+    );
+    expect(find.text('Lumuri ikan dengan sedikit garam.'), findsNothing);
 
-    expect(requestedServings.last, '3');
-    expect(find.text('3 porsi'), findsOneWidget);
-    expect(find.textContaining('Rp39.000 total'), findsOneWidget);
-
-    await tester.scrollUntilVisible(find.text('750 g'), 200);
+    await tester.ensureVisible(find.text('Langkah'));
     await tester.pumpAndSettle();
-    expect(find.text('750 g'), findsOneWidget);
-
-    // Toggle gizi dari Per porsi (300.0 kkal) ke Total (900.0 kkal).
-    await tester.scrollUntilVisible(find.text('Total (3)'), 250);
+    await tester.tap(find.text('Langkah'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('300.0 kkal'), findsOneWidget);
-
-    await tester.tap(find.text('Total (3)'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('900.0 kkal'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Lumuri ikan dengan sedikit garam.'),
+      200,
+      scrollable: _mainScroll,
+    );
+    expect(find.text('Ikan Tongkol Segar'), findsNothing);
   });
 
-  testWidgets('menyimpan catatan pribadi lalu geser untuk hapus dan tekan Batal (Undo)', (
+  testWidgets('peringatan halus tampil hanya bila unknown_expiry true', (
     tester,
   ) async {
-    final notePosts = <Map<String, dynamic>>[];
+    var unknown = true;
+    final client = MockClient(
+      (_) async => _json({..._detailPayload(), 'unknown_expiry': unknown}),
+    );
+    await tester.pumpWidget(
+      _wrapWithApi(client, const RecipeDetailPage(recipeCode: 'RCP-01')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('belum punya tanggal kedaluwarsa'),
+      findsOneWidget,
+    );
+
+    unknown = false;
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(
+      _wrapWithApi(client, const RecipeDetailPage(recipeCode: 'RCP-01')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('belum punya tanggal kedaluwarsa'),
+      findsNothing,
+    );
+  });
+
+  testWidgets('tombol bulat Kembali & Favorit di atas foto hero', (
+    tester,
+  ) async {
+    final favoritePosts = <Map<String, dynamic>>[];
     final client = MockClient((request) async {
-      if (request.method == 'POST' && request.url.path == '/api/recipes/notes/') {
+      if (request.method == 'POST') {
         final body = jsonDecode(request.body) as Map<String, dynamic>;
-        notePosts.add(body);
-        final content = body['content'] as String;
-        return _json({
-          'saved': content.isNotEmpty,
-          'updated_at': '2026-11-29T12:00:00Z',
-        });
+        favoritePosts.add(body);
+        return _json({'favorite': body['favorite']});
       }
       return _json(_detailPayload());
     });
-
+    final api = ApiClient(client: client, baseUrl: 'https://api.test')
+      ..token = 'token-alena';
     await tester.pumpWidget(
-      _wrapWithApi(client, const RecipeDetailPage(recipeCode: 'RCP-01')),
+      Provider<ApiClient>.value(
+        value: api,
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => const RecipeDetailPage(recipeCode: 'RCP-01'),
+                ),
+              ),
+              child: const Text('buka'),
+            ),
+          ),
+        ),
+      ),
     );
+    await tester.tap(find.text('buka'));
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(find.text('Tulis'), 250);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Tulis'));
-    await tester.pumpAndSettle();
-
-    await tester.enterText(
-      find.byType(TextField),
-      'Tambahkan daun ruku-ruku agar wangi.',
+    final semantics = tester.ensureSemantics();
+    expect(find.bySemanticsLabel('Kembali'), findsOneWidget);
+    expect(find.bySemanticsLabel('Simpan ke favorit'), findsOneWidget);
+    expect(
+      tester.getSize(find.byTooltip('Kembali')).height,
+      greaterThanOrEqualTo(48),
     );
-    await tester.tap(find.text('Simpan Catatan'));
+
+    await tester.tap(find.byTooltip('Simpan ke favorit'));
     await tester.pumpAndSettle();
+    expect(favoritePosts.single, {'recipe_code': 'RCP-01', 'favorite': true});
+    expect(find.byTooltip('Hapus dari favorit'), findsOneWidget);
 
-    expect(find.text('Tambahkan daun ruku-ruku agar wangi.'), findsOneWidget);
-    expect(notePosts.single['content'], 'Tambahkan daun ruku-ruku agar wangi.');
-    notePosts.clear();
-
-    // Geser kartu catatan ke kiri (Dismissible) -> hilang seketika, muncul SnackBar Batal.
-    await tester.drag(
-      find.text('Tambahkan daun ruku-ruku agar wangi.'),
-      const Offset(-500, 0),
-    );
+    await tester.tap(find.byTooltip('Kembali'));
     await tester.pumpAndSettle();
-
-    expect(find.text('Tambahkan daun ruku-ruku agar wangi.'), findsNothing);
-    expect(find.text('Batal'), findsOneWidget);
-
-    // Tekan Batal pada SnackBar -> catatan kembali dan server tidak dikirimi hapus.
-    await tester.tap(find.text('Batal'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Tambahkan daun ruku-ruku agar wangi.'), findsOneWidget);
-    expect(notePosts, isEmpty);
+    expect(find.byType(RecipeDetailPage), findsNothing);
+    semantics.dispose();
   });
 }

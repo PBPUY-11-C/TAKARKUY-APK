@@ -1,208 +1,131 @@
-import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
+import 'dart:math' as math;
 
+import 'package:flutter/material.dart';
+
+import 'package:takarkuy_apk/core/router/app_navigation.dart';
 import 'package:takarkuy_apk/core/router/app_router.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
-import 'package:takarkuy_apk/core/widgets/left_drawer.dart';
+import 'package:takarkuy_apk/core/widgets/brand_avatar.dart';
 
-/// Satu tombol modul di halaman awal beserta rute halaman yang dibukanya.
-class ModuleItem {
-  const ModuleItem(this.name, this.description, this.icon, this.route);
-
-  final String name;
-  final String description;
-  final IconData icon;
-  final String route;
-}
-
-/// Halaman awal aplikasi: header TAKARKUY dan kartu menuju kelima modul.
-class MenuPage extends StatelessWidget {
+/// Halaman awal tamu (`/`): splash + Get Started bergradien lime dengan satu ajakan masuk.
+/// Pengguna yang sudah login tidak pernah melihat halaman ini (router mengalihkan ke Dashboard).
+class MenuPage extends StatefulWidget {
   const MenuPage({super.key});
 
-  static const modules = [
-    ModuleItem('Planner', 'Susun menu sesuai budget', Icons.calculate_outlined, AppRoutes.planner),
-    ModuleItem('Pantry', 'Catat stok bahan di dapur', Icons.kitchen_outlined, AppRoutes.pantry),
-    ModuleItem('Resep', 'Cari resep dan mulai masak', Icons.menu_book_outlined, AppRoutes.resep),
-    ModuleItem('Dashboard', 'Ringkasan menu hari ini', Icons.space_dashboard_outlined,
-        AppRoutes.dashboard),
-    ModuleItem('Akun', 'Masuk atau atur akun', Icons.person_outline, AppRoutes.account),
-  ];
+  static const headline = 'Takar budget,\nmasak hemat\ntanpa sisa.';
+
+  @override
+  State<MenuPage> createState() => _MenuPageState();
+}
+
+class _MenuPageState extends State<MenuPage> with SingleTickerProviderStateMixin {
+  late final AnimationController _intro = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Hormati pengaturan "kurangi gerakan": langsung tampil tanpa animasi.
+    if (MediaQuery.of(context).disableAnimations) {
+      _intro.value = 1;
+    } else if (!_intro.isAnimating && _intro.value == 0) {
+      _intro.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _intro.dispose();
+    super.dispose();
+  }
+
+  /// Muncul bertahap: memudar sambil sedikit naik pada rentang [start, end] dari animasi awal.
+  Widget _reveal(double start, double end, Widget child) {
+    final curved = CurvedAnimation(
+      parent: _intro,
+      curve: Interval(start, end, curve: Curves.easeOutCubic),
+    );
+    return FadeTransition(
+      opacity: curved,
+      child: SlideTransition(
+        position: Tween(begin: const Offset(0, 0.08), end: Offset.zero).animate(curved),
+        child: child,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      drawer: const LeftDrawer(),
-      body: CustomScrollView(
-        slivers: [
-          const SliverToBoxAdapter(child: _Header()),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
-            sliver: SliverLayoutBuilder(
-              builder: (context, constraints) => SliverGrid(
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  // Responsif: 2 kolom di HP, 3 kolom di tablet atau browser lebar.
-                  crossAxisCount: constraints.crossAxisExtent >= 600 ? 3 : 2,
-                  mainAxisSpacing: 12,
-                  crossAxisSpacing: 12,
-                  // Tinggi tetap, bukan rasio, supaya teks tidak terpotong di layar sempit.
-                  mainAxisExtent: 176,
-                ),
-                delegate: SliverChildListDelegate(
-                  [for (final item in modules) ModuleCard(item)],
-                ),
-              ),
-            ),
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [AppColors.lime, AppColors.limeEnd],
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.green,
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          // Lingkaran lime sebagai aksen, ditumpuk di belakang teks dengan Stack.
-          const Positioned(right: -40, top: -30, child: _Blob(size: 150, opacity: 0.9)),
-          const Positioned(right: 70, bottom: -50, child: _Blob(size: 90, opacity: 0.35)),
-          SafeArea(
+        ),
+        child: CustomPaint(
+          painter: const _ContourPainter(),
+          child: SafeArea(
             bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 28, 20, 32),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+            child: CustomScrollView(
+              slivers: [
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Expanded(
-                        child: Text(
-                          'TAKARKUY',
-                          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 1,
-                              ),
+                      const SizedBox(height: 28),
+                      _reveal(0, 0.5, const _BrandMark()),
+                      const SizedBox(height: 36),
+                      _reveal(
+                        0.25,
+                        0.75,
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 28),
+                          child: Text(
+                            MenuPage.headline,
+                            style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                              fontSize: 34,
+                              height: 1.12,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.6,
+                              color: AppColors.ink,
+                            ),
+                          ),
                         ),
                       ),
-                      IconButton(
-                        tooltip: 'Buka menu navigasi',
-                        onPressed: () => Scaffold.of(context).openDrawer(),
-                        icon: const Icon(Icons.menu, color: Colors.white, size: 28),
+                      const SizedBox(height: 24),
+                      _reveal(
+                        0.4,
+                        0.9,
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 28),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: FilledButton(
+                              onPressed: () => openRoute(context, AppRoutes.login),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: AppColors.green,
+                                foregroundColor: AppColors.surface,
+                                padding: const EdgeInsets.symmetric(horizontal: 28),
+                                textStyle: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              child: const Text('Mulai Sekarang →'),
+                            ),
+                          ),
+                        ),
                       ),
+                      const SizedBox(height: 28),
+                      Expanded(child: _reveal(0.5, 1, const _PantryComposition())),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Takar budget, pakai stok yang ada,\nmasak tanpa sisa.',
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodyLarge
-                        ?.copyWith(color: Colors.white.withValues(alpha: 0.9)),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Blob extends StatelessWidget {
-  const _Blob({required this.size, required this.opacity});
-
-  final double size;
-  final double opacity;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: AppColors.lime.withValues(alpha: opacity),
-        shape: BoxShape.circle,
-      ),
-    );
-  }
-}
-
-/// Kartu modul yang sedikit mengecil saat ditekan (AnimatedScale), lalu membuka halamannya.
-class ModuleCard extends StatefulWidget {
-  const ModuleCard(this.item, {super.key});
-
-  final ModuleItem item;
-
-  @override
-  State<ModuleCard> createState() => _ModuleCardState();
-}
-
-class _ModuleCardState extends State<ModuleCard> {
-  bool _pressed = false;
-
-  void _open() {
-    context.push(widget.item.route);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final item = widget.item;
-    return AnimatedScale(
-      scale: _pressed ? 0.94 : 1,
-      duration: const Duration(milliseconds: 120),
-      curve: Curves.easeOut,
-      child: Material(
-        color: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: AppColors.line),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: _open,
-          onHighlightChanged: (pressed) => setState(() => _pressed = pressed),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    color: AppColors.lime,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Icon(item.icon, color: AppColors.green, size: 28),
-                ),
-                const Spacer(),
-                Text(
-                  item.name,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: AppColors.ink,
-                        fontWeight: FontWeight.w700,
-                      ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  item.description,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodySmall
-                      ?.copyWith(color: AppColors.muted),
                 ),
               ],
             ),
@@ -211,4 +134,120 @@ class _ModuleCardState extends State<ModuleCard> {
       ),
     );
   }
+}
+
+/// Logo tanpa kotak latar, diapit tagline kecil di atasnya.
+class _BrandMark extends StatelessWidget {
+  const _BrandMark();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Column(
+      children: [
+        Text(
+          'TATA KELOLA ANGGARAN & RESEP',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 2.4,
+            color: AppColors.green,
+          ),
+        ),
+        SizedBox(height: 14),
+        BrandLogo(height: 104),
+      ],
+    );
+  }
+}
+
+/// Komposisi bahan dapur di bagian bawah: avatar bahan resmi bertumpuk di atas "meja" putih.
+class _PantryComposition extends StatelessWidget {
+  const _PantryComposition();
+
+  // (avatar, posisi x relatif -1..1, naik dari meja, ukuran, kemiringan derajat)
+  static const _items = [
+    ('leaf', -0.78, 70.0, 72.0, -10.0),
+    ('carrot', -0.36, 118.0, 92.0, -4.0),
+    ('rice', 0.08, 86.0, 84.0, 6.0),
+    ('tempe', 0.5, 128.0, 78.0, 10.0),
+    ('chef', 0.84, 64.0, 70.0, 4.0),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 230),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 120,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.surface.withValues(alpha: 0.55),
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(48)),
+                ),
+              ),
+            ),
+            for (final (key, x, lift, size, tilt) in _items)
+              Positioned.fill(
+                child: Align(
+                  alignment: Alignment(x, 1),
+                  child: Padding(
+                    padding: EdgeInsets.only(bottom: lift),
+                    child: Transform.rotate(
+                      angle: tilt * math.pi / 180,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(size / 4),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.green.withValues(alpha: 0.16),
+                              blurRadius: 24,
+                              offset: Offset(0, 10),
+                            ),
+                          ],
+                        ),
+                        child: BrandAvatar(avatarKey: key, size: size),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Garis kontur bergelombang tipis di atas gradien lime.
+class _ContourPainter extends CustomPainter {
+  const _ContourPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2
+      ..color = AppColors.green.withValues(alpha: 0.08);
+    const lines = 14;
+    for (var i = 0; i < lines; i++) {
+      final baseY = size.height * (i + 0.5) / lines;
+      final path = Path()..moveTo(0, baseY);
+      for (double x = 0; x <= size.width; x += 8) {
+        final t = x / size.width * 2 * math.pi;
+        path.lineTo(x, baseY + math.sin(t + i * 0.7) * 14 + math.sin(t * 2.3 + i) * 6);
+      }
+      canvas.drawPath(path, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ContourPainter oldDelegate) => false;
 }

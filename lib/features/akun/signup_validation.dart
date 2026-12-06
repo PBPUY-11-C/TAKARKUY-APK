@@ -1,5 +1,9 @@
 /// Validasi awal di perangkat. Validasi akun tetap wajib dilakukan oleh server.
 abstract final class SignupValidation {
+  /// Satu baris hint aturan kata sandi, pengganti deretan chip persyaratan.
+  static const passwordHint =
+      'Minimal 8 karakter dengan huruf besar, angka & simbol.';
+
   static String? name(String? value) {
     final text = (value ?? '').trim();
     if (text.isEmpty) return 'Isi nama lengkapmu.';

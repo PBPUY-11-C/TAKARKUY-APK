@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:takarkuy_apk/features/dashboard/screens/dashboard_screen.dart';
 import 'package:takarkuy_apk/core/router/app_router.dart';
+import 'package:takarkuy_apk/core/widgets/recipe_grid_card.dart';
 import 'package:takarkuy_apk/features/recipe_book/screens/recipe_detail_page.dart';
 import 'package:takarkuy_apk/features/recipe_book/screens/recipe_list_page.dart';
 import 'package:takarkuy_apk/main.dart';
@@ -38,6 +39,11 @@ Map<String, dynamic> _catalogResponse({List<Map<String, dynamic>>? items}) => {
             'soon': true,
             'coverage': 0.75,
             'unknown_expiry': false,
+            'missing_ingredients': [
+              {'ingredient_code': 'ING-IKAN', 'name': 'Ikan', 'grams': '250'},
+              {'ingredient_code': 'ING-ASAM', 'name': 'Asam', 'grams': '10'},
+              {'ingredient_code': 'ING-CABAI', 'name': 'Cabai', 'grams': '5'},
+            ],
           },
         },
         {
@@ -46,6 +52,20 @@ Map<String, dynamic> _catalogResponse({List<Map<String, dynamic>>? items}) => {
           'meal_type': 'sarapan',
           'guidance': false,
           'cost': null,
+        },
+        {
+          'recipe_code': 'RCP-03',
+          'name': 'Tumis Kangkung',
+          'meal_type': 'makan_malam',
+          'guidance': true,
+          'cost': 9000,
+          'stock_match': {
+            'complete': true,
+            'max_servings': 4,
+            'soon': false,
+            'coverage': 1.0,
+            'unknown_expiry': false,
+          },
         },
       ],
 };
@@ -87,65 +107,150 @@ void main() {
     TestWidgetsFlutterBinding.instance.platformDispatcher.views.first.reset();
   });
 
-  Future<void> openRecipeBook(
-    WidgetTester tester,
-    MockClient client,
-  ) async {
+  Future<void> openRecipeBook(WidgetTester tester, MockClient client) async {
     await tester.pumpWidget(
       TakarKuyApp(client: client, initialToken: 'token-alena'),
     );
-    GoRouter.of(tester.element(find.byType(DashboardScreen))).go(AppRoutes.resep);
+    GoRouter.of(tester.element(find.byType(DashboardScreen)))
+        .go(AppRoutes.resep);
     await tester.pumpAndSettle();
   }
 
-  testWidgets('menampilkan kartu resep, harga null aman, dan lembar riwayat masak', (
-    tester,
-  ) async {
-    final client = MockClient((request) async {
-      // Pengguna login mendarat di Dashboard dulu, yang memuat Resep Saya.
-      if (request.url.path == '/api/dashboard/recipes/') return _json([]);
-      if (request.url.path == '/api/recipes/favorites/') return _json([]);
-      if (request.url.path == '/api/recipes/history/') {
-        return _json({
-          'count': 1,
-          'page': 1,
-          'has_next': false,
-          'week_count': 2,
-          'results': [
-            {
-              'id': 10,
-              'recipe_code': 'RCP-01',
-              'recipe_name': 'Asam Padeh Ikan Tongkol',
-              'servings': 2,
-              'cooked_at': '2026-11-29T18:30:00+07:00',
-              'used_ingredients': [
-                {'ingredient_code': 'ING-IKAN', 'grams': '500'},
-              ],
-              'external_ingredients': [],
-            },
-          ],
-        });
+  testWidgets(
+    'kartu grid bersama: meta waktu · harga, pill stok, dan riwayat bertingkat',
+    (tester) async {
+      final historyPages = <String?>[];
+      final client = MockClient((request) async {
+        // Pengguna login mendarat di Dashboard dulu, yang memuat Resep Saya.
+        if (request.url.path == '/api/dashboard/recipes/') return _json([]);
+        if (request.url.path == '/api/recipes/favorites/') return _json([]);
+        if (request.url.path == '/api/recipes/history/') {
+          final page = request.url.queryParameters['page'];
+          historyPages.add(page);
+          return _json({
+            'count': 2,
+            'page': page == '2' ? 2 : 1,
+            'has_next': page != '2',
+            'week_count': 2,
+            'results': [
+              {
+                'id': page == '2' ? 11 : 10,
+                'recipe_code': 'RCP-01',
+                'recipe_name': page == '2'
+                    ? 'Sayur Lodeh Lama'
+                    : 'Asam Padeh Ikan Tongkol',
+                'servings': 2,
+                'cooked_at': '2026-11-29T18:30:00+07:00',
+                'used_ingredients': [
+                  {
+                    'name': 'Ikan Tongkol',
+                    'unit': 'g',
+                    'grams': '500',
+                    'quantity_before': '800',
+                    'quantity_after': '300',
+                  },
+                ],
+                'external_ingredients': [],
+              },
+            ],
+          });
+        }
+        return _json(_catalogResponse());
+      });
+
+      await openRecipeBook(tester, client);
+
+      expect(find.byType(RecipeGridCard), findsNWidgets(3));
+      expect(find.text('Asam Padeh Ikan Tongkol'), findsOneWidget);
+      expect(find.text('Makan Siang · Rp 26.500'), findsOneWidget);
+      expect(find.text('butuh 3 bahan tambahan'), findsOneWidget);
+      expect(find.byIcon(Icons.add_circle), findsOneWidget);
+      // Harga null tidak berubah menjadi Rp 0.
+      expect(find.text('Sarapan · Harga belum tersedia'), findsOneWidget);
+      expect(find.text('Stok belum dicek'), findsOneWidget);
+      expect(find.text('Makan Malam · Rp 9.000'), findsOneWidget);
+      expect(find.text('Semua bahan tersedia'), findsOneWidget);
+      expect(find.byIcon(Icons.check_circle), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Riwayat masak'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Riwayat Sudah Masak'), findsOneWidget);
+      expect(
+        find.textContaining('2 kali masak dalam 7 hari terakhir'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Pantry: Ikan Tongkol'), findsOneWidget);
+      expect(find.text('Sayur Lodeh Lama'), findsNothing);
+
+      await tester.tap(find.text('Muat lebih banyak'));
+      await tester.pumpAndSettle();
+      expect(historyPages.last, '2');
+      expect(find.text('Sayur Lodeh Lama'), findsOneWidget);
+      expect(find.text('Muat lebih banyak'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'filter harga memakai preset kontrak dan menerima nominal sendiri >= Rp 1.000',
+    (tester) async {
+      final maxPrices = <String?>[];
+      final client = MockClient((request) async {
+        if (request.url.path == '/api/dashboard/recipes/') return _json([]);
+        if (request.url.path == '/api/recipes/favorites/') return _json([]);
+        if (request.url.path == '/api/recipes/history/') {
+          return _json({
+            'count': 0,
+            'page': 1,
+            'has_next': false,
+            'week_count': 0,
+            'results': [],
+          });
+        }
+        if (request.url.path == '/api/recipes/') {
+        maxPrices.add(request.url.queryParameters['max_price']);
       }
-      return _json(_catalogResponse());
-    });
+        return _json(_catalogResponse());
+      });
 
-    await openRecipeBook(tester, client);
+      await openRecipeBook(tester, client);
+      await tester.tap(find.byTooltip('Filter stok & harga'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Asam Padeh Ikan Tongkol'), findsOneWidget);
-    expect(find.text('Rp26.500 estimasi belanja'), findsOneWidget);
-    expect(find.text('Omelet Telur Kosan'), findsOneWidget);
-    expect(find.text('Estimasi harga belum tersedia'), findsOneWidget);
-    expect(find.textContaining('75% stok cocok'), findsOneWidget);
+      for (final label in [
+        'Rp 10.000',
+        'Rp 15.000',
+        'Rp 25.000',
+        'Rp 50.000',
+      ]) {
+        expect(find.widgetWithText(ActionChip, label), findsOneWidget);
+      }
+      expect(find.widgetWithText(ActionChip, 'Rp 40.000'), findsNothing);
 
-    await tester.tap(find.text('Riwayat (2)'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ActionChip, 'Rp 50.000'));
+      await tester.ensureVisible(find.text('Terapkan'));
+    await tester.tap(find.text('Terapkan'));
+      await tester.pumpAndSettle();
+      expect(maxPrices.last, '50000');
 
-    expect(find.text('Riwayat Sudah Masak'), findsOneWidget);
-    expect(
-      find.textContaining('2 kali masak dalam 7 hari terakhir'),
-      findsOneWidget,
-    );
-  });
+      await tester.tap(find.byTooltip('Filter stok & harga'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, '50000'), '500');
+      await tester.ensureVisible(find.text('Terapkan'));
+    await tester.tap(find.text('Terapkan'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Masukkan batas harga minimal Rp 1.000.'),
+        findsOneWidget,
+      );
+
+      await tester.enterText(find.widgetWithText(TextField, '500'), '12500');
+      await tester.ensureVisible(find.text('Terapkan'));
+    await tester.tap(find.text('Terapkan'));
+      await tester.pumpAndSettle();
+      expect(maxPrices.last, '12500');
+    },
+  );
 
   testWidgets('pencarian memakai debounce 350ms sebelum memanggil API', (
     tester,
@@ -159,16 +264,19 @@ void main() {
         return _json(_catalogResponse());
       }
       if (request.url.path == '/api/recipes/favorites/') return _json([]);
-      return _json({'count': 0, 'page': 1, 'has_next': false, 'week_count': 0, 'results': []});
+      return _json({
+        'count': 0,
+        'page': 1,
+        'has_next': false,
+        'week_count': 0,
+        'results': [],
+      });
     });
 
     await openRecipeBook(tester, client);
     queries.clear();
 
-    await tester.enterText(
-      find.byType(TextField),
-      'tongkol',
-    );
+    await tester.enterText(find.byType(TextField), 'tongkol');
     await tester.pump(const Duration(milliseconds: 200));
     // Belum 350 ms -> request pencarian belum dikirim.
     expect(queries, isEmpty);
@@ -217,41 +325,99 @@ void main() {
     expect(find.text('Ikan Tongkol Segar'), findsOneWidget);
   });
 
-  testWidgets('layar Tablet menampilkan daftar kiri dan panel detail kanan berdampingan', (
-    tester,
-  ) async {
-    final view =
-        TestWidgetsFlutterBinding.instance.platformDispatcher.views.first;
-    view.physicalSize = const Size(2400, 1600);
-    view.devicePixelRatio = 2;
+  testWidgets(
+    'layar Tablet menampilkan daftar kiri dan panel detail kanan berdampingan',
+    (tester) async {
+      final view =
+          TestWidgetsFlutterBinding.instance.platformDispatcher.views.first;
+      view.physicalSize = const Size(2400, 1600);
+      view.devicePixelRatio = 2;
 
-    final client = MockClient((request) async {
-      // Pengguna login mendarat di Dashboard dulu, yang memuat Resep Saya.
-      if (request.url.path == '/api/dashboard/recipes/') return _json([]);
-      if (request.url.path == '/api/recipes/RCP-01/') {
-        return _json(_detailResponse('RCP-01'));
-      }
-      if (request.url.path == '/api/recipes/favorites/') return _json([]);
-      if (request.url.path == '/api/recipes/history/') {
-        return _json({
-          'count': 0,
-          'page': 1,
-          'has_next': false,
-          'week_count': 0,
-          'results': [],
-        });
-      }
-      return _json(_catalogResponse());
-    });
+      final client = MockClient((request) async {
+        // Pengguna login mendarat di Dashboard dulu, yang memuat Resep Saya.
+        if (request.url.path == '/api/dashboard/recipes/') return _json([]);
+        if (request.url.path == '/api/recipes/RCP-01/') {
+          return _json(_detailResponse('RCP-01'));
+        }
+        if (request.url.path == '/api/recipes/favorites/') return _json([]);
+        if (request.url.path == '/api/recipes/history/') {
+          return _json({
+            'count': 0,
+            'page': 1,
+            'has_next': false,
+            'week_count': 0,
+            'results': [],
+          });
+        }
+        return _json(_catalogResponse());
+      });
 
-    await openRecipeBook(tester, client);
-    expect(find.text('Pilih Resep di Panel Kiri'), findsOneWidget);
+      await openRecipeBook(tester, client);
+      expect(find.text('Pilih Resep di Panel Kiri'), findsOneWidget);
 
-    await tester.tap(find.text('Asam Padeh Ikan Tongkol'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Asam Padeh Ikan Tongkol'));
+      await tester.pumpAndSettle();
 
-    expect(find.byType(RecipeListPage), findsOneWidget);
-    expect(find.byType(RecipeDetailPage), findsOneWidget);
-    expect(find.text('Ikan Tongkol Segar'), findsOneWidget);
-  });
+      expect(find.byType(RecipeListPage), findsOneWidget);
+      expect(find.byType(RecipeDetailPage), findsOneWidget);
+      expect(find.text('Ikan Tongkol Segar'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Tablet: Sudah Masak di panel kanan memuat ulang riwayat di daftar',
+    (tester) async {
+      final view =
+          TestWidgetsFlutterBinding.instance.platformDispatcher.views.first;
+      view.physicalSize = const Size(2400, 1600);
+      view.devicePixelRatio = 2;
+      var historyCalls = 0;
+
+      final client = MockClient((request) async {
+        final path = request.url.path;
+        if (path == '/api/dashboard/recipes/') return _json([]);
+        if (path == '/api/recipes/RCP-01/') {
+          return _json(_detailResponse('RCP-01'));
+        }
+        if (path == '/api/recipes/favorites/') return _json([]);
+        if (path == '/api/recipes/cook/preview/') {
+          return _json({'name': 'Asam Padeh Ikan Tongkol', 'complete': true});
+        }
+        if (path == '/api/recipes/cook/') {
+          return _json({
+            'history_id': 5,
+            'name': 'Asam Padeh Ikan Tongkol',
+            'consumed': [],
+          }, 201);
+        }
+        if (path == '/api/recipes/history/') {
+          historyCalls++;
+          return _json({
+            'count': historyCalls - 1,
+            'page': 1,
+            'has_next': false,
+            'week_count': historyCalls - 1,
+            'results': [],
+          });
+        }
+        return _json(_catalogResponse());
+      });
+
+      await openRecipeBook(tester, client);
+      await tester.tap(find.text('Asam Padeh Ikan Tongkol'));
+      await tester.pumpAndSettle();
+      final before = historyCalls;
+
+      await tester.tap(find.text('Sudah Masak'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Periksa Pemakaian Stok'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lanjut Konfirmasi'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Konfirmasi Masak'));
+      await tester.pumpAndSettle();
+
+      expect(historyCalls, before + 1);
+    },
+  );
 }

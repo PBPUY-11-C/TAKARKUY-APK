@@ -1,49 +1,64 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/widgets/ambient_auth_scaffold.dart';
 import 'package:takarkuy_apk/features/akun/screens/akun_page.dart';
 
 void main() {
-  testWidgets('login menampilkan formulir sesuai desain', (tester) async {
+  testWidgets('login memakai AmbientAuthScaffold tanpa label bertumpuk', (
+    tester,
+  ) async {
     await tester.pumpWidget(const MaterialApp(home: AkunPage()));
 
-    expect(find.text('MasukKuy'), findsOneWidget);
-    expect(find.text('Selamat Datang'), findsOneWidget);
-    expect(find.text('Masuk ke akunmu untuk lanjut memasak.'), findsOneWidget);
-    expect(find.text('TAKARKUY'), findsOneWidget);
-    expect(find.text('Email atau Username'), findsOneWidget);
-    expect(find.text('Kata Sandi'), findsOneWidget);
+    expect(find.byType(AmbientAuthScaffold), findsOneWidget);
+    expect(find.text('Masak hemat mulai dari dapurmu'), findsOneWidget);
+    expect(
+      find.text('Masuk untuk atur rencana makan dan stok pantry.'),
+      findsOneWidget,
+    );
+    expect(find.text('Username atau email'), findsOneWidget);
+    expect(find.text('Kata sandi'), findsOneWidget);
+    // Label lama di atas kolom sudah tidak ada.
+    expect(find.text('Email atau Username'), findsNothing);
     expect(find.text('Ingat saya'), findsOneWidget);
-    expect(find.text('DaftarKuy'), findsOneWidget);
+    expect(find.text('Daftar'), findsOneWidget);
     expect(find.byType(TextFormField), findsNWidgets(2));
-    expect(find.widgetWithText(FilledButton, 'MasukKuy'), findsOneWidget);
   });
 
-  for (final brightness in Brightness.values) {
-    testWidgets('login memakai warna tema ${brightness.name}', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: ThemeData(brightness: brightness),
-          home: const AkunPage(),
+  testWidgets('kolom login berbentuk pill 54-56px dan CTA lime selebar layar', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: AkunPage()));
+    for (final id in ['identifier', 'password']) {
+      final height = tester
+          .getSize(
+            find.descendant(
+              of: find.byKey(ValueKey('login-$id')),
+              matching: find.byType(InputDecorator),
+            ),
+          )
+          .height;
+      expect(height, inInclusiveRange(54, 56));
+      final field = tester.widget<TextField>(
+        find.descendant(
+          of: find.byKey(ValueKey('login-$id')),
+          matching: find.byType(TextField),
         ),
       );
-      expect(
-        tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
-        brightness == Brightness.dark
-            ? const Color(0xFF0F1713)
-            : const Color(0xFFE9FFF4),
-      );
-      final button = tester.widget<FilledButton>(
-        find.widgetWithText(FilledButton, 'MasukKuy'),
-      );
-      expect(
-        button.style!.backgroundColor!.resolve({}),
-        brightness == Brightness.dark
-            ? const Color(0xFFD4F45A)
-            : const Color(0xFF007452),
-      );
-    });
-  }
+      final border = field.decoration!.enabledBorder as OutlineInputBorder;
+      expect(border.borderRadius, BorderRadius.circular(AppRadius.pill));
+    }
+    final cta = find.widgetWithText(FilledButton, 'Masuk');
+    final button = tester.widget<FilledButton>(cta);
+    expect(button.style!.backgroundColor!.resolve({}), AppColors.lime);
+    expect(button.style!.foregroundColor!.resolve({}), AppColors.green);
+    expect(tester.getSize(cta).height, greaterThanOrEqualTo(52));
+    expect(
+      tester.getSize(cta).width,
+      tester.getSize(find.byKey(const ValueKey('login-identifier'))).width,
+    );
+  });
 
   testWidgets(
     'login dapat dipakai dengan keyboard dan teks besar di HP kecil',
@@ -62,7 +77,7 @@ void main() {
           home: const AkunPage(),
         ),
       );
-      final button = find.widgetWithText(FilledButton, 'MasukKuy');
+      final button = find.widgetWithText(FilledButton, 'Masuk');
       await tester.ensureVisible(button);
       await tester.pumpAndSettle();
       expect(button.hitTestable(), findsOneWidget);
