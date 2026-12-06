@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
 import 'package:takarkuy_apk/core/utils/format_utils.dart';
 import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
 import 'package:takarkuy_apk/core/widgets/async_state_view.dart';
+import 'package:takarkuy_apk/core/widgets/motion.dart';
 import 'package:takarkuy_apk/core/widgets/status_pill.dart';
 
 import '../data/recipe_models.dart';
@@ -199,10 +201,13 @@ class _Hero extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          RecipeVisual(
-            recipeName: detail.name,
-            mealType: detail.mealType,
-            apiPhoto: detail.photo,
+          Hero(
+            tag: 'recipe-photo-${detail.recipeCode}',
+            child: RecipeVisual(
+              recipeName: detail.name,
+              mealType: detail.mealType,
+              apiPhoto: detail.photo,
+            ),
           ),
           Positioned(
             top: 0,
@@ -221,13 +226,8 @@ class _Hero extends StatelessWidget {
                         onPressed: () => Navigator.maybePop(context),
                       ),
                     const Spacer(),
-                    _RoundButton(
-                      label: detail.favorite
-                          ? 'Hapus dari favorit'
-                          : 'Simpan ke favorit',
-                      icon: detail.favorite
-                          ? Icons.favorite_rounded
-                          : Icons.favorite_border_rounded,
+                    _FavoritePop(
+                      favorite: detail.favorite,
                       onPressed: onToggleFavorite,
                     ),
                   ],
@@ -235,7 +235,7 @@ class _Hero extends StatelessWidget {
               ),
             ),
           ),
-          const Positioned(
+          Positioned(
             left: 0,
             right: 0,
             bottom: -1,
@@ -250,6 +250,47 @@ class _Hero extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Tombol Favorit ♥ dengan micro-pop (membesar lalu kembali) + getar ringan saat diketuk.
+class _FavoritePop extends StatefulWidget {
+  const _FavoritePop({required this.favorite, required this.onPressed});
+
+  final bool favorite;
+  final VoidCallback onPressed;
+
+  @override
+  State<_FavoritePop> createState() => _FavoritePopState();
+}
+
+class _FavoritePopState extends State<_FavoritePop> {
+  bool _popped = false;
+
+  void _tap() {
+    HapticFeedback.lightImpact();
+    // Gerakan dikurangi: tanpa pop sama sekali.
+    if (!TakarMotion.reduced(context)) setState(() => _popped = true);
+    widget.onPressed();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedScale(
+      scale: _popped ? 1.2 : 1,
+      duration: TakarMotion.of(context, TakarMotion.press),
+      curve: TakarMotion.curve,
+      onEnd: () {
+        if (_popped && mounted) setState(() => _popped = false);
+      },
+      child: _RoundButton(
+        label: widget.favorite ? 'Hapus dari favorit' : 'Simpan ke favorit',
+        icon: widget.favorite
+            ? Icons.favorite_rounded
+            : Icons.favorite_border_rounded,
+        onPressed: _tap,
       ),
     );
   }
@@ -304,7 +345,7 @@ class _DetailBody extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (provider.offline)
-          const _Notice(
+          _Notice(
             icon: Icons.wifi_off_rounded,
             text: 'Mode offline: takaran dihitung proporsional dari data tersimpan.',
             background: AppColors.warnSoft,
@@ -316,7 +357,7 @@ class _DetailBody extends StatelessWidget {
             Expanded(
               child: Text(
                 detail.name,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.4,
@@ -356,12 +397,12 @@ class _DetailBody extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             visual.creditLabel!,
-            style: const TextStyle(fontSize: 12, color: AppColors.muted),
+            style: TextStyle(fontSize: 12, color: AppColors.muted),
           ),
         ],
         if (detail.unknownExpiry) ...[
           const SizedBox(height: 12),
-          const _Notice(
+          _Notice(
             icon: Icons.info_outline_rounded,
             text: 'Sebagian stok yang dipakai belum punya tanggal kedaluwarsa. Cek kesegarannya sebelum memasak.',
             background: AppColors.unknownSoft,
@@ -369,7 +410,7 @@ class _DetailBody extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 18),
-        const Text(
+        Text(
           'Jumlah Porsi',
           style: TextStyle(
             fontSize: 16,
@@ -570,19 +611,27 @@ class _IngredientsAndStepsState extends State<_IngredientsAndSteps> {
           ),
         ),
         const SizedBox(height: 14),
-        if (_tab == 0)
-          for (var i = 0; i < detail.ingredients.length; i++) ...[
-            if (i > 0) const Divider(height: 20, color: AppColors.border),
-            _IngredientRow(item: detail.ingredients[i]),
-          ]
-        else if (detail.steps.isEmpty)
-          const Text(
-            'Panduan langkah memasak terverifikasi belum tersedia untuk resep ini.',
-            style: TextStyle(color: AppColors.muted),
-          )
-        else
-          for (var i = 0; i < detail.steps.length; i++)
-            _StepCard(number: i + 1, text: detail.steps[i]),
+        TakarAnimatedSwitcher(
+          child: Column(
+            key: ValueKey(_tab),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_tab == 0)
+                for (var i = 0; i < detail.ingredients.length; i++) ...[
+                  if (i > 0) Divider(height: 20, color: AppColors.border),
+                  _IngredientRow(item: detail.ingredients[i]),
+                ]
+              else if (detail.steps.isEmpty)
+                Text(
+                  'Panduan langkah memasak terverifikasi belum tersedia untuk resep ini.',
+                  style: TextStyle(color: AppColors.muted),
+                )
+              else
+                for (var i = 0; i < detail.steps.length; i++)
+                  _StepCard(number: i + 1, text: detail.steps[i]),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -619,7 +668,7 @@ class _IngredientRow extends StatelessWidget {
             children: [
               Text(
                 item.name,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: AppColors.ink,
@@ -640,7 +689,7 @@ class _IngredientRow extends StatelessWidget {
         const SizedBox(width: 12),
         Text(
           '${formatGrams(item.grams)} g',
-          style: const TextStyle(
+          style: TextStyle(
             fontWeight: FontWeight.w800,
             color: AppColors.ink,
           ),
@@ -673,13 +722,13 @@ class _StepCard extends StatelessWidget {
             width: 28,
             height: 28,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColors.green,
               shape: BoxShape.circle,
             ),
             child: Text(
               '$number',
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w800,
                 fontSize: 13,
                 color: AppColors.surface,
@@ -690,7 +739,7 @@ class _StepCard extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 color: AppColors.ink,
                 height: 1.45,
@@ -723,7 +772,7 @@ class _BottomActionBar extends StatelessWidget {
       top: false,
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppColors.surface,
           border: Border(top: BorderSide(color: AppColors.border)),
         ),
@@ -739,13 +788,13 @@ class _BottomActionBar extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text(
+                    Text(
                       'Estimasi Biaya',
                       style: TextStyle(fontSize: 12, color: AppColors.muted),
                     ),
                     Text(
                       cost == null ? 'Belum tersedia' : formatRupiah(cost!),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w800,
                         color: AppColors.ink,

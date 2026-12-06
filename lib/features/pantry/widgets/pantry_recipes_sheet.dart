@@ -90,7 +90,7 @@ class _PantryRecipesContentState extends State<_PantryRecipesContent> {
             padding: const EdgeInsets.fromLTRB(20, 4, 12, 12),
             child: Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -113,7 +113,7 @@ class _PantryRecipesContentState extends State<_PantryRecipesContent> {
                 IconButton(
                   tooltip: 'Tutup',
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close, color: AppColors.ink),
+                  icon: Icon(Icons.close, color: AppColors.ink),
                 ),
               ],
             ),
@@ -122,7 +122,7 @@ class _PantryRecipesContentState extends State<_PantryRecipesContent> {
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
             child: Row(
               children: [
-                const Text(
+                Text(
                   'Porsi:',
                   style: TextStyle(
                     fontSize: 14,
@@ -135,7 +135,7 @@ class _PantryRecipesContentState extends State<_PantryRecipesContent> {
                   ChoiceChip(
                     label: Text(
                       '$p',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                         color: AppColors.green,
@@ -149,7 +149,7 @@ class _PantryRecipesContentState extends State<_PantryRecipesContent> {
               ],
             ),
           ),
-          const Divider(height: 1, color: AppColors.border),
+          Divider(height: 1, color: AppColors.border),
           Expanded(
             child: AsyncStateView(
               loading: _loading,

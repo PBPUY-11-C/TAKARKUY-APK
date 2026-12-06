@@ -114,7 +114,7 @@ class _PantryMovementsContentState extends State<_PantryMovementsContent> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Riwayat Stok',
                         style: TextStyle(
                           fontSize: 20,
@@ -127,7 +127,7 @@ class _PantryMovementsContentState extends State<_PantryMovementsContent> {
                         widget.itemName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           color: AppColors.muted,
                         ),
@@ -138,12 +138,12 @@ class _PantryMovementsContentState extends State<_PantryMovementsContent> {
                 IconButton(
                   tooltip: 'Tutup',
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close, color: AppColors.ink),
+                  icon: Icon(Icons.close, color: AppColors.ink),
                 ),
               ],
             ),
           ),
-          const Divider(height: 1, color: AppColors.border),
+          Divider(height: 1, color: AppColors.border),
           Expanded(
             child: AsyncStateView(
               loading: _loading,
@@ -170,7 +170,7 @@ class _PantryMovementsContentState extends State<_PantryMovementsContent> {
                             children: [
                               Text(
                                 '${row.before} → ${row.after}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.ink,
@@ -179,7 +179,7 @@ class _PantryMovementsContentState extends State<_PantryMovementsContent> {
                               const SizedBox(height: 2),
                               Text(
                                 _formatDate(row.createdAt),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
                                   color: AppColors.muted,
                                 ),

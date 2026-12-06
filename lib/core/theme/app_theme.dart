@@ -1,23 +1,26 @@
 import 'package:flutter/material.dart';
 
-import 'app_colors.dart';
+import 'app_colors.dart' show AppRadius;
+import 'app_palette.dart';
 
 /// Tema dasar seluruh aplikasi: AppBar, tombol, input, kartu, chip, dan SnackBar langsung
 /// berwarna TAKARKUY tanpa perlu diatur ulang di tiap modul.
 abstract final class AppTheme {
   static const fontFamily = 'Plus Jakarta Sans';
-  static final ThemeData light = _build();
+  static final ThemeData light = _build(AppPalette.light);
+  static final ThemeData dark = _build(AppPalette.dark);
 
-  static ThemeData _build() {
+  static ThemeData _build(AppPalette p) {
     final scheme = ColorScheme.fromSeed(
-      seedColor: AppColors.green,
-      primary: AppColors.green,
-      onPrimary: Colors.white,
-      secondary: AppColors.lime,
-      onSecondary: AppColors.green,
-      surface: AppColors.surface,
-      onSurface: AppColors.ink,
-      error: AppColors.danger,
+      brightness: p.brightness,
+      seedColor: p.green,
+      primary: p.green,
+      onPrimary: p.surface,
+      secondary: p.lime,
+      onSecondary: p.green,
+      surface: p.surface,
+      onSurface: p.ink,
+      error: p.danger,
     );
     const pill = StadiumBorder();
     const ctaSize = Size(64, 52);
@@ -25,11 +28,11 @@ abstract final class AppTheme {
     return ThemeData(
       colorScheme: scheme,
       fontFamily: fontFamily,
-      scaffoldBackgroundColor: AppColors.canvas,
+      scaffoldBackgroundColor: p.canvas,
       // Header bersih di atas kanvas, tanpa blok hijau tua di tab utama.
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
-        foregroundColor: AppColors.ink,
+        foregroundColor: p.ink,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -39,7 +42,7 @@ abstract final class AppTheme {
           fontSize: 20,
           fontWeight: FontWeight.w800,
           letterSpacing: -0.4,
-          color: AppColors.ink,
+          color: p.ink,
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -47,47 +50,47 @@ abstract final class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.green,
-          foregroundColor: Colors.white,
+          backgroundColor: p.green,
+          foregroundColor: p.surface,
           minimumSize: ctaSize,
           shape: pill,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.green,
-          side: const BorderSide(color: AppColors.line),
+          foregroundColor: p.green,
+          side: BorderSide(color: p.line),
           minimumSize: ctaSize,
           shape: pill,
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.surface,
+        fillColor: p.surface,
         border: OutlineInputBorder(
           borderRadius: inputRadius,
-          borderSide: const BorderSide(color: AppColors.line),
+          borderSide: BorderSide(color: p.line),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: inputRadius,
-          borderSide: const BorderSide(color: AppColors.line),
+          borderSide: BorderSide(color: p.line),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: inputRadius,
-          borderSide: const BorderSide(color: AppColors.green, width: 2),
+          borderSide: BorderSide(color: p.green, width: 2),
         ),
       ),
       cardTheme: CardThemeData(
-        color: AppColors.surface,
+        color: p.surface,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.card),
-          side: const BorderSide(color: AppColors.border),
+          side: BorderSide(color: p.border),
         ),
       ),
-      chipTheme: const ChipThemeData(
-        backgroundColor: AppColors.soft,
-        selectedColor: AppColors.lime,
+      chipTheme: ChipThemeData(
+        backgroundColor: p.soft,
+        selectedColor: p.lime,
         side: BorderSide.none,
         shape: pill,
       ),

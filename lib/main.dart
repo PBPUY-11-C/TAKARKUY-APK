@@ -7,6 +7,9 @@ import 'package:provider/provider.dart';
 
 import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/router/app_router.dart';
+import 'package:takarkuy_apk/core/theme/app_appearance.dart';
+import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/theme/app_palette.dart';
 import 'package:takarkuy_apk/core/theme/app_theme.dart';
 import 'package:takarkuy_apk/features/akun/data/auth_state.dart';
 
@@ -40,6 +43,7 @@ class _TakarKuyAppState extends State<TakarKuyApp> {
     username: widget.initialUsername,
   );
   late final GoRouter _router = createAppRouter(_auth);
+  final _appearance = AppAppearanceController();
 
   @override
   void initState() {
@@ -48,10 +52,30 @@ class _TakarKuyAppState extends State<TakarKuyApp> {
       unawaited(_auth.handleSessionExpired());
     };
     if (widget.initialToken == null) _auth.restoreSession();
+    // Palet bersifat global (statis); mulai dari terang agar tidak terbawa dari sesi/tes lain.
+    AppColors.usePalette(AppPalette.light);
+    _appearance.addListener(_applyAppearance);
+    _appearance.load();
+  }
+
+  void _applyAppearance() {
+    final palette = _appearance.isDark ? AppPalette.dark : AppPalette.light;
+    if (AppColors.palette == palette) return setState(() {});
+    AppColors.usePalette(palette);
+    setState(() {});
+    // Widget const di seluruh pohon tidak ikut rebuild sendiri; tandai semuanya agar
+    // warna AppColors yang baru terbaca, tanpa kehilangan state/navigasi.
+    void markAll(Element element) {
+      element.markNeedsBuild();
+      element.visitChildren(markAll);
+    }
+
+    if (mounted) (context as Element).visitChildren(markAll);
   }
 
   @override
   void dispose() {
+    _appearance.dispose();
     _router.dispose();
     _auth.dispose();
     _api.close();
@@ -64,12 +88,29 @@ class _TakarKuyAppState extends State<TakarKuyApp> {
       providers: [
         Provider<ApiClient>.value(value: _api),
         ChangeNotifierProvider<AuthState>.value(value: _auth),
+        ChangeNotifierProvider<AppAppearanceController>.value(
+          value: _appearance,
+        ),
       ],
       child: MaterialApp.router(
         title: 'TAKARKUY',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
+        darkTheme: AppTheme.dark,
+        themeMode: _appearance.themeMode,
         routerConfig: _router,
+        builder: (context, child) {
+          final media = MediaQuery.of(context);
+          // Ukuran teks pilihan pengguna dikalikan skala aksesibilitas sistem.
+          return MediaQuery(
+            data: media.copyWith(
+              textScaler: TextScaler.linear(
+                media.textScaler.scale(1) * _appearance.textSize.factor,
+              ),
+            ),
+            child: child!,
+          );
+        },
       ),
     );
   }

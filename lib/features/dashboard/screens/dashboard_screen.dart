@@ -9,10 +9,12 @@ import 'package:takarkuy_apk/core/theme/app_colors.dart';
 import 'package:takarkuy_apk/core/utils/format_utils.dart';
 import 'package:takarkuy_apk/core/widgets/async_state_view.dart';
 import 'package:takarkuy_apk/core/widgets/brand_avatar.dart';
+import 'package:takarkuy_apk/core/widgets/motion.dart';
 import 'package:takarkuy_apk/core/widgets/recipe_grid_card.dart';
 import 'package:takarkuy_apk/core/widgets/status_pill.dart';
 import 'package:takarkuy_apk/core/widgets/takar_card.dart';
 import 'package:takarkuy_apk/features/akun/data/auth_state.dart';
+import 'package:takarkuy_apk/features/recipe_book/widgets/recipe_visual.dart';
 
 import '../data/dashboard_models.dart';
 import '../providers/dashboard_provider.dart';
@@ -99,23 +101,29 @@ class _DashboardView extends StatelessWidget {
                         onTap: () => _goTab(context, AppRoutes.resep),
                       ),
                       const SizedBox(height: 16),
-                      _HeroPlanBanner(
-                        summary: data,
-                        onOpenPlan: (id) =>
-                            _pushSub(context, AppRoutes.plannerDetail(id)),
-                        onCreatePlan: () =>
-                            _pushSub(context, AppRoutes.plannerNew),
+                      StaggeredFadeSlide(
+                        index: 0,
+                        child: _HeroPlanBanner(
+                          summary: data,
+                          onOpenPlan: (id) =>
+                              _pushSub(context, AppRoutes.plannerDetail(id)),
+                          onCreatePlan: () =>
+                              _pushSub(context, AppRoutes.plannerNew),
+                        ),
                       ),
                       const SizedBox(height: 18),
-                      _QuickActionRow(
-                        onCreatePlan: () =>
-                            _pushSub(context, AppRoutes.plannerNew),
-                        onScanReceipt: () =>
-                            _pushSub(context, AppRoutes.pantryScan),
-                        onMyRecipes: () =>
-                            _pushSub(context, AppRoutes.myRecipes),
-                        onMarkets: () => _pushSub(context, AppRoutes.markets),
-                        onMenuIdeas: () => _goTab(context, AppRoutes.pantry),
+                      StaggeredFadeSlide(
+                        index: 1,
+                        child: _QuickActionRow(
+                          onCreatePlan: () =>
+                              _pushSub(context, AppRoutes.plannerNew),
+                          onScanReceipt: () =>
+                              _pushSub(context, AppRoutes.pantryScan),
+                          onMyRecipes: () =>
+                              _pushSub(context, AppRoutes.myRecipes),
+                          onMarkets: () => _pushSub(context, AppRoutes.markets),
+                          onMenuIdeas: () => _goTab(context, AppRoutes.pantry),
+                        ),
                       ),
                       const SizedBox(height: 18),
                       _KitchenStatStrip(
@@ -133,9 +141,12 @@ class _DashboardView extends StatelessWidget {
                         onAction: () => _goTab(context, AppRoutes.pantry),
                       ),
                       const SizedBox(height: 10),
-                      _UrgentStockSection(
-                        batches: data.stockGroups.urgent,
-                        onOpenPantry: () => _goTab(context, AppRoutes.pantry),
+                      StaggeredFadeSlide(
+                        index: 2,
+                        child: _UrgentStockSection(
+                          batches: data.stockGroups.urgent,
+                          onOpenPantry: () => _goTab(context, AppRoutes.pantry),
+                        ),
                       ),
                       const SizedBox(height: 22),
                       _SectionTitleRow(
@@ -209,7 +220,7 @@ class _DashboardHeader extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Text(
+                  Text(
                     'DASHBOARD',
                     style: TextStyle(
                       fontSize: 12,
@@ -218,7 +229,7 @@ class _DashboardHeader extends StatelessWidget {
                       color: AppColors.muted,
                     ),
                   ),
-                  const Text(
+                  Text(
                     ' · ',
                     style: TextStyle(fontSize: 12, color: AppColors.muted),
                   ),
@@ -227,7 +238,7 @@ class _DashboardHeader extends StatelessWidget {
                       dateText,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: AppColors.muted,
@@ -241,7 +252,7 @@ class _DashboardHeader extends StatelessWidget {
                 'Hai, $displayName 👋',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.4,
@@ -252,7 +263,7 @@ class _DashboardHeader extends StatelessWidget {
                 planNote,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
                   color: AppColors.muted,
@@ -295,7 +306,7 @@ class _CircleHeaderButton extends StatelessWidget {
       message: tooltip,
       child: Material(
         color: AppColors.surface,
-        shape: const CircleBorder(side: BorderSide(color: AppColors.border)),
+        shape: CircleBorder(side: BorderSide(color: AppColors.border)),
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: onTap,
@@ -321,12 +332,12 @@ class _SearchBarPill extends StatelessWidget {
       color: AppColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.pill),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: AppColors.border),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadius.pill),
         onTap: onTap,
-        child: const Padding(
+        child: Padding(
           padding: EdgeInsets.symmetric(horizontal: 18, vertical: 14),
           child: Row(
             children: [
@@ -365,13 +376,13 @@ class _HeroPlanBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           colors: [AppColors.green, AppColors.greenMid],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(24),
-        boxShadow: const [AppColors.cardShadow],
+        boxShadow: [AppColors.cardShadow],
       ),
       child: activePlan != null
           ? _ActivePlanHeroContent(
@@ -410,7 +421,7 @@ class _ActivePlanHeroContent extends StatelessWidget {
                 color: AppColors.lime,
                 borderRadius: BorderRadius.circular(AppRadius.pill),
               ),
-              child: const Text(
+              child: Text(
                 'Menu Hari Ini',
                 style: TextStyle(
                   fontSize: 12,
@@ -422,7 +433,7 @@ class _ActivePlanHeroContent extends StatelessWidget {
             const Spacer(),
             Text(
               '${plan.todayMeals.length} jadwal',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: AppColors.soft,
@@ -433,7 +444,7 @@ class _ActivePlanHeroContent extends StatelessWidget {
         const SizedBox(height: 12),
         Text(
           plan.title,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w800,
             color: AppColors.surface,
@@ -442,7 +453,7 @@ class _ActivePlanHeroContent extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           remainingText,
-          style: const TextStyle(fontSize: 14, color: AppColors.soft),
+          style: TextStyle(fontSize: 14, color: AppColors.soft),
         ),
         if (plan.todayMeals.isNotEmpty) ...[
           const SizedBox(height: 12),
@@ -451,7 +462,7 @@ class _ActivePlanHeroContent extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 6),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.restaurant_menu,
                     size: 16,
                     color: AppColors.lime,
@@ -462,7 +473,7 @@ class _ActivePlanHeroContent extends StatelessWidget {
                       '${meal.label} · ${meal.name}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: AppColors.surface,
@@ -509,7 +520,7 @@ class _DraftHeroContent extends StatelessWidget {
             color: AppColors.lime,
             borderRadius: BorderRadius.circular(AppRadius.pill),
           ),
-          child: const Text(
+          child: Text(
             'Lanjutkan Draft',
             style: TextStyle(
               fontSize: 12,
@@ -521,14 +532,14 @@ class _DraftHeroContent extends StatelessWidget {
         const SizedBox(height: 12),
         Text(
           draft.title,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w800,
             color: AppColors.surface,
           ),
         ),
         const SizedBox(height: 4),
-        const Text(
+        Text(
           'Ada rencana makan yang belum disimpan ke jadwalmu.',
           style: TextStyle(fontSize: 14, color: AppColors.soft),
         ),
@@ -567,7 +578,7 @@ class _EmptyPlanHeroContent extends StatelessWidget {
             color: AppColors.lime,
             borderRadius: BorderRadius.circular(AppRadius.pill),
           ),
-          child: const Text(
+          child: Text(
             'Budget Meal Planner',
             style: TextStyle(
               fontSize: 12,
@@ -577,7 +588,7 @@ class _EmptyPlanHeroContent extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        const Text(
+        Text(
           'Belum ada jadwal makan hari ini',
           style: TextStyle(
             fontSize: 20,
@@ -586,7 +597,7 @@ class _EmptyPlanHeroContent extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 4),
-        const Text(
+        Text(
           'Susun menu harian sesuai budget dan stok dapurmu agar hemat tanpa sisa.',
           style: TextStyle(fontSize: 14, color: AppColors.soft),
         ),
@@ -649,18 +660,23 @@ class _QuickActionRow extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Column(
                     children: [
-                      Container(
-                        width: 54,
-                        height: 54,
-                        decoration: BoxDecoration(
-                          color: AppColors.soft,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.border),
-                        ),
-                        child: Icon(
-                          actions[i].icon,
-                          color: AppColors.green,
-                          size: 24,
+                      // Ketukan di lingkaran ditangani TakarTapScale (membal + getar); label tetap lewat InkWell.
+                      TakarTapScale(
+                        scale: 0.92,
+                        onTap: actions[i].onTap,
+                        child: Container(
+                          width: 54,
+                          height: 54,
+                          decoration: BoxDecoration(
+                            color: AppColors.soft,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: Icon(
+                            actions[i].icon,
+                            color: AppColors.green,
+                            size: 24,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -669,7 +685,7 @@ class _QuickActionRow extends StatelessWidget {
                         textAlign: TextAlign.center,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: AppColors.ink,
@@ -754,7 +770,7 @@ class _KitchenStatStrip extends StatelessWidget {
                 stat.label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: AppColors.muted,
@@ -766,7 +782,7 @@ class _KitchenStatStrip extends StatelessWidget {
                 children: [
                   Text(
                     stat.value,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w800,
                       color: AppColors.ink,
@@ -778,7 +794,7 @@ class _KitchenStatStrip extends StatelessWidget {
                       stat.unit,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: AppColors.muted,
@@ -813,7 +829,7 @@ class _SectionTitleRow extends StatelessWidget {
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
               color: AppColors.ink,
@@ -824,7 +840,7 @@ class _SectionTitleRow extends StatelessWidget {
           onPressed: onAction,
           child: Text(
             actionLabel,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w700,
               color: AppColors.green,
@@ -850,7 +866,7 @@ class _UrgentStockSection extends StatelessWidget {
     if (batches.isEmpty) {
       return TakarCard(
         onTap: onOpenPantry,
-        child: const Row(
+        child: Row(
           children: [
             Icon(Icons.check_circle_outline, color: AppColors.green, size: 24),
             SizedBox(width: 12),
@@ -899,7 +915,7 @@ class _UrgentStockSection extends StatelessWidget {
                         batch.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                           color: AppColors.ink,
@@ -910,7 +926,7 @@ class _UrgentStockSection extends StatelessWidget {
                         batch.quantityText,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           color: AppColors.muted,
                         ),
@@ -943,7 +959,7 @@ class _PantryRecipeGridSection extends StatelessWidget {
     if (suggestions.isEmpty) {
       return TakarCard(
         onTap: onBrowseRecipes,
-        child: const Row(
+        child: Row(
           children: [
             Icon(Icons.restaurant_menu, color: AppColors.green, size: 24),
             SizedBox(width: 12),
@@ -975,13 +991,24 @@ class _PantryRecipeGridSection extends StatelessWidget {
         final statusLabel = isComplete
             ? 'Semua bahan tersedia'
             : 'butuh ${item.missingIngredients} bahan tambahan';
-        return RecipeGridCard(
-          title: item.name,
-          subtitle: 'Cocok ${item.coveragePercent}% · ${item.maxServings} porsi',
-          statusLabel: statusLabel,
-          statusTone: isComplete ? StatusPillTone.safe : StatusPillTone.warn,
-          statusIcon: isComplete ? Icons.check_circle : Icons.add_circle,
-          onTap: () => onOpenRecipe(item.recipeCode),
+        final photo = RecipeVisual(recipeName: item.name, compact: true);
+        // Tag Hero harus unik per rute: kode resep ganda hanya dapat Hero di kartu pertama.
+        final firstOfCode =
+            visible.indexWhere((s) => s.recipeCode == item.recipeCode) == index;
+        return StaggeredFadeSlide(
+          index: index,
+          child: RecipeGridCard(
+            title: item.name,
+            subtitle:
+                'Cocok ${item.coveragePercent}% · ${item.maxServings} porsi',
+            statusLabel: statusLabel,
+            statusTone: isComplete ? StatusPillTone.safe : StatusPillTone.warn,
+            statusIcon: isComplete ? Icons.check_circle : Icons.add_circle,
+            imageWidget: firstOfCode
+                ? Hero(tag: 'recipe-photo-${item.recipeCode}', child: photo)
+                : photo,
+            onTap: () => onOpenRecipe(item.recipeCode),
+          ),
         );
       },
     );
@@ -1000,7 +1027,7 @@ class _RecentCookingSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (entries.isEmpty) {
-      return const TakarCard(
+      return TakarCard(
         child: Row(
           children: [
             Icon(Icons.history, color: AppColors.muted, size: 22),
@@ -1021,7 +1048,7 @@ class _RecentCookingSection extends StatelessWidget {
       child: Column(
         children: [
           for (var i = 0; i < entries.length; i++) ...[
-            if (i > 0) const Divider(height: 1, color: AppColors.border),
+            if (i > 0) Divider(height: 1, color: AppColors.border),
             ListTile(
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 14,
@@ -1034,7 +1061,7 @@ class _RecentCookingSection extends StatelessWidget {
                   color: AppColors.soft,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.check_circle_outline,
                   color: AppColors.green,
                   size: 20,
@@ -1044,7 +1071,7 @@ class _RecentCookingSection extends StatelessWidget {
                 entries[i].recipeName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
                   color: AppColors.ink,
@@ -1053,11 +1080,11 @@ class _RecentCookingSection extends StatelessWidget {
               subtitle: Text(
                 '${entries[i].servings} porsi'
                 '${entries[i].cookedAt == null ? '' : ' · ${_formatIndoDate(entries[i].cookedAt!)}'}',
-                style: const TextStyle(fontSize: 13, color: AppColors.muted),
+                style: TextStyle(fontSize: 13, color: AppColors.muted),
               ),
               trailing: entries[i].recipeCode == null
                   ? null
-                  : const Icon(Icons.chevron_right, color: AppColors.muted),
+                  : Icon(Icons.chevron_right, color: AppColors.muted),
               onTap: entries[i].recipeCode == null
                   ? null
                   : () => onOpenRecipe(entries[i].recipeCode!),

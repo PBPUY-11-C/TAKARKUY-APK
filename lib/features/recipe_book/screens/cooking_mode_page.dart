@@ -178,12 +178,12 @@ class _CookingModePageState extends State<CookingModePage> {
                   children: [
                     Text(
                       'Langkah ${_activeStep + 1} dari ${steps.length}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w800,
                         color: AppColors.green,
                       ),
                     ),
-                    const Text(
+                    Text(
                       'Geser kiri/kanan untuk pindah',
                       style: TextStyle(fontSize: 12, color: AppColors.muted),
                     ),
@@ -239,7 +239,7 @@ class _CookingModePageState extends State<CookingModePage> {
                                 ),
                                 child: Text(
                                   'LANGKAH ${index + 1}',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w800,
                                     color: AppColors.green,
@@ -249,7 +249,7 @@ class _CookingModePageState extends State<CookingModePage> {
                               const SizedBox(height: 12),
                               Text(
                                 steps[index],
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 16.5,
                                   height: 1.5,
                                   fontWeight: FontWeight.w600,
@@ -273,7 +273,7 @@ class _CookingModePageState extends State<CookingModePage> {
                   color: AppColors.surface,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
-                    side: const BorderSide(color: AppColors.border),
+                    side: BorderSide(color: AppColors.border),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.all(14),
@@ -282,7 +282,7 @@ class _CookingModePageState extends State<CookingModePage> {
                       children: [
                         Text(
                           'Checklist Persiapan Bahan (${_checkedIngredientCodes.length}/${widget.detail.ingredients.length})',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w800,
                             color: AppColors.ink,
                           ),
@@ -335,7 +335,7 @@ class _CookingModePageState extends State<CookingModePage> {
             top: false,
             child: Container(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: AppColors.surface,
                 border: Border(top: BorderSide(color: AppColors.border)),
               ),

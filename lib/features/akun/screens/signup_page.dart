@@ -185,7 +185,7 @@ class _SignupPageState extends State<SignupPage> {
                     children: [
                       TextSpan(
                         text: '$title\n',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.ink,
                           fontWeight: FontWeight.w700,
                         ),
@@ -193,7 +193,7 @@ class _SignupPageState extends State<SignupPage> {
                       TextSpan(text: body),
                     ],
                   ),
-                  style: const TextStyle(color: AppColors.muted, fontSize: 14),
+                  style: TextStyle(color: AppColors.muted, fontSize: 14),
                 ),
               ),
           ],
@@ -342,7 +342,7 @@ class _SignupPageState extends State<SignupPage> {
                             alignment: Alignment.centerLeft,
                             minimumSize: const Size(0, 48),
                           ),
-                          child: const Text.rich(
+                          child: Text.rich(
                             TextSpan(
                               text: 'Saya setuju dengan ',
                               style: TextStyle(
@@ -367,7 +367,7 @@ class _SignupPageState extends State<SignupPage> {
                     ],
                   ),
                   if (_showTermsError)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.only(left: 12, bottom: 8),
                       child: Text(
                         'Setujui syarat terlebih dahulu.',
@@ -380,7 +380,7 @@ class _SignupPageState extends State<SignupPage> {
                     loading: loading,
                     onPressed: _submit,
                     background: AppColors.green,
-                    foreground: Colors.white,
+                    foreground: AppColors.surface,
                   ),
                   const SizedBox(height: 16),
                   AuthFooterLink(

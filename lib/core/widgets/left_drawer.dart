@@ -20,7 +20,7 @@ class LeftDrawer extends StatelessWidget {
     return Drawer(
       child: ListView(
         children: [
-          const DrawerHeader(
+          DrawerHeader(
             decoration: BoxDecoration(
               color: AppColors.green,
             ),
@@ -33,7 +33,7 @@ class LeftDrawer extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: AppColors.surface,
                   ),
                 ),
                 SizedBox(height: 8),
@@ -41,7 +41,7 @@ class LeftDrawer extends StatelessWidget {
                   'Tata Kelola Anggaran & Resep, Kuy!',
                   style: TextStyle(
                     fontSize: 13,
-                    color: Colors.white70,
+                    color: AppColors.surface.withValues(alpha: 0.85),
                   ),
                 ),
               ],

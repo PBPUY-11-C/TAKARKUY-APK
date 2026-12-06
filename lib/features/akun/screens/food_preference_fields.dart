@@ -140,7 +140,7 @@ class _FoodPreferenceFieldsState extends State<FoodPreferenceFields> {
             padding: const EdgeInsets.only(left: 4, bottom: 8),
             child: Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.muted,
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
@@ -158,7 +158,7 @@ class _FoodPreferenceFieldsState extends State<FoodPreferenceFields> {
                     padding: const EdgeInsets.only(top: 10),
                     child: Text(
                       message,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.danger,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -184,10 +184,10 @@ class _FoodPreferenceFieldsState extends State<FoodPreferenceFields> {
             color: AppColors.green,
             borderRadius: BorderRadius.circular(AppRadius.pill),
           ),
-          child: const Text(
+          child: Text(
             'PRATINJAU REKOMENDASI',
             style: TextStyle(
-              color: Colors.white,
+              color: AppColors.surface,
               fontSize: 12,
               fontWeight: FontWeight.w800,
               letterSpacing: 0.6,
@@ -199,7 +199,7 @@ class _FoodPreferenceFieldsState extends State<FoodPreferenceFields> {
           liveRegion: true,
           child: Text(
             _preview,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.ink,
               fontSize: 15,
               fontWeight: FontWeight.w700,
@@ -308,10 +308,10 @@ class _FoodPreferenceFieldsState extends State<FoodPreferenceFields> {
             ),
         ],
       ),
-      const Divider(height: 24, color: AppColors.border),
+      Divider(height: 24, color: AppColors.border),
       Row(
         children: [
-          const Expanded(
+          Expanded(
             child: Text(
               'Porsi per makan',
               style: TextStyle(
@@ -331,7 +331,7 @@ class _FoodPreferenceFieldsState extends State<FoodPreferenceFields> {
           ),
           Text(
             '${widget.servings} Orang',
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.ink,
               fontSize: 15,
               fontWeight: FontWeight.w800,
@@ -410,10 +410,10 @@ class _FoodPreferenceFieldsState extends State<FoodPreferenceFields> {
                   enabled: canAdd,
                   onChanged: (_) => setState(() => _showResults = true),
                   onSubmitted: (_) => addOrShowResults(),
-                  style: const TextStyle(color: AppColors.ink, fontSize: 14),
+                  style: TextStyle(color: AppColors.ink, fontSize: 14),
                   decoration: InputDecoration(
                     hintText: 'Cari bahan, mis. jeroan',
-                    hintStyle: const TextStyle(
+                    hintStyle: TextStyle(
                       color: AppColors.muted,
                       fontSize: 14,
                     ),
@@ -421,11 +421,11 @@ class _FoodPreferenceFieldsState extends State<FoodPreferenceFields> {
                     prefixIcon: const Icon(Icons.search, size: 20),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppRadius.pill),
-                      borderSide: const BorderSide(color: AppColors.line),
+                      borderSide: BorderSide(color: AppColors.line),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppRadius.pill),
-                      borderSide: const BorderSide(color: AppColors.line),
+                      borderSide: BorderSide(color: AppColors.line),
                     ),
                   ),
                 ),
@@ -434,7 +434,7 @@ class _FoodPreferenceFieldsState extends State<FoodPreferenceFields> {
               FilledButton.icon(
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.green,
-                  foregroundColor: Colors.white,
+                  foregroundColor: AppColors.surface,
                   minimumSize: const Size(0, 48),
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                 ),
@@ -445,7 +445,7 @@ class _FoodPreferenceFieldsState extends State<FoodPreferenceFields> {
             ],
           )
         else
-          const Row(
+          Row(
             children: [
               Icon(Icons.info_outline, color: AppColors.muted, size: 20),
               SizedBox(width: 10),
@@ -458,7 +458,7 @@ class _FoodPreferenceFieldsState extends State<FoodPreferenceFields> {
             ],
           ),
         if (full)
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 8),
             child: Text(
               'Maksimal 10 bahan.',
@@ -467,7 +467,7 @@ class _FoodPreferenceFieldsState extends State<FoodPreferenceFields> {
           ),
         if (_showResults && canAdd) ...[
           if (matches.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 8),
               child: Text(
                 'Bahan ini tidak ada di katalog. Coba nama lain.',
@@ -479,11 +479,11 @@ class _FoodPreferenceFieldsState extends State<FoodPreferenceFields> {
               contentPadding: const EdgeInsets.symmetric(horizontal: 8),
               minTileHeight: 48,
               title: Text(item.value, style: const TextStyle(fontSize: 14)),
-              trailing: const Icon(Icons.add, size: 20, color: AppColors.green),
+              trailing: Icon(Icons.add, size: 20, color: AppColors.green),
               onTap: () => add(item),
             ),
           if (matches.length > 5)
-            const Text(
+            Text(
               'Ketik nama bahan untuk mempersempit hasil.',
               style: TextStyle(color: AppColors.muted, fontSize: 12),
             ),
@@ -498,7 +498,7 @@ class _FoodPreferenceFieldsState extends State<FoodPreferenceFields> {
                 InputChip(
                   label: Text(
                     item.value,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.warn,
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
@@ -507,7 +507,7 @@ class _FoodPreferenceFieldsState extends State<FoodPreferenceFields> {
                   deleteButtonTooltipMessage: 'Hapus bahan',
                   deleteIconColor: AppColors.warn,
                   backgroundColor: AppColors.warnSoft,
-                  side: const BorderSide(color: AppColors.warn),
+                  side: BorderSide(color: AppColors.warn),
                   shape: const StadiumBorder(),
                   onDeleted: widget.enabled
                       ? () => widget.onRemove(item.key)

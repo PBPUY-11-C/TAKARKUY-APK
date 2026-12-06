@@ -31,7 +31,7 @@ Future<void> showAddItemSheet(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
+            Text(
               'Tambah bahan',
               style: TextStyle(
                 fontSize: 20,
@@ -40,7 +40,7 @@ Future<void> showAddItemSheet(
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Tambahkan stok dapur dengan cara yang paling praktis.',
               style: TextStyle(fontSize: 14, color: AppColors.muted),
             ),
@@ -49,7 +49,7 @@ Future<void> showAddItemSheet(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text(
+                  Text(
                     'Pindai struk belanja',
                     style: TextStyle(
                       fontSize: 16,
@@ -58,7 +58,7 @@ Future<void> showAddItemSheet(
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
+                  Text(
                     'Foto atau unggah struk untuk mendeteksi daftar bahan secara otomatis.',
                     style: TextStyle(fontSize: 14, color: AppColors.muted),
                   ),
@@ -82,7 +82,7 @@ Future<void> showAddItemSheet(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text(
+                  Text(
                     'Tanpa struk',
                     style: TextStyle(
                       fontSize: 16,
@@ -91,7 +91,7 @@ Future<void> showAddItemSheet(
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
+                  Text(
                     'Tambah satu bahan dapur secara manual.',
                     style: TextStyle(fontSize: 14, color: AppColors.muted),
                   ),

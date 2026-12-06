@@ -172,12 +172,12 @@ class _AkunPageState extends State<AkunPage> {
                           onChanged: (value) =>
                               setState(() => _rememberMe = value ?? false),
                           activeColor: AppColors.green,
-                          side: const BorderSide(
+                          side: BorderSide(
                             color: AppColors.muted,
                             width: 1.5,
                           ),
                         ),
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             'Ingat saya',
                             style: TextStyle(

@@ -82,7 +82,7 @@ class PantryCard extends StatelessWidget {
                       name,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
                         color: AppColors.ink,
@@ -94,7 +94,7 @@ class PantryCard extends StatelessWidget {
                         metaParts.join(' · '),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           color: AppColors.muted,
                         ),
@@ -130,7 +130,7 @@ class PantryCard extends StatelessWidget {
                       ),
                       child: Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.event_outlined,
                             size: 16,
                             color: AppColors.muted,
@@ -139,7 +139,7 @@ class PantryCard extends StatelessWidget {
                           Expanded(
                             child: Text(
                               'Perkiraan kedaluwarsa: $expiryDate',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
                                 color: AppColors.ink,
                               ),
@@ -151,7 +151,7 @@ class PantryCard extends StatelessWidget {
                   )
                 : const SizedBox(width: double.infinity),
           ),
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(vertical: 12),
             child: Divider(height: 1, color: AppColors.border),
           ),
@@ -162,7 +162,7 @@ class PantryCard extends StatelessWidget {
                   quantity,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: AppColors.ink,

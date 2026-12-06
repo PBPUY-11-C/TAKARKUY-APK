@@ -99,7 +99,7 @@ class CookingHistorySheet extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.local_fire_department_outlined,
                       color: AppColors.green,
                     ),
@@ -109,7 +109,7 @@ class CookingHistorySheet extends StatelessWidget {
                         data == null
                             ? 'Memuat ringkasan masak mingguan...'
                             : '${data.weekCount} kali masak dalam 7 hari terakhir (total ${data.count} catatan).',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.green,
                           fontWeight: FontWeight.w700,
                           fontSize: 13,
@@ -124,7 +124,7 @@ class CookingHistorySheet extends StatelessWidget {
                 child: loading && data == null
                     ? const Center(child: CircularProgressIndicator())
                     : (data == null || data.results.isEmpty)
-                    ? const Center(
+                    ? Center(
                         child: Text(
                           'Belum ada masakan yang dicatat.\nBuka resep lalu tekan "Sudah Masak" selesai memasak.',
                           textAlign: TextAlign.center,
@@ -161,7 +161,7 @@ class CookingHistorySheet extends StatelessWidget {
                             color: AppColors.surface,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
-                              side: const BorderSide(color: AppColors.border),
+                              side: BorderSide(color: AppColors.border),
                             ),
                             child: ListTile(
                               onTap: item.recipeCode == null
@@ -169,7 +169,7 @@ class CookingHistorySheet extends StatelessWidget {
                                   : () => onSelectRecipe(item.recipeCode!),
                               title: Text(
                                 item.recipeName,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.ink,
                                 ),
@@ -179,7 +179,7 @@ class CookingHistorySheet extends StatelessWidget {
                                 child: Text(
                                   '${_formatDate(item.cookedAt)} • ${item.servings} porsi\n'
                                   '${pantryNames.isEmpty ? 'Tanpa stok Pantry' : 'Pantry: $pantryNames'} • $externalCount bahan luar Pantry',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12,
                                     color: AppColors.muted,
                                     height: 1.35,
@@ -188,7 +188,7 @@ class CookingHistorySheet extends StatelessWidget {
                               ),
                               isThreeLine: true,
                               trailing: item.recipeCode != null
-                                  ? const Icon(
+                                  ? Icon(
                                       Icons.chevron_right_rounded,
                                       color: AppColors.green,
                                     )

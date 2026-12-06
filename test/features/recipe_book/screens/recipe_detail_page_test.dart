@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -173,6 +174,10 @@ void main() {
     await tester.ensureVisible(find.text('Langkah'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Langkah'));
+    await tester.pump(const Duration(milliseconds: 100));
+    // Di tengah transisi isi lama memudar keluar dan isi baru masuk.
+    expect(find.text('Ikan Tongkol Segar'), findsOneWidget);
+    expect(find.text('Lumuri ikan dengan sedikit garam.'), findsOneWidget);
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('Lumuri ikan dengan sedikit garam.'),
@@ -263,5 +268,59 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(RecipeDetailPage), findsNothing);
     semantics.dispose();
+  });
+
+  testWidgets('Favorit ♥ micro-pop + getar ringan, foto ber-Hero sama tag daftar', (
+    tester,
+  ) async {
+    final haptics = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'HapticFeedback.vibrate') haptics.add(call.arguments);
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    final client = MockClient((request) async {
+      if (request.method == 'POST') return _json({'favorite': true});
+      return _json(_detailPayload());
+    });
+    await tester.pumpWidget(
+      _wrapWithApi(client, const RecipeDetailPage(recipeCode: 'RCP-01')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is Hero && widget.tag == 'recipe-photo-RCP-01',
+      ),
+      findsOneWidget,
+    );
+
+    double scale() => tester
+        .widget<AnimatedScale>(
+          find
+              .ancestor(
+                of: find.byType(IconButton).last,
+                matching: find.byType(AnimatedScale),
+              )
+              .first,
+        )
+        .scale;
+    expect(scale(), 1);
+
+    await tester.tap(find.byTooltip('Simpan ke favorit'));
+    await tester.pump();
+    expect(haptics, ['HapticFeedbackType.lightImpact']);
+    expect(scale(), greaterThan(1));
+    await tester.pumpAndSettle();
+    expect(scale(), 1);
+    expect(find.byTooltip('Hapus dari favorit'), findsOneWidget);
   });
 }

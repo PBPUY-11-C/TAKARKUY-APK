@@ -60,7 +60,7 @@ class _MenuPageState extends State<MenuPage> with SingleTickerProviderStateMixin
   Widget build(BuildContext context) {
     return Scaffold(
       body: DecoratedBox(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
@@ -142,7 +142,7 @@ class _BrandMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
+    return Column(
       children: [
         Text(
           'TATA KELOLA ANGGARAN & RESEP',
@@ -154,8 +154,12 @@ class _BrandMark extends StatelessWidget {
             color: AppColors.green,
           ),
         ),
-        SizedBox(height: 14),
-        BrandLogo(height: 104),
+        const SizedBox(height: 14),
+        // Logo bergaris gelap; di Mode Gelap pakai versi terang agar tetap terbaca.
+        BrandLogo(
+          height: 104,
+          light: Theme.of(context).brightness == Brightness.dark,
+        ),
       ],
     );
   }

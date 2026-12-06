@@ -106,14 +106,14 @@ class _CreatePlanViewState extends State<_CreatePlanView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('Total anggaran', style: _label),
+              Text('Total anggaran', style: _label),
               const SizedBox(height: 8),
               TextField(
                 controller: _budget,
                 keyboardType: TextInputType.number,
                 inputFormatters: const [RupiahInputFormatter()],
                 onChanged: (text) => form.setBudget(parseRupiah(text)),
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.ink),
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.ink),
                 decoration: const InputDecoration(prefixText: 'Rp  ', hintText: '150.000'),
               ),
               const SizedBox(height: 10),
@@ -132,8 +132,8 @@ class _CreatePlanViewState extends State<_CreatePlanView> {
               ),
               const SizedBox(height: 8),
               Text('≈ ${formatRupiah(form.input.perPersonPerDay)} / orang / hari',
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.green)),
-              const Text('Rp 1 sampai Rp 100.000.000, tanpa koma atau sen.', style: _hint),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.green)),
+              Text('Rp 1 sampai Rp 100.000.000, tanpa koma atau sen.', style: _hint),
               _gap,
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -160,7 +160,7 @@ class _CreatePlanViewState extends State<_CreatePlanView> {
                 ],
               ),
               _gap,
-              const Text('Waktu makan', style: _label),
+              Text('Waktu makan', style: _label),
               const SizedBox(height: 8),
               _Pills(
                 choices: CreatePlanProvider.mealChoices,
@@ -168,7 +168,7 @@ class _CreatePlanViewState extends State<_CreatePlanView> {
                 onSelected: form.toggleMeal,
               ),
               _gap,
-              const Text('Target gizi', style: _label),
+              Text('Target gizi', style: _label),
               const SizedBox(height: 8),
               _Pills(
                 choices: CreatePlanProvider.targetChoices,
@@ -176,9 +176,9 @@ class _CreatePlanViewState extends State<_CreatePlanView> {
                 onSelected: form.toggleTarget,
               ),
               const SizedBox(height: 6),
-              const Text('Seimbang tidak bisa digabung dengan target lain.', style: _hint),
+              Text('Seimbang tidak bisa digabung dengan target lain.', style: _hint),
               _gap,
-              const Text('Karbohidrat', style: _label),
+              Text('Karbohidrat', style: _label),
               const SizedBox(height: 8),
               _Pills(
                 choices: CreatePlanProvider.riceChoices,
@@ -186,8 +186,8 @@ class _CreatePlanViewState extends State<_CreatePlanView> {
                 onSelected: form.setRice,
               ),
               _gap,
-              const Text('Hindari bahan khusus (opsional)', style: _label),
-              const Text('Di luar alergi profil, khusus untuk rencana ini. Maksimal 10 bahan.', style: _hint),
+              Text('Hindari bahan khusus (opsional)', style: _label),
+              Text('Di luar alergi profil, khusus untuk rencana ini. Maksimal 10 bahan.', style: _hint),
               const SizedBox(height: 8),
               TextField(
                 controller: _exclusion,
@@ -225,7 +225,7 @@ class _CreatePlanViewState extends State<_CreatePlanView> {
                   color: AppColors.soft,
                   borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
                     Icon(Icons.shield_outlined, size: 20, color: AppColors.green),
                     SizedBox(width: 10),
@@ -259,7 +259,7 @@ class _CreatePlanViewState extends State<_CreatePlanView> {
                 ),
                 onPressed: form.submitting ? null : () => _submit(form),
                 child: form.submitting
-                    ? const SizedBox.square(
+                    ? SizedBox.square(
                         dimension: 22,
                         child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.surface),
                       )
@@ -273,8 +273,8 @@ class _CreatePlanViewState extends State<_CreatePlanView> {
   }
 }
 
-const _label = TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.ink);
-const _hint = TextStyle(fontSize: 12, color: AppColors.muted);
+final _label = TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.ink);
+final _hint = TextStyle(fontSize: 12, color: AppColors.muted);
 const _gap = SizedBox(height: 22);
 
 class _Pills extends StatelessWidget {
@@ -330,7 +330,7 @@ class _Stepper extends StatelessWidget {
               Expanded(
                 child: Text('$value',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.ink)),
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.ink)),
               ),
               IconButton(tooltip: 'Tambah $subject', onPressed: () => onChange(1), icon: const Icon(Icons.add)),
             ],
@@ -352,7 +352,7 @@ class _SubmitError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const tip = TextStyle(fontSize: 13, color: AppColors.warn);
+    final tip = TextStyle(fontSize: 13, color: AppColors.warn);
     final hint = shortfall;
     return Container(
       padding: const EdgeInsets.all(14),
@@ -360,13 +360,13 @@ class _SubmitError extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.info_outline, color: AppColors.warn),
+          Icon(Icons.info_outline, color: AppColors.warn),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(message, style: const TextStyle(fontSize: 14, color: AppColors.warn, fontWeight: FontWeight.w700)),
+                Text(message, style: TextStyle(fontSize: 14, color: AppColors.warn, fontWeight: FontWeight.w700)),
                 if (hint != null) ...[
                   const SizedBox(height: 4),
                   Text('Naikkan budget ke ${formatRupiah(hint.minimumBudget)}', style: tip),

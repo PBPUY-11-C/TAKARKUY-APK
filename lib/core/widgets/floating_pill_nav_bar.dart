@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/widgets/motion.dart';
 
 /// Dock navigasi putih mengambang untuk 5 tab utama; urutannya sama dengan cabang shell router.
 class FloatingPillNavBar extends StatelessWidget {
@@ -20,11 +22,7 @@ class FloatingPillNavBar extends StatelessWidget {
       icon: Icons.calendar_month_outlined,
       activeIcon: Icons.calendar_month,
     ),
-    (
-      label: 'Pantry',
-      icon: Icons.kitchen_outlined,
-      activeIcon: Icons.kitchen,
-    ),
+    (label: 'Pantry', icon: Icons.kitchen_outlined, activeIcon: Icons.kitchen),
     (
       label: 'Resep',
       icon: Icons.menu_book_outlined,
@@ -59,7 +57,10 @@ class FloatingPillNavBar extends StatelessWidget {
                   label: items[i].label,
                   icon: i == currentIndex ? items[i].activeIcon : items[i].icon,
                   selected: i == currentIndex,
-                  onTap: () => onTap(i),
+                  onTap: () {
+                    if (i != currentIndex) HapticFeedback.selectionClick();
+                    onTap(i);
+                  },
                 ),
               ),
           ],
@@ -94,7 +95,8 @@ class _NavItem extends StatelessWidget {
         onTap: onTap,
         customBorder: const StadiumBorder(),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
+          duration: TakarMotion.of(context, const Duration(milliseconds: 240)),
+          curve: TakarMotion.curve,
           constraints: const BoxConstraints(minHeight: 52),
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
           decoration: BoxDecoration(
@@ -105,7 +107,15 @@ class _NavItem extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 22, color: color),
+              AnimatedScale(
+                scale: selected ? 1.08 : 1,
+                duration: TakarMotion.of(
+                  context,
+                  const Duration(milliseconds: 240),
+                ),
+                curve: TakarMotion.curve,
+                child: Icon(icon, size: 22, color: color),
+              ),
               const SizedBox(height: 2),
               Text(
                 label,

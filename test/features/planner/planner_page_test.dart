@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:takarkuy_apk/core/api/api_client.dart';
+import 'package:takarkuy_apk/core/widgets/motion.dart';
 import 'package:takarkuy_apk/features/planner/planner_format.dart';
 import 'package:takarkuy_apk/features/planner/planner_page.dart';
 import 'package:takarkuy_apk/features/planner/providers/planner_provider.dart';
@@ -251,5 +252,31 @@ void main() {
 
     expect(find.text('Rencana Makan Saya'), findsOneWidget);
     expect(harness.requests.where((r) => r.method == 'POST'), isEmpty);
+  });
+
+  testWidgets('kartu rencana masuk bertahap: kartu kedua menyusul yang pertama', (tester) async {
+    final api = ApiClient(
+      client: MockClient((_) async => http.Response(jsonEncode([summaryJson, _saved]), 200)),
+      baseUrl: 'https://api.test',
+    );
+    await tester.pumpWidget(Provider.value(value: api, child: const MaterialApp(home: PlannerPage())));
+    for (var i = 0; i < 10 && find.byType(PlanCard).evaluate().isEmpty; i++) {
+      await tester.pump();
+    }
+    double opacityOf(int index) => tester
+        .widget<Opacity>(find
+            .descendant(
+              of: find.byWidgetPredicate((w) => w is StaggeredFadeSlide && w.index == index),
+              matching: find.byType(Opacity),
+            )
+            .first)
+        .opacity;
+
+    expect(find.byType(StaggeredFadeSlide), findsNWidgets(2));
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(opacityOf(1), lessThan(opacityOf(0)));
+    await tester.pumpAndSettle();
+    expect(opacityOf(0), 1);
+    expect(opacityOf(1), 1);
   });
 }

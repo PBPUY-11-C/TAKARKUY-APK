@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 
 import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/router/app_router.dart';
+import 'package:takarkuy_apk/core/widgets/motion.dart';
 import 'package:takarkuy_apk/features/planner/screens/plan_detail_page.dart';
 
 import '../planner_fixtures.dart';
@@ -220,5 +221,67 @@ void main() {
     final picker = tester.widget<DatePickerDialog>(find.byType(DatePickerDialog));
     expect(picker.firstDate, today);
     expect(picker.initialDate!.isBefore(today), isFalse);
+  });
+
+  group('animasi', () {
+    final budgetBar = find.byWidgetPredicate(
+      (widget) => widget is LinearProgressIndicator && widget.semanticsLabel == 'Budget terpakai',
+    );
+    double barValue(WidgetTester tester) => tester.widget<LinearProgressIndicator>(budgetBar).value!;
+
+    /// Memasang detail tanpa menunggu animasi selesai, sampai kartu budget pertama kali tampil.
+    Future<void> pumpUntilBudget(WidgetTester tester, {bool reduced = false}) async {
+      final api = ApiClient(client: MockClient((_) async => ok(detailJson)), baseUrl: 'https://api.test');
+      await tester.pumpWidget(Provider.value(
+        value: api,
+        child: MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: reduced),
+            child: child!,
+          ),
+          home: const PlanDetailPage(planId: 'f485e609-87f8-4ac3-bc2d-c0f5d3c51c76'),
+        ),
+      ));
+      for (var i = 0; i < 10 && budgetBar.evaluate().isEmpty; i++) {
+        await tester.pump();
+      }
+    }
+
+    testWidgets('bar budget mengisi mulus dari 0 ke rasio terpakai', (tester) async {
+      await pumpUntilBudget(tester);
+      expect(barValue(tester), 0);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(barValue(tester), allOf(greaterThan(0), lessThan(0.8)));
+      await tester.pumpAndSettle();
+      // Rp 120.000 dari budget Rp 150.000.
+      expect(barValue(tester), closeTo(0.8, 1e-9));
+    });
+
+    testWidgets('gerakan dikurangi: bar budget langsung penuh di rasio', (tester) async {
+      await pumpUntilBudget(tester, reduced: true);
+      expect(barValue(tester), closeTo(0.8, 1e-9));
+    });
+
+    testWidgets('pindah tab memudar ke isi baru lalu menetap', (tester) async {
+      await pumpDetail(tester, (_) => ok(detailJson));
+      expect(find.byType(TakarAnimatedSwitcher), findsWidgets);
+
+      await tester.tap(find.text('Belanja'));
+      await tester.pump(const Duration(milliseconds: 100));
+      // Di tengah transisi isi lama dan baru sama-sama ada.
+      expect(find.text('Nasi Goreng Telur Pakcoy'), findsOneWidget);
+      expect(find.text('Daftar belanja'), findsOneWidget);
+
+      await tester.pumpAndSettle();
+      expect(find.text('Nasi Goreng Telur Pakcoy'), findsNothing);
+      expect(find.text('Daftar belanja'), findsOneWidget);
+    });
+
+    testWidgets('kartu menu harian masuk bertahap', (tester) async {
+      await pumpDetail(tester, (_) => ok(detailJson));
+      final cards = find.byType(StaggeredFadeSlide);
+      expect(cards, findsNWidgets(2));
+      expect(tester.widgetList<StaggeredFadeSlide>(cards).map((card) => card.index), [0, 1]);
+    });
   });
 }

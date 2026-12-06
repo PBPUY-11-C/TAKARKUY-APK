@@ -118,7 +118,7 @@ class _InputManualPageState extends State<InputManualPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Text(
+                        Text(
                           '* Wajib diisi · Tanpa struk',
                           style: TextStyle(
                             fontSize: 13,
@@ -187,7 +187,7 @@ class _InputManualPageState extends State<InputManualPage> {
                   FilledButton(
                     onPressed: _saving ? null : _submit,
                     child: _saving
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 20,
                             height: 20,
                             child: CircularProgressIndicator(
@@ -216,7 +216,7 @@ class _InputManualPageState extends State<InputManualPage> {
     padding: const EdgeInsets.only(bottom: 8),
     child: Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w700,
         color: AppColors.ink,
@@ -239,7 +239,7 @@ class _InputManualPageState extends State<InputManualPage> {
             value: i,
             child: Text(
               labelOf(options[i]),
-              style: const TextStyle(fontSize: 14, color: AppColors.ink),
+              style: TextStyle(fontSize: 14, color: AppColors.ink),
             ),
           ),
       ],
@@ -258,14 +258,14 @@ class _InputManualPageState extends State<InputManualPage> {
                 value,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: AppColors.green,
                 ),
               ),
             ),
-            const Icon(
+            Icon(
               Icons.keyboard_arrow_down,
               size: 20,
               color: AppColors.green,

@@ -7,6 +7,7 @@ import 'package:takarkuy_apk/core/router/app_router.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
 import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
 import 'package:takarkuy_apk/core/widgets/async_state_view.dart';
+import 'package:takarkuy_apk/core/widgets/motion.dart';
 import 'package:takarkuy_apk/core/widgets/status_pill.dart';
 import 'package:takarkuy_apk/core/widgets/takar_card.dart';
 
@@ -159,7 +160,7 @@ class PlanDetailPane extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(plan.summary.title,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.4,
@@ -241,9 +242,30 @@ class PlanDetailBody extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: TabBarView(
-              children: [_ScheduleTab(plan: plan), _ShoppingTab(plan: plan), _NutritionTab(plan: plan)],
-            ),
+            child: Builder(builder: (context) {
+              final tabs = DefaultTabController.of(context);
+              return ListenableBuilder(
+                listenable: tabs,
+                // Geser kiri/kanan tetap pindah tab seperti TabBarView sebelumnya.
+                builder: (context, _) => GestureDetector(
+                  onHorizontalDragEnd: (details) {
+                    final velocity = details.primaryVelocity ?? 0;
+                    if (velocity.abs() < 300) return;
+                    tabs.animateTo((tabs.index + (velocity < 0 ? 1 : -1)).clamp(0, tabs.length - 1));
+                  },
+                  child: TakarAnimatedSwitcher(
+                    child: KeyedSubtree(
+                      key: ValueKey(tabs.index),
+                      child: switch (tabs.index) {
+                        0 => _ScheduleTab(plan: plan),
+                        1 => _ShoppingTab(plan: plan),
+                        _ => _NutritionTab(plan: plan),
+                      },
+                    ),
+                  ),
+                ),
+              );
+            }),
           ),
         ],
       ),
@@ -267,7 +289,7 @@ class _BudgetCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text('Total belanja',
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.muted)),
               ),
@@ -283,11 +305,11 @@ class _BudgetCard extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.end,
             children: [
               Text(formatRupiah(summary.total),
-                  style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: AppColors.ink)),
+                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: AppColors.ink)),
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Text('/ ${formatRupiah(summary.budget)}',
-                    style: const TextStyle(fontSize: 14, color: AppColors.muted)),
+                    style: TextStyle(fontSize: 14, color: AppColors.muted)),
               ),
             ],
           ),
@@ -296,8 +318,8 @@ class _BudgetCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppRadius.pill),
             child: TweenAnimationBuilder<double>(
               tween: Tween(begin: 0, end: summary.budgetUsed.clamp(0, 1).toDouble()),
-              duration: const Duration(milliseconds: 700),
-              curve: Curves.easeOutCubic,
+              duration: TakarMotion.of(context, const Duration(milliseconds: 700)),
+              curve: TakarMotion.curve,
               builder: (context, value, _) => LinearProgressIndicator(
                 value: value,
                 minHeight: 10,
@@ -309,7 +331,7 @@ class _BudgetCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(left >= 0 ? 'Sisa ${formatRupiah(left)}' : 'Lebih ${formatRupiah(-left)}',
-              style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+              style: TextStyle(fontSize: 13, color: AppColors.muted)),
         ],
       ),
     );
@@ -332,7 +354,7 @@ class _ScheduleTabState extends State<_ScheduleTab> {
   Widget build(BuildContext context) {
     final schedule = widget.plan.schedule;
     if (schedule.isEmpty) {
-      return const Center(child: Text('Jadwal belum tersedia.', style: TextStyle(color: AppColors.muted)));
+      return Center(child: Text('Jadwal belum tersedia.', style: TextStyle(color: AppColors.muted)));
     }
     final day = schedule[_day.clamp(0, schedule.length - 1)];
     final date = widget.plan.summary.startsOn.add(Duration(days: day.number - 1));
@@ -357,14 +379,16 @@ class _ScheduleTabState extends State<_ScheduleTab> {
           ),
         ),
         const SizedBox(height: 8),
-        Text(formatLongDate(date), style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+        Text(formatLongDate(date), style: TextStyle(fontSize: 13, color: AppColors.muted)),
         const SizedBox(height: 10),
-        AnimatedSwitcher(
-          duration: const Duration(milliseconds: 200),
+        TakarAnimatedSwitcher(
           child: Column(
             key: ValueKey(day.number),
             children: [
-              for (final meal in day.meals) ...[_MealCard(meal: meal), const SizedBox(height: 10)],
+              for (var i = 0; i < day.meals.length; i++) ...[
+                StaggeredFadeSlide(index: i, child: _MealCard(meal: day.meals[i])),
+                const SizedBox(height: 10),
+              ],
             ],
           ),
         ),
@@ -389,7 +413,7 @@ class _MealCard extends StatelessWidget {
             width: 64,
             height: 64,
             decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(AppRadius.inset)),
-            child: const Icon(Icons.soup_kitchen_outlined, color: AppColors.green),
+            child: Icon(Icons.soup_kitchen_outlined, color: AppColors.green),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -397,17 +421,17 @@ class _MealCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(meal.label,
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.green)),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.green)),
                 const SizedBox(height: 2),
                 Text(meal.name,
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.ink, height: 1.3)),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.ink, height: 1.3)),
                 const SizedBox(height: 2),
                 Text('${formatRupiah(meal.cost)} · ${meal.calories} kkal/porsi',
-                    style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+                    style: TextStyle(fontSize: 13, color: AppColors.muted)),
               ],
             ),
           ),
-          const Icon(Icons.chevron_right, color: AppColors.muted),
+          Icon(Icons.chevron_right, color: AppColors.muted),
         ],
       ),
     );
@@ -426,12 +450,12 @@ class _ShoppingTab extends StatelessWidget {
     // Total kartu budget = jumlah net_cost dibulatkan ke atas per Rp500 di server; selisihnya ditampilkan.
     final items = plan.shoppingGroups.fold(0, (sum, group) => sum + group.total);
     final rounding = plan.summary.total - items;
-    const strong = TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink);
+    final strong = TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink);
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
       children: [
-        const Text('Daftar belanja', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.ink)),
-        Text('${plan.itemCount} bahan · ${plan.days} hari', style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+        Text('Daftar belanja', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.ink)),
+        Text('${plan.itemCount} bahan · ${plan.days} hari', style: TextStyle(fontSize: 13, color: AppColors.muted)),
         const SizedBox(height: 10),
         TakarCard(
           padding: EdgeInsets.zero,
@@ -441,15 +465,15 @@ class _ShoppingTab extends StatelessWidget {
                 ExpansionTile(
                   shape: const Border(),
                   title: Text(group.name, style: strong),
-                  subtitle: Text('${group.items.length} bahan', style: const TextStyle(color: AppColors.muted)),
+                  subtitle: Text('${group.items.length} bahan', style: TextStyle(color: AppColors.muted)),
                   trailing: Text(formatRupiah(group.total), style: strong),
                   children: [
                     for (final item in group.items)
                       ListTile(
                         dense: true,
-                        title: Text(item.name, style: const TextStyle(fontSize: 14, color: AppColors.ink)),
-                        subtitle: Text(_grams(item.quantity), style: const TextStyle(fontSize: 13, color: AppColors.muted)),
-                        trailing: Text(formatRupiah(item.netCost), style: const TextStyle(fontSize: 14, color: AppColors.ink)),
+                        title: Text(item.name, style: TextStyle(fontSize: 14, color: AppColors.ink)),
+                        subtitle: Text(_grams(item.quantity), style: TextStyle(fontSize: 13, color: AppColors.muted)),
+                        trailing: Text(formatRupiah(item.netCost), style: TextStyle(fontSize: 14, color: AppColors.ink)),
                       ),
                   ],
                 ),
@@ -458,10 +482,10 @@ class _ShoppingTab extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                   child: Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text('Pembulatan estimasi', style: TextStyle(fontSize: 14, color: AppColors.muted)),
                       ),
-                      Text(formatRupiah(rounding), style: const TextStyle(fontSize: 14, color: AppColors.muted)),
+                      Text(formatRupiah(rounding), style: TextStyle(fontSize: 14, color: AppColors.muted)),
                     ],
                   ),
                 ),
@@ -469,11 +493,11 @@ class _ShoppingTab extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
                 child: Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text('Total', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.ink)),
                     ),
                     Text(formatRupiah(plan.summary.total),
-                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.ink)),
+                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.ink)),
                   ],
                 ),
               ),
@@ -504,8 +528,8 @@ class _NutritionTab extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text('Gizi per hari', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.ink)),
-                const Text('Dibanding acuan harian yang dipakai web',
+                Text('Gizi per hari', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.ink)),
+                Text('Dibanding acuan harian yang dipakai web',
                     style: TextStyle(fontSize: 13, color: AppColors.muted)),
                 const SizedBox(height: 16),
                 GridView.count(
@@ -583,9 +607,9 @@ class _SaveSheetState extends State<_SaveSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(_heading, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.ink)),
+          Text(_heading, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.ink)),
           const SizedBox(height: 4),
-          const Text('Rencana tersimpan muncul di Rencana Makan dan bisa dibuka lagi di web.',
+          Text('Rencana tersimpan muncul di Rencana Makan dan bisa dibuka lagi di web.',
               style: TextStyle(fontSize: 14, color: AppColors.muted)),
           const SizedBox(height: 16),
           TextField(
@@ -620,7 +644,7 @@ class _SaveSheetState extends State<_SaveSheet> {
                   ),
                   onPressed: detail.busy ? null : _save,
                   child: detail.busy
-                      ? const SizedBox.square(
+                      ? SizedBox.square(
                           dimension: 20,
                           child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.surface),
                         )

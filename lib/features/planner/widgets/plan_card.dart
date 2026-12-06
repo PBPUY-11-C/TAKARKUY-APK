@@ -57,10 +57,10 @@ class PlanCard extends StatelessWidget {
                     Text(plan.title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.ink)),
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.ink)),
                     const SizedBox(height: 2),
                     Text('Mulai ${formatShortDate(plan.startsOn)}',
-                        style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+                        style: TextStyle(fontSize: 13, color: AppColors.muted)),
                   ],
                 ),
               ),
@@ -71,7 +71,7 @@ class PlanCard extends StatelessWidget {
               ),
             ],
           ),
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(vertical: 12),
             child: Divider(height: 1, color: AppColors.border),
           ),
@@ -81,7 +81,7 @@ class PlanCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Total Belanja', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                    Text('Total Belanja', style: TextStyle(fontSize: 12, color: AppColors.muted)),
                     Wrap(
                       spacing: 4,
                       crossAxisAlignment: WrapCrossAlignment.end,
@@ -93,11 +93,11 @@ class PlanCard extends StatelessWidget {
                               color: over ? AppColors.danger : AppColors.ink,
                             )),
                         Text('/ ${formatRupiah(plan.budget)}',
-                            style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+                            style: TextStyle(fontSize: 13, color: AppColors.muted)),
                       ],
                     ),
                     if (over)
-                      const Text('Melebihi budget',
+                      Text('Melebihi budget',
                           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.danger)),
                   ],
                 ),

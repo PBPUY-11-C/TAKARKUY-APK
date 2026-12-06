@@ -195,7 +195,7 @@ class _CookingTimerRingState extends State<CookingTimerRing> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.auto_awesome_outlined,
                     size: 14,
                     color: AppColors.green,
@@ -206,7 +206,7 @@ class _CookingTimerRingState extends State<CookingTimerRing> {
                       'Terdeteksi ${widget.suggestedMinutes} menit dari langkah ini',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: AppColors.green,
@@ -234,7 +234,7 @@ class _CookingTimerRingState extends State<CookingTimerRing> {
                   children: [
                     Text(
                       _formattedTime,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 28,
                         fontWeight: FontWeight.w800,
                         color: AppColors.ink,
@@ -284,7 +284,7 @@ class _CookingTimerRingState extends State<CookingTimerRing> {
                 ),
               ActionChip(
                 label: const Text('Kustom'),
-                avatar: const Icon(
+                avatar: Icon(
                   Icons.edit_outlined,
                   size: 14,
                   color: AppColors.green,

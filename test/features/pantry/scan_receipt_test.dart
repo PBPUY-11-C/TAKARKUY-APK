@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -171,5 +172,119 @@ void main() {
 
       expect(find.text('Pemindaian cadangan belum tersedia.'), findsOneWidget);
     });
+  });
+
+  group('motion (Wave 3)', () {
+    Widget app(
+      Widget page, {
+      required WidgetTester tester,
+      bool reduced = false,
+    }) => MediaQuery(
+      data: MediaQueryData.fromView(tester.view)
+          .copyWith(disableAnimations: reduced),
+      child: MaterialApp(home: page),
+    );
+
+    for (final reduced in [false, true]) {
+      testWidgets(
+        'shutter mengecil saat ditekan lalu kembali (reduced: $reduced)',
+        (tester) async {
+          usePhoneScreen(tester);
+          await tester.pumpWidget(
+            app(
+              ScanReceiptPage(
+                enableCamera: false,
+                pickPhoto: (_) async => null,
+              ),
+              tester: tester,
+              reduced: reduced,
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          final shutter = find.byKey(const ValueKey('shutter'));
+          double scale() => tester
+              .widget<ScaleTransition>(
+                find.descendant(
+                  of: shutter,
+                  matching: find.byType(ScaleTransition),
+                ),
+              )
+              .scale
+              .value;
+
+          final gesture = await tester.startGesture(tester.getCenter(shutter));
+          await tester.pump();
+          if (!reduced) {
+            await tester.pump(const Duration(milliseconds: 40));
+            expect(scale(), inExclusiveRange(0.9, 1.0)); // sedang mengecil
+            await tester.pump(const Duration(milliseconds: 200));
+          }
+          expect(scale(), closeTo(0.9, 0.001));
+
+          await gesture.up();
+          await tester.pumpAndSettle();
+          expect(scale(), 1.0);
+        },
+      );
+
+      testWidgets(
+        'glow pindai hanya tampil selama OCR berjalan (reduced: $reduced)',
+        (tester) async {
+          usePhoneScreen(tester);
+          final gate = Completer<http.Response>();
+          final repo = PantryRepository(
+            ApiClient(
+              client: MockClient((_) => gate.future),
+              baseUrl: 'https://api.test',
+            ),
+          );
+          await tester.pumpWidget(
+            app(
+              ScanReceiptPage(
+                repository: repo,
+                enableCamera: false,
+                pickPhoto: (_) async => (
+                  bytes: const [1, 2, 3],
+                  filename: 'struk.jpg',
+                  contentType: 'image/jpeg',
+                ),
+              ),
+              tester: tester,
+              reduced: reduced,
+            ),
+          );
+          await tester.pumpAndSettle();
+          final glow = find.byKey(const ValueKey('scan-glow'));
+          expect(glow, findsNothing);
+
+          // Jangan pumpAndSettle selama OCR berjalan: glow & spinner berulang.
+          await tester.tap(find.byTooltip('Galeri'));
+          await tester.pump();
+          expect(glow, findsOneWidget);
+          double y() => tester
+              .widget<Transform>(
+                find.descendant(of: glow, matching: find.byType(Transform)),
+              )
+              .transform
+              .getTranslation()
+              .y;
+          final start = y();
+          await tester.pump(const Duration(milliseconds: 500));
+          if (reduced) {
+            expect(y(), start);
+          } else {
+            expect(y(), isNot(start));
+          }
+
+          gate.complete(
+            http.Response(jsonEncode({'error': 'Gagal membaca struk.'}), 503),
+          );
+          await tester.pumpAndSettle();
+          expect(glow, findsNothing);
+          expect(find.text('Gagal membaca struk.'), findsOneWidget);
+        },
+      );
+    }
   });
 }

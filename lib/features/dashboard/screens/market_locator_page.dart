@@ -134,7 +134,7 @@ class _MarketLocatorViewState extends State<_MarketLocatorView> {
                 else if (places.isEmpty && provider.error == null)
                   TakarCard(
                     child: Column(
-                      children: const [
+                      children: [
                         Icon(
                           Icons.storefront_outlined,
                           size: 36,
@@ -165,7 +165,7 @@ class _MarketLocatorViewState extends State<_MarketLocatorView> {
                 else ...[
                   Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'Daftar Pasar',
                           style: TextStyle(
@@ -177,7 +177,7 @@ class _MarketLocatorViewState extends State<_MarketLocatorView> {
                       ),
                       Text(
                         '${places.length} lokasi',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: AppColors.muted,
@@ -196,7 +196,7 @@ class _MarketLocatorViewState extends State<_MarketLocatorView> {
                   ],
                 ],
                 const SizedBox(height: 12),
-                const Text(
+                Text(
                   'Lokasi GPS dibulatkan sekitar ±1 km sebelum dikirim dan tidak disimpan di akun. '
                   'Data pasar bersumber dari OpenStreetMap dan daftar kurasi TAKARKUY.',
                   style: TextStyle(
@@ -244,22 +244,22 @@ class _SearchControls extends StatelessWidget {
                 onSubmitted: (_) => onSearchRegion(),
                 decoration: InputDecoration(
                   hintText: 'Ketik kota/kabupaten, mis. Depok',
-                  prefixIcon: const Icon(Icons.search, color: AppColors.muted),
+                  prefixIcon: Icon(Icons.search, color: AppColors.muted),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 14,
                   ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppRadius.pill),
-                    borderSide: const BorderSide(color: AppColors.border),
+                    borderSide: BorderSide(color: AppColors.border),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppRadius.pill),
-                    borderSide: const BorderSide(color: AppColors.border),
+                    borderSide: BorderSide(color: AppColors.border),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppRadius.pill),
-                    borderSide: const BorderSide(
+                    borderSide: BorderSide(
                       color: AppColors.green,
                       width: 2,
                     ),
@@ -328,7 +328,7 @@ class _MapPreviewCard extends StatelessWidget {
         color: AppColors.soft,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: AppColors.border),
-        boxShadow: const [AppColors.cardShadow],
+        boxShadow: [AppColors.cardShadow],
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
@@ -378,7 +378,7 @@ class _MapPreviewCard extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.location_on,
                     color: AppColors.green,
                     size: 20,
@@ -389,7 +389,7 @@ class _MapPreviewCard extends StatelessWidget {
                       loading ? 'Memuat lokasi pasar...' : caption,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                         color: AppColors.ink,
@@ -422,7 +422,7 @@ class _PinBadge extends StatelessWidget {
           color: highlighted ? AppColors.lime : AppColors.green,
           width: 2,
         ),
-        boxShadow: const [AppColors.cardShadow],
+        boxShadow: [AppColors.cardShadow],
       ),
       child: Icon(
         Icons.storefront,
@@ -486,12 +486,12 @@ class _ErrorNotice extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.error_outline, color: AppColors.danger, size: 20),
+          Icon(Icons.error_outline, color: AppColors.danger, size: 20),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               full,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: AppColors.danger,
@@ -520,7 +520,7 @@ class _SourceBanner extends StatelessWidget {
       ),
       child: Text(
         result.message,
-        style: const TextStyle(fontSize: 13, color: AppColors.muted),
+        style: TextStyle(fontSize: 13, color: AppColors.muted),
       ),
     );
   }
@@ -538,7 +538,7 @@ class _InitialHintCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Cari pasar bahan segar di sekitarmu',
             style: TextStyle(
               fontSize: 16,
@@ -547,7 +547,7 @@ class _InitialHintCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Ketik nama kota/kabupaten atau gunakan GPS perangkat untuk menemukan pasar tradisional dan toko bahan pangan terdekat.',
             style: TextStyle(fontSize: 14, color: AppColors.muted),
           ),
@@ -560,7 +560,7 @@ class _InitialHintCard extends StatelessWidget {
                 ActionChip(
                   label: Text(
                     city,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: AppColors.green,
@@ -607,7 +607,7 @@ class _MarketPlaceCard extends StatelessWidget {
                   color: AppColors.soft,
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.storefront_outlined,
                   color: AppColors.green,
                   size: 22,
@@ -620,7 +620,7 @@ class _MarketPlaceCard extends StatelessWidget {
                   children: [
                     Text(
                       place.name,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
                         color: AppColors.ink,
@@ -630,7 +630,7 @@ class _MarketPlaceCard extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         place.kind,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           color: AppColors.muted,
                         ),
@@ -650,17 +650,17 @@ class _MarketPlaceCard extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               place.address,
-              style: const TextStyle(fontSize: 14, color: AppColors.muted),
+              style: TextStyle(fontSize: 14, color: AppColors.muted),
             ),
           ],
           if (place.note.isNotEmpty) ...[
             const SizedBox(height: 4),
             Text(
               place.note,
-              style: const TextStyle(fontSize: 13, color: AppColors.muted),
+              style: TextStyle(fontSize: 13, color: AppColors.muted),
             ),
           ],
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(vertical: 12),
             child: Divider(height: 1, color: AppColors.border),
           ),
@@ -671,7 +671,7 @@ class _MarketPlaceCard extends StatelessWidget {
                   place.region.isNotEmpty ? place.region : 'Indonesia',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: AppColors.muted,

@@ -47,7 +47,7 @@ class _AccountProfilePageState extends State<AccountProfilePage> {
             onPressed: () => Navigator.pop(dialogContext, true),
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.danger,
-              foregroundColor: Colors.white,
+              foregroundColor: AppColors.surface,
             ),
             child: const Text('Keluar'),
           ),
@@ -81,7 +81,7 @@ class _AccountProfilePageState extends State<AccountProfilePage> {
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
               child: Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Akun',
                       style: TextStyle(
@@ -94,12 +94,12 @@ class _AccountProfilePageState extends State<AccountProfilePage> {
                   ),
                   Material(
                     color: AppColors.surface,
-                    shape: const CircleBorder(
+                    shape: CircleBorder(
                       side: BorderSide(color: AppColors.border),
                     ),
                     child: IconButton(
                       tooltip: 'Pengaturan',
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.settings_outlined,
                         color: AppColors.ink,
                       ),
@@ -142,7 +142,7 @@ class _ProfileSummary extends StatelessWidget {
   final bool loggingOut;
   final VoidCallback onLogout;
 
-  static const _caption = TextStyle(
+  static final _caption = TextStyle(
     color: AppColors.muted,
     fontSize: 12,
     fontWeight: FontWeight.w800,
@@ -171,7 +171,7 @@ class _ProfileSummary extends StatelessWidget {
               children: [
                 Container(
                   padding: const EdgeInsets.all(3),
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.fromBorderSide(
                       BorderSide(color: AppColors.green, width: 2),
@@ -196,10 +196,10 @@ class _ProfileSummary extends StatelessWidget {
                         shape: BoxShape.circle,
                         border: Border.all(color: AppColors.surface, width: 2),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.check,
                         size: 15,
-                        color: Colors.white,
+                        color: AppColors.surface,
                       ),
                     ),
                   ),
@@ -211,7 +211,7 @@ class _ProfileSummary extends StatelessWidget {
           Text(
             name.isEmpty ? username : name,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.ink,
               fontSize: 20,
               fontWeight: FontWeight.w800,
@@ -224,7 +224,7 @@ class _ProfileSummary extends StatelessWidget {
               if (email.isNotEmpty) email,
             ].join(' · '),
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.muted, fontSize: 14),
+            style: TextStyle(color: AppColors.muted, fontSize: 14),
           ),
           const SizedBox(height: 20),
           TakarCard(
@@ -244,7 +244,7 @@ class _ProfileSummary extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('PREFERENSI MAKANANMU', style: _caption),
+                Text('PREFERENSI MAKANANMU', style: _caption),
                 _tags(
                   'Target Gizi',
                   selectedLabels(targetLabels, list('targets')),
@@ -268,7 +268,7 @@ class _ProfileSummary extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(horizontal: 16),
                   child: Text('DAPUR & LOKASI', style: _caption),
                 ),
@@ -278,7 +278,7 @@ class _ProfileSummary extends StatelessWidget {
                   'Resep Saya',
                   AppRoutes.myRecipes,
                 ),
-                const Divider(height: 1, indent: 72, color: AppColors.border),
+                Divider(height: 1, indent: 72, color: AppColors.border),
                 _menu(
                   context,
                   Icons.storefront_outlined,
@@ -309,7 +309,7 @@ class _ProfileSummary extends StatelessWidget {
     );
   }
 
-  static const _divider = SizedBox(
+  static final _divider = SizedBox(
     height: 36,
     child: VerticalDivider(width: 1, color: AppColors.border),
   );
@@ -323,7 +323,7 @@ class _ProfileSummary extends StatelessWidget {
         children: [
           Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.ink,
               fontSize: 18,
               fontWeight: FontWeight.w800,
@@ -332,7 +332,7 @@ class _ProfileSummary extends StatelessWidget {
           Text(
             label,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.muted, fontSize: 12),
+            style: TextStyle(color: AppColors.muted, fontSize: 12),
           ),
         ],
       ),
@@ -347,7 +347,7 @@ class _ProfileSummary extends StatelessWidget {
           children: [
             Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.ink,
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
@@ -355,7 +355,7 @@ class _ProfileSummary extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             if (values.isEmpty)
-              const Text(
+              Text(
                 'Belum diatur',
                 style: TextStyle(color: AppColors.muted, fontSize: 13),
               )
@@ -390,13 +390,13 @@ class _ProfileSummary extends StatelessWidget {
     ),
     title: Text(
       title,
-      style: const TextStyle(
+      style: TextStyle(
         color: AppColors.ink,
         fontSize: 15,
         fontWeight: FontWeight.w700,
       ),
     ),
-    trailing: const Icon(Icons.chevron_right, color: AppColors.muted),
+    trailing: Icon(Icons.chevron_right, color: AppColors.muted),
     onTap: () => openRoute(context, route),
   );
 }

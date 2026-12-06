@@ -38,7 +38,7 @@ Future<StockFilter?> showExpiryFilterSheet(
               children: [
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Filter Kedaluwarsa',
                         style: TextStyle(
@@ -51,12 +51,12 @@ Future<StockFilter?> showExpiryFilterSheet(
                     IconButton(
                       tooltip: 'Tutup',
                       onPressed: () => Navigator.pop(sheetContext),
-                      icon: const Icon(Icons.close, color: AppColors.ink),
+                      icon: Icon(Icons.close, color: AppColors.ink),
                     ),
                   ],
                 ),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   'Perkiraan kedaluwarsa mengikuti lokasi simpan dan tanggal belanja (WIB).',
                   style: TextStyle(fontSize: 14, color: AppColors.muted),
                 ),
@@ -73,7 +73,7 @@ Future<StockFilter?> showExpiryFilterSheet(
                             ChoiceChip(
                               label: Text(
                                 '${f.label} (${countFor(f)})',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.green,
@@ -90,7 +90,7 @@ Future<StockFilter?> showExpiryFilterSheet(
                         count == 0
                             ? _emptyMessage(selected)
                             : '$count bahan ditemukan pada filter ini.',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           color: AppColors.ink,
                         ),
@@ -118,7 +118,7 @@ Future<StockFilter?> showExpiryFilterSheet(
                             color: AppColors.canvas,
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Text(
+                          child: Text(
                             '• Kulkas menjaga kesegaran sayur, buah, dan protein lebih lama.\n'
                             '• Freezer cocok untuk daging dan bahan beku jangka panjang.\n'
                             '• Suhu ruang cocok untuk bahan kering, beras, dan bumbu.',
