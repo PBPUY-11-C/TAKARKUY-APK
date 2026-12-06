@@ -1,358 +1,923 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+
+import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/router/app_navigation.dart';
 import 'package:takarkuy_apk/core/router/app_router.dart';
+import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/utils/format_utils.dart';
+import 'package:takarkuy_apk/core/widgets/async_state_view.dart';
+import 'package:takarkuy_apk/core/widgets/brand_avatar.dart';
+import 'package:takarkuy_apk/core/widgets/recipe_grid_card.dart';
+import 'package:takarkuy_apk/core/widgets/status_pill.dart';
+import 'package:takarkuy_apk/core/widgets/takar_card.dart';
 import 'package:takarkuy_apk/features/akun/data/auth_state.dart';
-import 'package:takarkuy_apk/features/recipe_book/screens/recipe_list_page.dart';
-import 'package:takarkuy_apk/features/dashboard/screens/my_recipes_page.dart';
-import 'package:takarkuy_apk/features/pantry/pantry_page.dart';
-import 'package:takarkuy_apk/features/planner/planner_page.dart';
 
-const Color primaryGreen = Color(0xFF007452);
-const Color darkGreen = Color(0xFF005B40);
-const Color mutedColor = Color(0xFF64736E);
-const Color borderColor = Color(0xFFE3ECE7);
-const Color textColor = Color(0xFF172A22);
-const Color pageColor = Color(0xFFF3F8F5);
-const Color paleGreen = Color(0xFFEAF4EE);
+import '../data/dashboard_models.dart';
+import '../providers/dashboard_provider.dart';
 
-class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key});
+export 'market_locator_page.dart';
 
-  @override
-  State<DashboardScreen> createState() => _DashboardScreenState();
-}
+/// Beranda utama TAKARKUY (Modul 5), terhubung ke `/api/dashboard/summary/`
+/// dan `/api/pantry/recipes/?servings=2`.
+class DashboardScreen extends StatelessWidget {
+  const DashboardScreen({super.key, this.repository});
 
-class _DashboardScreenState extends State<DashboardScreen> {
-  int _selectedIndex = 0;
+  /// Opsional untuk tes widget; kosongkan untuk memakai `ApiClient` dari Provider.
+  final DashboardRepository? repository;
 
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      DashboardHome(
-        onOpenRecipes: () => setState(() => _selectedIndex = 1),
-        onOpenMarket: () => setState(() => _selectedIndex = 2),
-      ),
-      const MyRecipesPage(),
-      const MarketLocatorPage(),
-    ];
+    return ChangeNotifierProvider(
+      create: (context) => DashboardProvider(
+        repository ?? DashboardRepository(context.read<ApiClient?>() ?? ApiClient()),
+      )..load(),
+      child: const _DashboardView(),
+    );
+  }
+}
+
+class _DashboardView extends StatelessWidget {
+  const _DashboardView();
+
+  void _goTab(BuildContext context, String path) {
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      router.go(path);
+    } else {
+      Navigator.pushNamed(context, path);
+    }
+  }
+
+  void _pushSub(BuildContext context, String path) => openRoute(context, path);
+
+  @override
+  Widget build(BuildContext context) {
+    final dashboard = context.watch<DashboardProvider>();
+    final auth = context.watch<AuthState?>();
+    final summary = dashboard.summary;
+
+    final rawName =
+        (auth?.profile?['full_name'] as String?)?.trim().isNotEmpty == true
+            ? (auth!.profile!['full_name'] as String).trim()
+            : (auth?.username?.trim().isNotEmpty == true
+                  ? auth!.username!.trim()
+                  : 'Penakar');
+    final firstName = rawName.split(RegExp(r'\s+')).first;
+    final avatarKey = auth?.profile?['avatar'] as String?;
 
     return Scaffold(
-      backgroundColor: pageColor,
-      body: IndexedStack(index: _selectedIndex, children: pages),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _selectedIndex,
-        onTap: (index) => setState(() => _selectedIndex = index),
-        selectedItemColor: primaryGreen,
-        unselectedItemColor: mutedColor,
-        backgroundColor: Colors.white,
-        type: BottomNavigationBarType.fixed,
-        selectedFontSize: 12,
-        unselectedFontSize: 12,
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.dashboard_outlined),
-            activeIcon: Icon(Icons.dashboard),
-            label: 'Dashboard',
+      body: SafeArea(
+        child: AsyncStateView(
+          loading: dashboard.loading,
+          hasData: dashboard.hasData,
+          error: dashboard.error,
+          onRetry: dashboard.load,
+          builder: (context) {
+            final data = summary ?? const DashboardSummary();
+            return RefreshIndicator(
+              onRefresh: dashboard.load,
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 960),
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+                    children: [
+                      _DashboardHeader(
+                        displayName: firstName,
+                        avatarKey: avatarKey,
+                        today: data.today,
+                        activePlanCount: data.plans.length,
+                        onOpenMarkets: () => _pushSub(context, AppRoutes.markets),
+                        onOpenMyRecipes: () => _pushSub(context, AppRoutes.myRecipes),
+                      ),
+                      const SizedBox(height: 16),
+                      _SearchBarPill(
+                        onTap: () => _goTab(context, AppRoutes.resep),
+                      ),
+                      const SizedBox(height: 16),
+                      _HeroPlanBanner(
+                        summary: data,
+                        onOpenPlan: (id) =>
+                            _pushSub(context, AppRoutes.plannerDetail(id)),
+                        onCreatePlan: () =>
+                            _pushSub(context, AppRoutes.plannerNew),
+                      ),
+                      const SizedBox(height: 18),
+                      _QuickActionRow(
+                        onCreatePlan: () =>
+                            _pushSub(context, AppRoutes.plannerNew),
+                        onScanReceipt: () =>
+                            _pushSub(context, AppRoutes.pantryScan),
+                        onMyRecipes: () =>
+                            _pushSub(context, AppRoutes.myRecipes),
+                        onMarkets: () => _pushSub(context, AppRoutes.markets),
+                        onMenuIdeas: () => _goTab(context, AppRoutes.pantry),
+                      ),
+                      const SizedBox(height: 18),
+                      _KitchenStatStrip(
+                        summary: data,
+                        onTapPlans: () => _goTab(context, AppRoutes.planner),
+                        onTapPantry: () => _goTab(context, AppRoutes.pantry),
+                        onTapHistory: () => _goTab(context, AppRoutes.resep),
+                        onTapMyRecipes: () =>
+                            _pushSub(context, AppRoutes.myRecipes),
+                      ),
+                      const SizedBox(height: 22),
+                      _SectionTitleRow(
+                        title: 'Segera Digunakan',
+                        actionLabel: 'Pantry →',
+                        onAction: () => _goTab(context, AppRoutes.pantry),
+                      ),
+                      const SizedBox(height: 10),
+                      _UrgentStockSection(
+                        batches: data.stockGroups.urgent,
+                        onOpenPantry: () => _goTab(context, AppRoutes.pantry),
+                      ),
+                      const SizedBox(height: 22),
+                      _SectionTitleRow(
+                        title: 'Resep dari bahanmu',
+                        actionLabel: 'lihat semua',
+                        onAction: () => _goTab(context, AppRoutes.resep),
+                      ),
+                      const SizedBox(height: 10),
+                      _PantryRecipeGridSection(
+                        suggestions: dashboard.suggestions,
+                        onOpenRecipe: (code) =>
+                            _pushSub(context, AppRoutes.resepDetail(code)),
+                        onBrowseRecipes: () => _goTab(context, AppRoutes.resep),
+                      ),
+                      const SizedBox(height: 22),
+                      _SectionTitleRow(
+                        title: 'Terakhir Dimasak',
+                        actionLabel: 'Semua →',
+                        onAction: () => _goTab(context, AppRoutes.resep),
+                      ),
+                      const SizedBox(height: 10),
+                      _RecentCookingSection(
+                        entries: data.recentCooking,
+                        onOpenRecipe: (code) =>
+                            _pushSub(context, AppRoutes.resepDetail(code)),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _DashboardHeader extends StatelessWidget {
+  const _DashboardHeader({
+    required this.displayName,
+    required this.avatarKey,
+    required this.today,
+    required this.activePlanCount,
+    required this.onOpenMarkets,
+    required this.onOpenMyRecipes,
+  });
+
+  final String displayName;
+  final String? avatarKey;
+  final DateTime? today;
+  final int activePlanCount;
+  final VoidCallback onOpenMarkets;
+  final VoidCallback onOpenMyRecipes;
+
+  @override
+  Widget build(BuildContext context) {
+    final dateText = today == null ? 'Hari ini (WIB)' : _formatIndoDate(today!);
+    final planNote = activePlanCount > 0
+        ? '$activePlanCount rencana aktif hari ini'
+        : 'Belum ada rencana aktif hari ini';
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        BrandAvatar(avatarKey: avatarKey, name: displayName, size: 46),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Text(
+                    'DASHBOARD',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.0,
+                      color: AppColors.muted,
+                    ),
+                  ),
+                  const Text(
+                    ' · ',
+                    style: TextStyle(fontSize: 12, color: AppColors.muted),
+                  ),
+                  Flexible(
+                    child: Text(
+                      dateText,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Hai, $displayName 👋',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.4,
+                  color: AppColors.ink,
+                ),
+              ),
+              Text(
+                planNote,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.muted,
+                ),
+              ),
+            ],
           ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.menu_book_outlined),
-            activeIcon: Icon(Icons.menu_book),
-            label: 'Resep Saya',
+        ),
+        const SizedBox(width: 8),
+        _CircleHeaderButton(
+          tooltip: 'Pasar Terdekat',
+          icon: Icons.location_on_outlined,
+          onTap: onOpenMarkets,
+        ),
+        const SizedBox(width: 8),
+        _CircleHeaderButton(
+          tooltip: 'Resep Saya',
+          icon: Icons.menu_book_outlined,
+          onTap: onOpenMyRecipes,
+        ),
+      ],
+    );
+  }
+}
+
+class _CircleHeaderButton extends StatelessWidget {
+  const _CircleHeaderButton({
+    required this.tooltip,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: AppColors.surface,
+        shape: const CircleBorder(side: BorderSide(color: AppColors.border)),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Icon(icon, color: AppColors.green, size: 22),
           ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.location_on_outlined),
-            activeIcon: Icon(Icons.location_on),
-            label: 'Market',
+        ),
+      ),
+    );
+  }
+}
+
+class _SearchBarPill extends StatelessWidget {
+  const _SearchBarPill({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        side: const BorderSide(color: AppColors.border),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        onTap: onTap,
+        child: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          child: Row(
+            children: [
+              Icon(Icons.search, color: AppColors.muted, size: 20),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Cari resep hemat atau bahan dapur...',
+                  style: TextStyle(fontSize: 14, color: AppColors.muted),
+                ),
+              ),
+            ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HeroPlanBanner extends StatelessWidget {
+  const _HeroPlanBanner({
+    required this.summary,
+    required this.onOpenPlan,
+    required this.onCreatePlan,
+  });
+
+  final DashboardSummary summary;
+  final ValueChanged<String> onOpenPlan;
+  final VoidCallback onCreatePlan;
+
+  @override
+  Widget build(BuildContext context) {
+    final activePlan = summary.plans.isNotEmpty ? summary.plans.first : null;
+    final draft = summary.unsavedDraft;
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [AppColors.green, AppColors.greenMid],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: const [AppColors.cardShadow],
+      ),
+      child: activePlan != null
+          ? _ActivePlanHeroContent(
+              plan: activePlan,
+              onOpen: () => onOpenPlan(activePlan.id),
+            )
+          : draft != null
+          ? _DraftHeroContent(draft: draft, onOpen: () => onOpenPlan(draft.id))
+          : _EmptyPlanHeroContent(onCreatePlan: onCreatePlan),
+    );
+  }
+}
+
+class _ActivePlanHeroContent extends StatelessWidget {
+  const _ActivePlanHeroContent({required this.plan, required this.onOpen});
+
+  final DashboardPlan plan;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final remainingText = plan.remaining == null
+        ? 'Estimasi budget belum tersedia'
+        : plan.overBudget
+        ? 'Melebihi budget ${formatRupiah(plan.remaining!)}'
+        : 'Estimasi sisa budget ${formatRupiah(plan.remaining!)}';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.lime,
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+              ),
+              child: const Text(
+                'Menu Hari Ini',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.green,
+                ),
+              ),
+            ),
+            const Spacer(),
+            Text(
+              '${plan.todayMeals.length} jadwal',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppColors.soft,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Text(
+          plan.title,
+          style: const TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
+            color: AppColors.surface,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          remainingText,
+          style: const TextStyle(fontSize: 14, color: AppColors.soft),
+        ),
+        if (plan.todayMeals.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          for (final meal in plan.todayMeals.take(3))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.restaurant_menu,
+                    size: 16,
+                    color: AppColors.lime,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '${meal.label} · ${meal.name}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.surface,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+        const SizedBox(height: 12),
+        FilledButton(
+          onPressed: onOpen,
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.lime,
+            foregroundColor: AppColors.green,
+            minimumSize: const Size(0, 44),
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+          ),
+          child: const Text(
+            'Buka Rencana →',
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DraftHeroContent extends StatelessWidget {
+  const _DraftHeroContent({required this.draft, required this.onOpen});
+
+  final DashboardDraft draft;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: AppColors.lime,
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+          ),
+          child: const Text(
+            'Lanjutkan Draft',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              color: AppColors.green,
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          draft.title,
+          style: const TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
+            color: AppColors.surface,
+          ),
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          'Ada rencana makan yang belum disimpan ke jadwalmu.',
+          style: TextStyle(fontSize: 14, color: AppColors.soft),
+        ),
+        const SizedBox(height: 14),
+        FilledButton(
+          onPressed: onOpen,
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.lime,
+            foregroundColor: AppColors.green,
+            minimumSize: const Size(0, 44),
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+          ),
+          child: const Text(
+            'Buka & Simpan →',
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _EmptyPlanHeroContent extends StatelessWidget {
+  const _EmptyPlanHeroContent({required this.onCreatePlan});
+
+  final VoidCallback onCreatePlan;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: AppColors.lime,
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+          ),
+          child: const Text(
+            'Budget Meal Planner',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              color: AppColors.green,
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        const Text(
+          'Belum ada jadwal makan hari ini',
+          style: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
+            color: AppColors.surface,
+          ),
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          'Susun menu harian sesuai budget dan stok dapurmu agar hemat tanpa sisa.',
+          style: TextStyle(fontSize: 14, color: AppColors.soft),
+        ),
+        const SizedBox(height: 14),
+        FilledButton(
+          onPressed: onCreatePlan,
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.lime,
+            foregroundColor: AppColors.green,
+            minimumSize: const Size(0, 44),
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+          ),
+          child: const Text(
+            'Susun Rencana Makan',
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _QuickActionRow extends StatelessWidget {
+  const _QuickActionRow({
+    required this.onCreatePlan,
+    required this.onScanReceipt,
+    required this.onMyRecipes,
+    required this.onMarkets,
+    required this.onMenuIdeas,
+  });
+
+  final VoidCallback onCreatePlan;
+  final VoidCallback onScanReceipt;
+  final VoidCallback onMyRecipes;
+  final VoidCallback onMarkets;
+  final VoidCallback onMenuIdeas;
+
+  @override
+  Widget build(BuildContext context) {
+    final actions = [
+      (icon: Icons.calendar_month_outlined, label: 'Buat Plan', onTap: onCreatePlan),
+      (icon: Icons.document_scanner_outlined, label: 'Pindai Struk', onTap: onScanReceipt),
+      (icon: Icons.menu_book_outlined, label: 'Resep Saya', onTap: onMyRecipes),
+      (icon: Icons.storefront_outlined, label: 'Pasar', onTap: onMarkets),
+      (icon: Icons.auto_awesome_outlined, label: 'Ide Menu', onTap: onMenuIdeas),
+    ];
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (var i = 0; i < actions.length; i++) ...[
+            if (i > 0) const SizedBox(width: 12),
+            SizedBox(
+              width: 78,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: actions[i].onTap,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 54,
+                        height: 54,
+                        decoration: BoxDecoration(
+                          color: AppColors.soft,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Icon(
+                          actions[i].icon,
+                          color: AppColors.green,
+                          size: 24,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        actions[i].label,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 }
 
-// ===============================
-// DASHBOARD HOME
-// ===============================
-
-class DashboardHome extends StatelessWidget {
-  final VoidCallback onOpenRecipes;
-  final VoidCallback onOpenMarket;
-
-  const DashboardHome({
-    super.key,
-    required this.onOpenRecipes,
-    required this.onOpenMarket,
+class _KitchenStatStrip extends StatelessWidget {
+  const _KitchenStatStrip({
+    required this.summary,
+    required this.onTapPlans,
+    required this.onTapPantry,
+    required this.onTapHistory,
+    required this.onTapMyRecipes,
   });
+
+  final DashboardSummary summary;
+  final VoidCallback onTapPlans;
+  final VoidCallback onTapPantry;
+  final VoidCallback onTapHistory;
+  final VoidCallback onTapMyRecipes;
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: LayoutBuilder(
-        builder: (context, viewport) {
-          final bool isWide = viewport.maxWidth >= 760;
+    final stats = [
+      (
+        label: 'Rencana Aktif',
+        value: '${summary.plans.length}',
+        unit: 'rencana',
+        onTap: onTapPlans,
+      ),
+      (
+        label: 'Segera Habis',
+        value: '${summary.stockCounts.soon}',
+        unit: 'batch',
+        onTap: onTapPantry,
+      ),
+      (
+        label: 'Total Masak',
+        value: '${summary.cookingCount}',
+        unit: 'kali',
+        onTap: onTapHistory,
+      ),
+      (
+        label: 'Resep Saya',
+        value: '${summary.myRecipeCount}',
+        unit: 'resep',
+        onTap: onTapMyRecipes,
+      ),
+    ];
 
-          return SingleChildScrollView(
-            padding: EdgeInsets.symmetric(
-              horizontal: isWide ? 28 : 16,
-              vertical: isWide ? 22 : 16,
-            ),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1120),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const _BrandHeader(),
-                    SizedBox(height: isWide ? 28 : 22),
-
-                    _GreetingHeader(isWide: isWide, onOpenMarket: onOpenMarket),
-                    SizedBox(height: isWide ? 22 : 18),
-
-                    const SectionHeading(title: 'Ringkasan Dapur'),
-                    const SizedBox(height: 10),
-
-                    GridView.count(
-                      crossAxisCount: isWide ? 4 : 2,
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      crossAxisSpacing: 10,
-                      mainAxisSpacing: 10,
-                      childAspectRatio: isWide ? 2.05 : 1.65,
-                      children: const [
-                        SummaryCard(
-                          title: 'Rencana aktif hari ini',
-                          value: '0',
-                          suffix: '',
-                          icon: Icons.calendar_month_outlined,
-                        ),
-                        SummaryCard(
-                          title: 'Segera digunakan',
-                          value: '0',
-                          suffix: ' bahan',
-                          icon: Icons.access_time,
-                        ),
-                        SummaryCard(
-                          title: 'Total masak',
-                          value: '0',
-                          suffix: ' kali',
-                          icon: Icons.check_circle_outline,
-                        ),
-                        SummaryCard(
-                          title: 'Resep Saya',
-                          value: '0',
-                          suffix: ' resep',
-                          icon: Icons.menu_book_outlined,
-                        ),
-                      ],
-                    ),
-
-                    SizedBox(height: isWide ? 20 : 22),
-                    const SectionHeading(title: 'Pintasan Modul'),
-                    const SizedBox(height: 10),
-
-                    GridView.count(
-                      crossAxisCount: isWide ? 4 : 2,
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      crossAxisSpacing: 10,
-                      mainAxisSpacing: 10,
-                      childAspectRatio: isWide ? 2.55 : 2.0,
-                      children: [
-                        ShortcutCard(
-                          title: 'Meal Planner',
-                          subtitle: 'Susun menu dan budget',
-                          icon: Icons.calendar_month_outlined,
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const PlannerPage(),
-                            ),
-                          ),
-                        ),
-                        ShortcutCard(
-                          title: 'Pantry',
-                          subtitle: 'Cek stok dapur',
-                          icon: Icons.kitchen_outlined,
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const PantryPage(),
-                            ),
-                          ),
-                        ),
-                        ShortcutCard(
-                          title: 'Resep',
-                          subtitle: 'Cari dan catat masak',
-                          icon: Icons.menu_book_outlined,
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => const RecipeListPage(),
-                              ),
-                            );
-                          },
-                        ),
-                        ShortcutCard(
-                          title: 'Tambah resep',
-                          subtitle: 'Simpan resep andalanmu',
-                          icon: Icons.add,
-                          isNew: true,
-                          onTap: onOpenRecipes,
-                        ),
-                      ],
-                    ),
-
-                    SizedBox(height: isWide ? 18 : 20),
-
-                    if (isWide)
-                      const Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            flex: 6,
-                            child: DashboardPanel(
-                              title: 'Menu Hari Ini',
-                              action: 'Rencana →',
-                              child: EmptyState(
-                                icon: Icons.restaurant_menu_outlined,
-                                message: 'Belum ada rencana untuk hari ini.',
-                              ),
-                            ),
-                          ),
-                          SizedBox(width: 12),
-                          Expanded(
-                            flex: 4,
-                            child: DashboardPanel(
-                              title: '7 Hari ke Depan',
-                              action: 'Rencana →',
-                              child: EmptyState(
-                                icon: Icons.calendar_month_outlined,
-                                message: 'Belum ada jadwal minggu ini.',
-                              ),
-                            ),
-                          ),
-                        ],
-                      )
-                    else
-                      const Column(
-                        children: [
-                          DashboardPanel(
-                            title: 'Menu Hari Ini',
-                            action: 'Rencana →',
-                            child: EmptyState(
-                              icon: Icons.restaurant_menu_outlined,
-                              message: 'Belum ada rencana untuk hari ini.',
-                            ),
-                          ),
-                          SizedBox(height: 12),
-                          DashboardPanel(
-                            title: '7 Hari ke Depan',
-                            action: 'Rencana →',
-                            child: EmptyState(
-                              icon: Icons.calendar_month_outlined,
-                              message: 'Belum ada jadwal minggu ini.',
-                            ),
-                          ),
-                        ],
-                      ),
-
-                    const SizedBox(height: 12),
-
-                    DashboardPanel(
-                      title: 'Resep Saya',
-                      action: '+ Tambah resep',
-                      onAction: onOpenRecipes,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const EmptyState(
-                            icon: Icons.menu_book_outlined,
-                            message: 'Belum ada resep tersimpan.',
-                          ),
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: OutlinedButton.icon(
-                              onPressed: onOpenRecipes,
-                              icon: const Icon(Icons.add, size: 17),
-                              label: const Text('Buat resep baru'),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: primaryGreen,
-                                visualDensity: VisualDensity.compact,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    if (isWide)
-                      const Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: DashboardPanel(
-                              title: 'Segera Digunakan',
-                              action: 'Pantry →',
-                              child: EmptyState(
-                                icon: Icons.inventory_2_outlined,
-                                message: 'Tidak ada bahan yang mendekati tanggal kedaluwarsa.',
-                              ),
-                            ),
-                          ),
-                          SizedBox(width: 12),
-                          Expanded(
-                            child: DashboardPanel(
-                              title: 'Terakhir Dimasak',
-                              action: 'Semua →',
-                              child: EmptyState(
-                                icon: Icons.history,
-                                message:
-                                    'Masakan yang dicatat akan tampil di sini.',
-                              ),
-                            ),
-                          ),
-                        ],
-                      )
-                    else
-                      const Column(
-                        children: [
-                          DashboardPanel(
-                            title: 'Segera Digunakan',
-                            action: 'Pantry →',
-                            child: EmptyState(
-                              icon: Icons.inventory_2_outlined,
-                              message: 'Tidak ada bahan yang mendekati tanggal kedaluwarsa.',
-                            ),
-                          ),
-                          SizedBox(height: 12),
-                          DashboardPanel(
-                            title: 'Terakhir Dimasak',
-                            action: 'Semua →',
-                            child: EmptyState(
-                              icon: Icons.history,
-                              message:
-                                  'Masakan yang dicatat akan tampil di sini.',
-                            ),
-                          ),
-                        ],
-                      ),
-
-                    const SizedBox(height: 22),
-
-                    const Center(
-                      child: Text(
-                        'TAKARKUY · Tata Kelola Anggaran dan Resep, Kuy!',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: mutedColor, fontSize: 10),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                  ],
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: stats.length,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        childAspectRatio: 1.9,
+      ),
+      itemBuilder: (context, index) {
+        final stat = stats[index];
+        return TakarCard(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          onTap: stat.onTap,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                stat.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.muted,
                 ),
+              ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(
+                    stat.value,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      stat.unit,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _SectionTitleRow extends StatelessWidget {
+  const _SectionTitleRow({
+    required this.title,
+    required this.actionLabel,
+    required this.onAction,
+  });
+
+  final String title;
+  final String actionLabel;
+  final VoidCallback onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: AppColors.ink,
+            ),
+          ),
+        ),
+        TextButton(
+          onPressed: onAction,
+          child: Text(
+            actionLabel,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: AppColors.green,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _UrgentStockSection extends StatelessWidget {
+  const _UrgentStockSection({
+    required this.batches,
+    required this.onOpenPantry,
+  });
+
+  final List<DashboardStockBatch> batches;
+  final VoidCallback onOpenPantry;
+
+  @override
+  Widget build(BuildContext context) {
+    if (batches.isEmpty) {
+      return TakarCard(
+        onTap: onOpenPantry,
+        child: const Row(
+          children: [
+            Icon(Icons.check_circle_outline, color: AppColors.green, size: 24),
+            SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Semua bahan dapurmu masih aman. Belum ada stok yang segera kedaluwarsa.',
+                style: TextStyle(fontSize: 14, color: AppColors.muted),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return SizedBox(
+      height: 126,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: batches.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 12),
+        itemBuilder: (context, index) {
+          final batch = batches[index];
+          final days = batch.daysLeft;
+          final (label, tone) = days == null
+              ? ('Belum tahu', StatusPillTone.neutral)
+              : days < 0
+              ? ('Kedaluwarsa', StatusPillTone.danger)
+              : days == 0
+              ? ('Hari ini', StatusPillTone.warn)
+              : ('$days hari lagi', StatusPillTone.warn);
+
+          return SizedBox(
+            width: 196,
+            child: TakarCard(
+              padding: const EdgeInsets.all(14),
+              onTap: onOpenPantry,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  StatusPill(label: label, tone: tone),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        batch.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        batch.quantityText,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppColors.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           );
@@ -362,429 +927,163 @@ class DashboardHome extends StatelessWidget {
   }
 }
 
-// ===============================
-// HEADER
-// ===============================
+class _PantryRecipeGridSection extends StatelessWidget {
+  const _PantryRecipeGridSection({
+    required this.suggestions,
+    required this.onOpenRecipe,
+    required this.onBrowseRecipes,
+  });
 
-class _BrandHeader extends StatelessWidget {
-  const _BrandHeader();
-
-  @override
-  Widget build(BuildContext context) {
-    final authenticated = context.watch<AuthState?>()?.isAuthenticated ?? false;
-    return Row(
-      children: [
-        Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            color: darkGreen,
-            borderRadius: BorderRadius.circular(9),
-          ),
-          child: const Icon(
-            Icons.restaurant_menu,
-            color: Colors.white,
-            size: 19,
-          ),
-        ),
-        const SizedBox(width: 9),
-        const Text(
-          'TAKARKUY',
-          style: TextStyle(
-            color: darkGreen,
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 0.2,
-          ),
-        ),
-        const Spacer(),
-        IconButton(
-          tooltip: authenticated ? 'Akun Saya' : 'MasukKuy',
-          onPressed: () => openRoute(
-            context,
-            authenticated ? AppRoutes.account : AppRoutes.login,
-          ),
-          icon: const Icon(Icons.person_outline, color: darkGreen),
-        ),
-      ],
-    );
-  }
-}
-
-class _GreetingHeader extends StatelessWidget {
-  final bool isWide;
-  final VoidCallback onOpenMarket;
-
-  const _GreetingHeader({required this.isWide, required this.onOpenMarket});
+  final List<DashboardRecipeSuggestion> suggestions;
+  final ValueChanged<String> onOpenRecipe;
+  final VoidCallback onBrowseRecipes;
 
   @override
   Widget build(BuildContext context) {
-    const greeting = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'DASHBOARD',
-          style: TextStyle(
-            color: mutedColor,
-            fontSize: 10,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 1.3,
-          ),
+    if (suggestions.isEmpty) {
+      return TakarCard(
+        onTap: onBrowseRecipes,
+        child: const Row(
+          children: [
+            Icon(Icons.restaurant_menu, color: AppColors.green, size: 24),
+            SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Tambahkan bahan ke Pantry untuk melihat ide resep otomatis dari stokmu.',
+                style: TextStyle(fontSize: 14, color: AppColors.muted),
+              ),
+            ),
+          ],
         ),
-        SizedBox(height: 5),
-        Text(
-          'Hai, selamat datang 👋',
-          style: TextStyle(
-            color: textColor,
-            fontSize: 23,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        SizedBox(height: 4),
-        Text(
-          'Yuk, atur makanan dan belanja hematmu.',
-          style: TextStyle(color: mutedColor, fontSize: 12),
-        ),
-      ],
-    );
+      );
+    }
 
-    final marketButton = OutlinedButton.icon(
-      onPressed: onOpenMarket,
-      icon: const Icon(Icons.location_on_outlined, size: 17),
-      label: const Text('Cari pasar terdekat'),
-      style: OutlinedButton.styleFrom(
-        foregroundColor: darkGreen,
-        backgroundColor: Colors.white,
-        side: const BorderSide(color: borderColor),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
-        textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+    final visible = suggestions.take(4).toList();
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: visible.length,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
+        mainAxisExtent: 256,
       ),
-    );
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (isWide && constraints.maxWidth >= 760) {
-          return Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(child: greeting),
-              const SizedBox(width: 12),
-              marketButton,
-            ],
-          );
-        }
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [greeting, const SizedBox(height: 12), marketButton],
+      itemBuilder: (context, index) {
+        final item = visible[index];
+        final isComplete = item.complete;
+        final statusLabel = isComplete
+            ? 'Semua bahan tersedia'
+            : 'butuh ${item.missingIngredients} bahan tambahan';
+        return RecipeGridCard(
+          title: item.name,
+          subtitle: 'Cocok ${item.coveragePercent}% · ${item.maxServings} porsi',
+          statusLabel: statusLabel,
+          statusTone: isComplete ? StatusPillTone.safe : StatusPillTone.warn,
+          statusIcon: isComplete ? Icons.check_circle : Icons.add_circle,
+          onTap: () => onOpenRecipe(item.recipeCode),
         );
       },
     );
   }
 }
 
-// ===============================
-// REUSABLE WIDGETS
-// ===============================
-
-class SectionHeading extends StatelessWidget {
-  final String title;
-
-  const SectionHeading({super.key, required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      title,
-      style: const TextStyle(
-        color: textColor,
-        fontSize: 15,
-        fontWeight: FontWeight.bold,
-      ),
-    );
-  }
-}
-
-class SummaryCard extends StatelessWidget {
-  final String title;
-  final String value;
-  final String suffix;
-  final IconData icon;
-
-  const SummaryCard({
-    super.key,
-    required this.title,
-    required this.value,
-    required this.suffix,
-    required this.icon,
+class _RecentCookingSection extends StatelessWidget {
+  const _RecentCookingSection({
+    required this.entries,
+    required this.onOpenRecipe,
   });
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: borderColor),
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x08005B40),
-            blurRadius: 5,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: mutedColor, fontSize: 10),
-                ),
-              ),
-              const SizedBox(width: 5),
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: paleGreen,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(icon, color: darkGreen, size: 15),
-              ),
-            ],
-          ),
-          RichText(
-            text: TextSpan(
-              children: [
-                TextSpan(
-                  text: value,
-                  style: const TextStyle(
-                    color: textColor,
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                TextSpan(
-                  text: suffix,
-                  style: const TextStyle(
-                    color: mutedColor,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class ShortcutCard extends StatelessWidget {
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final bool isNew;
-  final VoidCallback? onTap;
-
-  const ShortcutCard({
-    super.key,
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    this.onTap,
-    this.isNew = false,
-  });
+  final List<DashboardCookingEntry> entries;
+  final ValueChanged<String> onOpenRecipe;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-        decoration: BoxDecoration(
-          color: isNew ? paleGreen : Colors.white,
-          border: Border.all(
-            color: isNew ? const Color(0xFF9CB8A8) : borderColor,
-            style: BorderStyle.solid,
-          ),
-          borderRadius: BorderRadius.circular(10),
-        ),
+    if (entries.isEmpty) {
+      return const TakarCard(
         child: Row(
           children: [
-            Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: paleGreen,
-                borderRadius: BorderRadius.circular(7),
-              ),
-              child: Icon(icon, color: darkGreen, size: 17),
-            ),
-            const SizedBox(width: 8),
+            Icon(Icons.history, color: AppColors.muted, size: 22),
+            SizedBox(width: 12),
             Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      color: textColor,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 9, color: mutedColor),
-                  ),
-                ],
+              child: Text(
+                'Masakan yang dicatat dari Buku Resep akan tampil di sini.',
+                style: TextStyle(fontSize: 14, color: AppColors.muted),
               ),
             ),
           ],
         ),
-      ),
-    );
-  }
-}
+      );
+    }
 
-class DashboardPanel extends StatelessWidget {
-  final String title;
-  final String? action;
-  final Widget child;
-  final VoidCallback? onAction;
-
-  const DashboardPanel({
-    super.key,
-    required this.title,
-    required this.child,
-    this.action,
-    this.onAction,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: borderColor),
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x08005B40),
-            blurRadius: 5,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
+    return TakarCard(
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    color: textColor,
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                  ),
+          for (var i = 0; i < entries.length; i++) ...[
+            if (i > 0) const Divider(height: 1, color: AppColors.border),
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 4,
+              ),
+              leading: Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: AppColors.soft,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.check_circle_outline,
+                  color: AppColors.green,
+                  size: 20,
                 ),
               ),
-              if (action != null)
-                TextButton(
-                  onPressed: onAction,
-                  style: TextButton.styleFrom(
-                    foregroundColor: darkGreen,
-                    padding: const EdgeInsets.symmetric(horizontal: 5),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  child: Text(
-                    action!,
-                    style: const TextStyle(
-                      color: darkGreen,
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+              title: Text(
+                entries[i].recipeName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.ink,
                 ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          child,
+              ),
+              subtitle: Text(
+                '${entries[i].servings} porsi'
+                '${entries[i].cookedAt == null ? '' : ' · ${_formatIndoDate(entries[i].cookedAt!)}'}',
+                style: const TextStyle(fontSize: 13, color: AppColors.muted),
+              ),
+              trailing: entries[i].recipeCode == null
+                  ? null
+                  : const Icon(Icons.chevron_right, color: AppColors.muted),
+              onTap: entries[i].recipeCode == null
+                  ? null
+                  : () => onOpenRecipe(entries[i].recipeCode!),
+            ),
+          ],
         ],
       ),
     );
   }
 }
 
-class EmptyState extends StatelessWidget {
-  final IconData icon;
-  final String message;
+const _indoDays = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+const _indoMonths = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mei',
+  'Jun',
+  'Jul',
+  'Agu',
+  'Sep',
+  'Okt',
+  'Nov',
+  'Des',
+];
 
-  const EmptyState({super.key, required this.icon, required this.message});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 6),
-      child: Center(
-        child: Column(
-          children: [
-            Icon(icon, color: const Color(0xFF99B4A8), size: 27),
-            const SizedBox(height: 8),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: mutedColor, fontSize: 11),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ===============================
-// TEMPORARY MODULE PAGES
-// ===============================
-
-
-
-class MarketLocatorPage extends StatelessWidget {
-  const MarketLocatorPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: pageColor,
-      appBar: AppBar(
-        title: const Text('Pasar Terdekat'),
-        backgroundColor: Colors.white,
-        foregroundColor: darkGreen,
-        elevation: 0,
-      ),
-      body: const Center(child: Text('Halaman Market Locator')),
-    );
-  }
-}
+String _formatIndoDate(DateTime date) =>
+    '${_indoDays[date.weekday - 1]}, ${date.day} ${_indoMonths[date.month - 1]} ${date.year}';

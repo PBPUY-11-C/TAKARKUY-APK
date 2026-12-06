@@ -1,60 +1,279 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:provider/provider.dart';
 
+import 'package:takarkuy_apk/core/api/api_client.dart';
+import 'package:takarkuy_apk/core/widgets/recipe_grid_card.dart';
+import 'package:takarkuy_apk/features/akun/data/auth_state.dart';
+import 'package:takarkuy_apk/features/dashboard/data/dashboard_models.dart';
+import 'package:takarkuy_apk/features/dashboard/providers/dashboard_provider.dart';
 import 'package:takarkuy_apk/features/dashboard/screens/dashboard_screen.dart';
 import 'package:takarkuy_apk/main.dart';
 
+http.Response _json(Object body, [int status = 200]) =>
+    http.Response(jsonEncode(body), status);
+
+Map<String, dynamic> _sampleSummary({
+  List<Map<String, dynamic>>? plans,
+  Map<String, dynamic>? unsavedDraft,
+}) => {
+  'today': '2026-12-06',
+  'plans':
+      plans ??
+      [
+        {
+          'id': 'plan-uuid-1',
+          'title': 'Rencana Hemat Minggu Ini',
+          'remaining': 50000,
+          'over_budget': false,
+          'today_meals': [
+            {
+              'slot_id': 1,
+              'label': 'Sarapan',
+              'name': 'Nasi Goreng Telur',
+              'servings': 2,
+              'status': 'planned',
+            },
+          ],
+        },
+      ],
+  'week': const [],
+  'week_has_meals': false,
+  'unsaved_draft': unsavedDraft,
+  'stock_counts': {'total': 6, 'soon': 2, 'unknown': 1, 'expired': 1},
+  'stock_groups': {
+    'soon': [
+      {
+        'id': 10,
+        'name': 'Bayam Segar',
+        'quantity': '150.000000', // Decimal string dari DRF
+        'unit': 'g',
+        'expiry_source': 'estimate',
+        'estimated_expires_on': '2026-12-08',
+        'days_left': 2,
+      },
+    ],
+    'unknown': const [],
+    'expired': [
+      {
+        'id': 11,
+        'name': 'Susu UHT',
+        'quantity': '1.500000',
+        'unit': 'liter',
+        'expiry_source': 'label',
+        'estimated_expires_on': '2026-12-04',
+        'days_left': -2,
+      },
+    ],
+  },
+  'cooking_count': 4,
+  'recent_cooking': [
+    {
+      'id': 5,
+      'recipe': 'RCP-SUP',
+      'recipe_name': 'Sup Bayam Bening',
+      'servings': 2,
+      'cooked_at': '2026-12-05T10:30:00Z',
+    },
+  ],
+  'my_recipe_count': 3,
+};
+
+Map<String, dynamic> _samplePantryRecipes() => {
+  'servings': 2,
+  'recipes': [
+    {
+      'recipe_code': 'RCP-SUP',
+      'name': 'Sup Bayam',
+      'complete': true,
+      'max_servings': 3,
+      'soon': true,
+      'coverage': 1.0,
+      'available': 4,
+      'missing_ingredients': 0,
+      'missing': const [],
+      'unknown_expiry': false,
+    },
+    {
+      'recipe_code': 'RCP-TUMIS',
+      'name': 'Tumis Kangkung',
+      'complete': false,
+      'max_servings': 2,
+      'soon': false,
+      'coverage': 0.75,
+      'available': 3,
+      'missing_ingredients': 2,
+      'missing': const [],
+      'unknown_expiry': false,
+    },
+  ],
+};
+
 void main() {
-  testWidgets('TAKARKUY dashboard loads successfully', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(const MaterialApp(home: DashboardScreen()));
+  group('DashboardProvider', () {
+    test('memuat summary (Decimal string) dan saran resep pantry', () async {
+      final client = MockClient((request) async {
+        if (request.url.path == '/api/dashboard/summary/') {
+          return _json(_sampleSummary());
+        }
+        if (request.url.path == '/api/pantry/recipes/') {
+          expect(request.url.queryParameters['servings'], '2');
+          return _json(_samplePantryRecipes());
+        }
+        return _json({}, 404);
+      });
+      final provider = DashboardProvider(
+        DashboardRepository(ApiClient(client: client, baseUrl: 'https://api.test')),
+      );
 
-    // Memastikan aplikasi berhasil dijalankan.
-    expect(find.byType(MaterialApp), findsOneWidget);
+      await provider.load();
 
-    // Memastikan konten dashboard muncul.
-    expect(find.text('Pintasan Modul'), findsOneWidget);
-    expect(find.text('Hai, selamat datang 👋'), findsOneWidget);
+      expect(provider.loading, isFalse);
+      expect(provider.error, isNull);
+      expect(provider.summary!.plans.single.title, 'Rencana Hemat Minggu Ini');
+      expect(provider.summary!.stockGroups.soon.single.quantity, 150.0);
+      expect(provider.summary!.stockGroups.soon.single.quantityText, '150 g');
+      expect(provider.summary!.stockGroups.expired.single.quantityText, '1.5 liter');
+      expect(provider.summary!.cookingCount, 4);
+      expect(provider.summary!.myRecipeCount, 3);
+      expect(provider.suggestions.length, 2);
+      expect(provider.suggestions.first.complete, isTrue);
+    });
 
-    // Memastikan navigasi utama tersedia.
-    final navigationBar = find.byType(BottomNavigationBar);
+    test('tetap berhasil memuat dashboard meski saran resep gagal', () async {
+      final client = MockClient((request) async {
+        if (request.url.path == '/api/dashboard/summary/') {
+          return _json(_sampleSummary());
+        }
+        return _json({'error': 'Gagal'}, 500);
+      });
+      final provider = DashboardProvider(
+        DashboardRepository(ApiClient(client: client, baseUrl: 'https://api.test')),
+      );
 
-    expect(navigationBar, findsOneWidget);
+      await provider.load();
 
-    expect(
-      find.descendant(of: navigationBar, matching: find.text('Dashboard')),
-      findsOneWidget,
-    );
-
-    expect(
-      find.descendant(of: navigationBar, matching: find.text('Resep Saya')),
-      findsOneWidget,
-    );
-
-    expect(
-      find.descendant(of: navigationBar, matching: find.text('Market')),
-      findsOneWidget,
-    );
+      expect(provider.error, isNull);
+      expect(provider.summary, isNotNull);
+      expect(provider.suggestions, isEmpty);
+    });
   });
 
-  testWidgets('dashboard guest dialihkan ke login dan dapat membuka daftar', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const TakarKuyApp());
-    await tester.tap(find.text('Dashboard'));
-    await tester.pumpAndSettle();
-    expect(find.text('Selamat Datang'), findsOneWidget);
+  group('DashboardScreen', () {
+    testWidgets('menampilkan data nyata dari API tanpa BottomNavigationBar lokal', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1170, 2532);
+      tester.view.devicePixelRatio = 3.0;
+      addTearDown(tester.view.reset);
 
-    await tester.tap(find.text('DaftarKuy'));
-    await tester.pumpAndSettle();
-    expect(find.text('Daftar Akun'), findsOneWidget);
-    await tester.tap(find.text('Kembali'));
-    await tester.pumpAndSettle();
-    expect(find.text('Selamat Datang'), findsOneWidget);
+      final client = MockClient((request) async {
+        if (request.url.path == '/api/dashboard/summary/') {
+          return _json(_sampleSummary());
+        }
+        if (request.url.path == '/api/pantry/recipes/') {
+          return _json(_samplePantryRecipes());
+        }
+        return _json({}, 404);
+      });
+      final api = ApiClient(client: client, baseUrl: 'https://api.test');
+      final auth = AuthState(api, token: 'tok', username: 'alfredo');
 
-    await tester.tap(find.text('Kembali ke beranda'));
-    await tester.pumpAndSettle();
-    expect(find.text('Akun'), findsOneWidget);
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            Provider<ApiClient>.value(value: api),
+            ChangeNotifierProvider<AuthState>.value(value: auth),
+          ],
+          child: MaterialApp(
+            home: DashboardScreen(repository: DashboardRepository(api)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BottomNavigationBar), findsNothing);
+      expect(find.text('Hai, alfredo 👋'), findsOneWidget);
+      expect(find.text('Rencana Hemat Minggu Ini'), findsOneWidget);
+      expect(find.textContaining('Rp 50.000'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Bayam Segar'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Bayam Segar'), findsOneWidget);
+      expect(find.text('Susu UHT'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Resep dari bahanmu'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Resep dari bahanmu'), findsOneWidget);
+      expect(find.byType(RecipeGridCard), findsNWidgets(2));
+      expect(find.text('Semua bahan tersedia'), findsOneWidget);
+      expect(find.text('butuh 2 bahan tambahan'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Sup Bayam Bening'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Sup Bayam Bening'), findsOneWidget);
+    });
+
+    testWidgets('menampilkan banner Lanjutkan Draft saat belum ada rencana aktif', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1170, 2532);
+      tester.view.devicePixelRatio = 3.0;
+      addTearDown(tester.view.reset);
+
+      final client = MockClient((request) async {
+        if (request.url.path == '/api/dashboard/summary/') {
+          return _json(
+            _sampleSummary(
+              plans: const [],
+              unsavedDraft: {'id': 'draft-1', 'title': 'Draft Menu 3 Hari'},
+            ),
+          );
+        }
+        return _json({'recipes': const [], 'servings': 2});
+      });
+      final api = ApiClient(client: client, baseUrl: 'https://api.test');
+
+      await tester.pumpWidget(
+        MaterialApp(home: DashboardScreen(repository: DashboardRepository(api))),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Lanjutkan Draft'), findsOneWidget);
+      expect(find.text('Draft Menu 3 Hari'), findsOneWidget);
+    });
+
+    testWidgets('dashboard guest dialihkan ke login dan dapat membuka daftar', (
+      tester,
+    ) async {
+      await tester.pumpWidget(const TakarKuyApp());
+      await tester.tap(find.text('Dashboard'));
+      await tester.pumpAndSettle();
+      expect(find.text('Selamat Datang'), findsOneWidget);
+
+      await tester.tap(find.text('DaftarKuy'));
+      await tester.pumpAndSettle();
+      expect(find.text('Daftar Akun'), findsOneWidget);
+      await tester.tap(find.text('Kembali'));
+      await tester.pumpAndSettle();
+      expect(find.text('Selamat Datang'), findsOneWidget);
+
+      await tester.tap(find.text('Kembali ke beranda'));
+      await tester.pumpAndSettle();
+      expect(find.text('Akun'), findsOneWidget);
+    });
   });
 }

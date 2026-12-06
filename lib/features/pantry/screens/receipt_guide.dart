@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/widgets/status_pill.dart';
+import 'package:takarkuy_apk/core/widgets/takar_card.dart';
+
 /// Halaman Panduan Foto Struk (contoh struk yang dapat & tidak dapat dipindai).
 class ReceiptGuidePage extends StatelessWidget {
   const ReceiptGuidePage({
@@ -14,81 +18,38 @@ class ReceiptGuidePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F7F7),
+      appBar: AppBar(title: const Text('Panduan Foto Struk')),
       body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // --- Header ---------------------------------------------------
-            Container(
-              color: const Color(0xFFFFFFFF),
-              padding: const EdgeInsets.all(12),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  InkWell(
-                    onTap: () => Navigator.pop(context),
-                    child: Container(
-                      constraints: const BoxConstraints(minHeight: 44),
-                      alignment: Alignment.centerLeft,
-                      child: const Text(
-                        '‹ Kembali ke pindai',
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 14,
-                          height: 24 / 14,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF292929),
-                          leadingDistribution: TextLeadingDistribution.even,
-                          decoration: TextDecoration.underline,
-                        ),
-                      ),
-                    ),
+                  _guideCard(
+                    title: 'Dapat Dipindai',
+                    pillLabel: 'Disarankan',
+                    pillTone: StatusPillTone.safe,
+                    imageAsset: validReceiptAsset,
+                    description:
+                        'Setiap item berada dalam satu baris teks dengan nama dan jumlah yang jelas sehingga dapat terbaca dengan benar.',
                   ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Panduan Foto Struk',
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 22,
-                      height: 28 / 22,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF292929),
-                      leadingDistribution: TextLeadingDistribution.even,
-                    ),
+                  const SizedBox(height: 16),
+                  _guideCard(
+                    title: 'Tidak Dapat Dipindai dengan Benar',
+                    pillLabel: 'Hindari',
+                    pillTone: StatusPillTone.danger,
+                    imageAsset: invalidReceiptAsset,
+                    description:
+                        'Bagian struk memiliki dua baris teks terpotong atau buram. Hanya sebagian teks yang terbaca sehingga hasilnya kurang akurat.',
                   ),
                 ],
               ),
             ),
-
-            // --- Konten dapat digulir -------------------------------------
-            Expanded(
-              child: Container(
-                color: const Color(0xFFF5F5F5),
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _guideCard(
-                        title: 'Tidak Dapat Dipindai dengan Benar',
-                        imageAsset: invalidReceiptAsset,
-                        description:
-                            'Bagian struk memiliki dua baris teks. Hanya baris kedua yang terbaca, sehingga hasilnya akan tidak sesuai.',
-                      ),
-                      const SizedBox(height: 16),
-                      _guideCard(
-                        title: 'Dapat Dipindai',
-                        imageAsset: validReceiptAsset,
-                        description:
-                            'Setiap item berada dalam satu baris teks dengan nama dan jumlah yang jelas sehingga dapat terbaca dengan benar.',
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -96,49 +57,46 @@ class ReceiptGuidePage extends StatelessWidget {
 
   Widget _guideCard({
     required String title,
+    required String pillLabel,
+    required StatusPillTone pillTone,
     required String imageAsset,
     required String description,
   }) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFFFFF),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: const Color(0xFFBFBFBF)),
-      ),
+    return TakarCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 14,
-              height: 20 / 14,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFF292929),
-              leadingDistribution: TextLeadingDistribution.even,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              StatusPill(label: pillLabel, tone: pillTone),
+            ],
           ),
           const SizedBox(height: 12),
           ClipRRect(
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(AppRadius.inset),
             child: Image.asset(
               imageAsset,
               fit: BoxFit.contain,
               errorBuilder: (_, _, _) => Container(
-                height: 200,
-                color: const Color(0xFFF0F0F0),
+                height: 180,
+                color: AppColors.canvas,
                 alignment: Alignment.center,
                 padding: const EdgeInsets.all(16),
                 child: const Text(
                   'Gambar contoh struk belum tersedia',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 13,
-                    color: Color(0xFF616161),
-                  ),
+                  style: TextStyle(fontSize: 13, color: AppColors.muted),
                 ),
               ),
             ),
@@ -147,12 +105,9 @@ class ReceiptGuidePage extends StatelessWidget {
           Text(
             description,
             style: const TextStyle(
-              fontFamily: 'Inter',
               fontSize: 14,
-              height: 20 / 14,
-              fontWeight: FontWeight.w400,
-              color: Color(0xFF292929),
-              leadingDistribution: TextLeadingDistribution.even,
+              height: 1.45,
+              color: AppColors.muted,
             ),
           ),
         ],

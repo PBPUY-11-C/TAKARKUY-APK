@@ -159,7 +159,14 @@ class _RecipeFormState extends State<RecipeForm> {
     );
   }
 
+  void _clearServerError(String field) {
+    if (_serverErrors.containsKey(field)) {
+      setState(() => _serverErrors.remove(field));
+    }
+  }
+
   Widget _multiline({
+    required String fieldKey,
     required TextEditingController controller,
     required String label,
     required String hint,
@@ -173,6 +180,7 @@ class _RecipeFormState extends State<RecipeForm> {
       keyboardType: TextInputType.multiline,
       textInputAction: TextInputAction.newline,
       autovalidateMode: AutovalidateMode.onUserInteraction,
+      onChanged: (_) => _clearServerError(fieldKey),
       validator: validator,
       decoration: InputDecoration(
         labelText: label,
@@ -226,6 +234,7 @@ class _RecipeFormState extends State<RecipeForm> {
                     textInputAction: TextInputAction.next,
                     inputFormatters: [LengthLimitingTextInputFormatter(100)],
                     autovalidateMode: AutovalidateMode.onUserInteraction,
+                    onChanged: (_) => _clearServerError('nama'),
                     validator: _validateNama,
                     decoration: const InputDecoration(
                       labelText: 'Nama resep',
@@ -258,6 +267,7 @@ class _RecipeFormState extends State<RecipeForm> {
                         LengthLimitingTextInputFormatter(2),
                       ],
                       autovalidateMode: AutovalidateMode.onUserInteraction,
+                      onChanged: (_) => _clearServerError('porsi'),
                       validator: _validatePorsi,
                       decoration: const InputDecoration(labelText: 'Porsi'),
                     ),
@@ -268,6 +278,7 @@ class _RecipeFormState extends State<RecipeForm> {
                       textInputAction: TextInputAction.next,
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                       autovalidateMode: AutovalidateMode.onUserInteraction,
+                      onChanged: (_) => _clearServerError('estimasi_harga'),
                       validator: _validateHarga,
                       decoration: const InputDecoration(
                         labelText: 'Harga (Rp)',
@@ -278,12 +289,14 @@ class _RecipeFormState extends State<RecipeForm> {
                   const SizedBox(height: 14),
                   _group(wide, [
                     _multiline(
+                      fieldKey: 'bahan',
                       controller: _bahan,
                       label: 'Bahan',
                       hint: '200 gr ayam\n2 buah wortel\n3 siung bawang putih',
                       validator: _validateBahan,
                     ),
                     _multiline(
+                      fieldKey: 'langkah',
                       controller: _langkah,
                       label: 'Cara memasak',
                       hint: 'Rebus ayam hingga matang\nMasukkan wortel',

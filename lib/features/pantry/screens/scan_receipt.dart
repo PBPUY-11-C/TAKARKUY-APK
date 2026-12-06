@@ -1,65 +1,286 @@
+import 'package:camera/camera.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:takarkuy_apk/features/pantry/screens/receipt_guide.dart';
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:provider/provider.dart';
 
-/// Layar "Pindai struk" (Tambah bahan lewat foto struk).
-/// Saat disimpan, layar menutup dan mengembalikan Map:
-/// {source: 'ocr', items: [{name, quantity, unit, starting_on}]}  (format sama dengan API pantry/items/).
+import 'package:takarkuy_apk/core/api/api_client.dart';
+import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
+import 'package:takarkuy_apk/core/widgets/status_pill.dart';
+import 'package:takarkuy_apk/core/widgets/takar_card.dart';
+
+import '../data/pantry_models.dart';
+import '../data/pantry_repository.dart';
+import 'receipt_guide.dart';
+
+/// Hasil pemilihan atau pengambilan foto struk untuk dipindai OCR.
+typedef PickedReceiptPhoto = ({
+  List<int> bytes,
+  String filename,
+  String contentType,
+});
+
+typedef ReceiptPhotoPicker = Future<PickedReceiptPhoto?> Function(
+  ImageSource source,
+);
+
+/// Layar "Pindai Struk" 2-tahap sesuai `DESIGN_SYSTEM.md`:
+/// - Tahap 1: Kamera viewfinder sudut atas membulat `28px`, 4 bracket putih portrait,
+///   tips mengambang, dan 3 tombol bulat bawah (`Galeri` · `Shutter` · `Flash`).
+/// - Tahap 2: Upload multipart `POST /api/pantry/receipt/scan/` + Review & Edit hasil OCR
+///   sebelum disimpan ke `POST /api/pantry/items/` (`source: 'ocr'`).
 class ScanReceiptPage extends StatefulWidget {
-  const ScanReceiptPage({super.key});
+  const ScanReceiptPage({
+    super.key,
+    this.repository,
+    this.pickPhoto,
+    this.enableCamera = true,
+    this.returnPayloadOnly = false,
+    this.initialStageReview = false,
+  });
+
+  final PantryRepository? repository;
+  final ReceiptPhotoPicker? pickPhoto;
+  final bool enableCamera;
+  final bool returnPayloadOnly;
+  final bool initialStageReview;
 
   @override
-  State<ScanReceiptPage> createState() => _ScanReceiptPage();
+  State<ScanReceiptPage> createState() => _ScanReceiptPageState();
 }
 
 class _ReceiptRow {
-  final name = TextEditingController();
-  final quantity = TextEditingController();
-  var unit = ('gram (g)', 'g');
+  _ReceiptRow({
+    String name = '',
+    String quantity = '',
+    String unitCode = 'g',
+    this.originalName = '',
+    this.ingredientCode,
+  }) : initialName = name,
+       nameController = TextEditingController(text: name),
+       quantityController = TextEditingController(text: quantity),
+       unit = _optionForUnit(unitCode);
+
+  final String originalName;
+  final String initialName;
+  final String? ingredientCode;
+  final TextEditingController nameController;
+  final TextEditingController quantityController;
+  PantryOption unit;
   String? error;
 
+  static PantryOption _optionForUnit(String code) {
+    final normalized = code.trim().toLowerCase();
+    for (final option in PantryOptions.units) {
+      if (option.code == normalized ||
+          option.label.toLowerCase() == normalized) {
+        return option;
+      }
+    }
+    return PantryOptions.units.first;
+  }
+
   void dispose() {
-    name.dispose();
-    quantity.dispose();
+    nameController.dispose();
+    quantityController.dispose();
   }
 }
 
-class _ScanReceiptPage extends State<ScanReceiptPage> {
-  static const _units = [
-    ('gram (g)', 'g'),
-    ('kilogram (kg)', 'kg'),
-    ('milliliter (ml)', 'ml'),
-    ('liter', 'liter'),
-    ('buah', 'buah'),
-    ('butir', 'butir'),
-    ('ikat', 'ikat'),
-    ('pack / bungkus', 'pack'),
-    ('botol', 'botol'),
-  ];
+class _ScanReceiptPageState extends State<ScanReceiptPage> {
+  static const _maxItems = 30;
+  static const _maxImageBytes = 10 * 1024 * 1024;
 
-  String? _receiptName; // nama file struk yang dipilih (null = belum ada)
+  final _imagePicker = ImagePicker();
+  CameraController? _cameraController;
+  bool _cameraReady = false;
+  bool _cameraUnavailable = false;
+  bool _flashOn = false;
+
+  late bool _reviewStage = widget.initialStageReview;
+  bool _scanning = false;
+  bool _saving = false;
+  String? _receiptName;
   DateTime? _purchasedOn;
   final List<_ReceiptRow> _rows = [];
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.enableCamera && !widget.initialStageReview) {
+      _initCamera();
+    } else {
+      _cameraUnavailable = true;
+    }
+  }
+
+  Future<void> _initCamera() async {
+    if (kIsWeb) {
+      if (mounted) setState(() => _cameraUnavailable = true);
+      return;
+    }
+    try {
+      final cameras = await availableCameras();
+      if (cameras.isEmpty) {
+        if (mounted) setState(() => _cameraUnavailable = true);
+        return;
+      }
+      final preferred = cameras.firstWhere(
+        (c) => c.lensDirection == CameraLensDirection.back,
+        orElse: () => cameras.first,
+      );
+      final controller = CameraController(
+        preferred,
+        ResolutionPreset.medium,
+        enableAudio: false,
+      );
+      await controller.initialize();
+      if (!mounted) {
+        await controller.dispose();
+        return;
+      }
+      setState(() {
+        _cameraController = controller;
+        _cameraReady = true;
+      });
+    } on Object {
+      if (mounted) setState(() => _cameraUnavailable = true);
+    }
+  }
+
+  @override
   void dispose() {
+    _cameraController?.dispose();
     for (final r in _rows) {
       r.dispose();
     }
     super.dispose();
   }
 
-  String _two(int n) => n.toString().padLeft(2, '0');
-  String _dateLabel(DateTime d) => '${_two(d.month)}/${_two(d.day)}/${d.year}'; // mm/dd/yyyy
-  String _dateIso(DateTime d) => '${d.year}-${_two(d.month)}-${_two(d.day)}';
+  PantryRepository _repository() =>
+      widget.repository ??
+      PantryRepository(context.read<ApiClient?>() ?? ApiClient());
 
-  void _toast(String message) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
+  String _mimeForFilename(String filename) {
+    final lower = filename.toLowerCase();
+    if (lower.endsWith('.png')) return 'image/png';
+    if (lower.endsWith('.webp')) return 'image/webp';
+    return 'image/jpeg';
+  }
 
-  Future<void> _pickReceipt() async {
-    // TODO: pilih foto (mis. paket image_picker), kirim ke POST /pantry/ocr-fallback/,
-    // lalu isi _receiptName dan _rows dari respons {"items": [...]}.
-    _toast('Unggah struk belum tersambung ke OCR');
+  Future<PickedReceiptPhoto?> _defaultPickPhoto(ImageSource source) async {
+    try {
+      final picked = await _imagePicker.pickImage(
+        source: source,
+        imageQuality: 90,
+      );
+      if (picked == null) return null;
+      final bytes = await picked.readAsBytes();
+      return (
+        bytes: bytes,
+        filename: picked.name.isEmpty ? 'struk.jpg' : picked.name,
+        contentType: picked.mimeType ?? _mimeForFilename(picked.name),
+      );
+    } on Object {
+      return null;
+    }
+  }
+
+  Future<void> _toggleFlash() async {
+    final controller = _cameraController;
+    if (controller == null || !_cameraReady) {
+      showAppSnackBar(context, 'Lampu kilat hanya tersedia saat kamera aktif.');
+      return;
+    }
+    try {
+      final next = !_flashOn;
+      await controller.setFlashMode(next ? FlashMode.torch : FlashMode.off);
+      if (mounted) setState(() => _flashOn = next);
+    } on Object {
+      if (mounted) {
+        showAppSnackBar(context, 'Perangkat tidak mendukung kontrol flash.');
+      }
+    }
+  }
+
+  Future<void> _captureOrPickCamera() async {
+    if (_scanning) return;
+    final controller = _cameraController;
+    if (controller != null && _cameraReady) {
+      try {
+        final file = await controller.takePicture();
+        final bytes = await file.readAsBytes();
+        await _processPhoto((
+          bytes: bytes,
+          filename: file.name.isEmpty ? 'struk.jpg' : file.name,
+          contentType: _mimeForFilename(file.name),
+        ));
+        return;
+      } on Object {
+        // Jatuh ke ImagePicker bila tangkap langsung gagal.
+      }
+    }
+    await _pickFrom(ImageSource.camera);
+  }
+
+  Future<void> _pickFrom(ImageSource source) async {
+    if (_scanning) return;
+    final picker = widget.pickPhoto ?? _defaultPickPhoto;
+    final photo = await picker(source);
+    if (photo == null || !mounted) return;
+    await _processPhoto(photo);
+  }
+
+  Future<void> _processPhoto(PickedReceiptPhoto photo) async {
+    if (photo.bytes.isEmpty) {
+      showAppSnackBar(context, 'Berkas foto kosong. Coba pilih foto lain.', error: true);
+      return;
+    }
+    if (photo.bytes.length > _maxImageBytes) {
+      showAppSnackBar(context, 'Ukuran foto maksimal 10 MB.', error: true);
+      return;
+    }
+    setState(() => _scanning = true);
+    try {
+      final items = await _repository().scanReceipt(
+        bytes: photo.bytes,
+        filename: photo.filename,
+        contentType: photo.contentType,
+      );
+      if (!mounted) return;
+      for (final old in _rows) {
+        old.dispose();
+      }
+      _rows
+        ..clear()
+        ..addAll([
+          for (final item in items.take(_maxItems))
+            _ReceiptRow(
+              name: item.name,
+              quantity: item.quantity,
+              unitCode: item.unit,
+              originalName: item.raw,
+              ingredientCode: item.ingredientCode,
+            ),
+        ]);
+      setState(() {
+        _receiptName = photo.filename;
+        _reviewStage = true;
+      });
+      if (_rows.isEmpty) {
+        showAppSnackBar(
+          context,
+          'Tidak ada bahan terdeteksi otomatis. Kamu bisa menambah baris secara manual.',
+        );
+      }
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      showAppSnackBar(context, e.message, error: true);
+    } finally {
+      if (mounted) setState(() => _scanning = false);
+    }
   }
 
   Future<void> _pickDate() async {
@@ -67,82 +288,364 @@ class _ScanReceiptPage extends State<ScanReceiptPage> {
     final picked = await showDatePicker(
       context: context,
       initialDate: _purchasedOn ?? now,
-      firstDate: DateTime(2000, 1, 1), // batas backend
-      lastDate: now, // backend menolak tanggal masa depan
+      firstDate: DateTime(2000, 1, 1),
+      lastDate: now,
     );
     if (picked != null) setState(() => _purchasedOn = picked);
   }
 
-  void _showGuide() {
+  void _openGuide() {
     Navigator.push<void>(
       context,
       MaterialPageRoute(builder: (_) => const ReceiptGuidePage()),
     );
   }
 
-  void _save() {
+  void _addRow() {
+    if (_rows.length >= _maxItems) {
+      showAppSnackBar(
+        context,
+        'Maksimal $_maxItems bahan dalam satu kali simpan.',
+        error: true,
+      );
+      return;
+    }
+    setState(() => _rows.add(_ReceiptRow()));
+  }
+
+  String _dateLabel(DateTime d) {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agu',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
+    ];
+    return '${d.day} ${months[d.month - 1]} ${d.year}';
+  }
+
+  Future<void> _save() async {
+    if (_saving || _rows.isEmpty) return;
     var ok = true;
     final items = <Map<String, dynamic>>[];
+
     for (final r in _rows) {
-      final name = r.name.text.trim().replaceAll(RegExp(r'\s+'), ' ');
-      final q = double.tryParse(r.quantity.text.trim().replaceAll(',', '.'));
-      r.error = (name.length < 2 || q == null || q <= 0)
-          ? 'Isi nama (min. 2 huruf) dan jumlah lebih dari 0.'
-          : null;
-      if (r.error != null) {
+      final nameError = PantryValidation.validateName(r.nameController.text);
+      final qtyError = PantryValidation.validateQuantity(
+        r.quantityController.text,
+        allowZero: false,
+      );
+      final name = PantryValidation.normalizeName(r.nameController.text);
+      final qty = PantryValidation.parseQuantity(r.quantityController.text);
+      if (nameError != null || qtyError != null || qty == null) {
+        r.error = nameError ?? qtyError;
         ok = false;
       } else {
+        r.error = null;
+        final edited =
+            r.originalName.isNotEmpty &&
+            name.toLowerCase() != r.initialName.trim().toLowerCase();
         items.add({
           'name': name,
-          'quantity': q,
-          'unit': r.unit.$2,
-          'starting_on': _purchasedOn == null ? null : _dateIso(_purchasedOn!),
+          'quantity': qty,
+          'unit': r.unit.code,
+          'starting_on':
+              _purchasedOn == null ? null : pantryDate(_purchasedOn!),
+          if (r.originalName.isNotEmpty) 'original_name': r.originalName,
+          if (!edited && r.ingredientCode != null)
+            'ingredient_code': r.ingredientCode,
+          if (edited) 'user_edited': true,
         });
       }
     }
     setState(() {});
-    if (ok && items.isNotEmpty) Navigator.pop(context, {'source': 'ocr', 'items': items});
+    if (!ok || items.isEmpty) return;
+
+    final payload = <String, dynamic>{'source': 'ocr', 'items': items};
+    final api = context.read<ApiClient?>();
+    final hasRouter = GoRouter.maybeOf(context) != null;
+    final shouldSaveDirectly =
+        !widget.returnPayloadOnly &&
+        (widget.repository != null || (hasRouter && api != null));
+
+    if (!shouldSaveDirectly) {
+      Navigator.pop(context, payload);
+      return;
+    }
+
+    setState(() => _saving = true);
+    try {
+      await _repository().create(payload);
+      if (!mounted) return;
+      showAppSnackBar(context, '${items.length} bahan disimpan ke Pantry');
+      Navigator.pop(context);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      showAppSnackBar(context, e.message, error: true);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF7F7F7),
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // --- Header ---------------------------------------------------
-            Container(
-              color: const Color(0xFFFFFFFF),
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  InkWell(
-                    onTap: () => Navigator.pop(context),
-                    child: Container(
-                      constraints: const BoxConstraints(minHeight: 44),
-                      alignment: Alignment.centerLeft,
-                      child: Text('‹ Kembali', style: TextStyle(fontFamily: 'Inter', fontSize: 14, height: 24 / 14, fontWeight: FontWeight.w600, color: const Color(0xFF292929), leadingDistribution: TextLeadingDistribution.even, decoration: TextDecoration.underline)),
-                    ),
+    return Stack(
+      children: [
+        _reviewStage ? _buildReviewStage(context) : _buildCameraStage(context),
+        if (_scanning)
+          Positioned.fill(
+            child: ColoredBox(
+              color: Colors.black54,
+              child: Center(
+                child: TakarCard(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 28,
+                    vertical: 24,
                   ),
-                  const SizedBox(height: 4),
-                  Text('Pindai struk', style: TextStyle(fontFamily: 'Inter', fontSize: 22, height: 28 / 22, fontWeight: FontWeight.w600, color: const Color(0xFF292929), leadingDistribution: TextLeadingDistribution.even)),
-                ],
-              ),
-            ),
-            // --- Isi (dapat digulir) -----------------------------------------
-            Expanded(
-              child: Container(
-                color: const Color(0xFFF5F5F5),
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [_card(), if (_rows.isNotEmpty) ...[const SizedBox(height: 16), _saveButton()]],
+                  child: const Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircularProgressIndicator(),
+                      SizedBox(height: 16),
+                      Text(
+                        'Membaca struk...',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                      SizedBox(height: 4),
+                      Text(
+                        'Mendeteksi nama dan jumlah bahan belanjamu.',
+                        style: TextStyle(fontSize: 13, color: AppColors.muted),
+                      ),
+                    ],
                   ),
                 ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildCameraStage(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.canvas,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(28),
+                    bottom: Radius.circular(28),
+                  ),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (_cameraReady && _cameraController != null)
+                        CameraPreview(_cameraController!)
+                      else
+                        Container(
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [AppColors.ink, AppColors.green],
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                            ),
+                          ),
+                          alignment: Alignment.center,
+                          padding: const EdgeInsets.symmetric(horizontal: 32),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.receipt_long_outlined,
+                                size: 48,
+                                color: AppColors.lime,
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                _cameraUnavailable
+                                    ? 'Kamera tidak tersedia di perangkat ini.\nPilih foto struk dari Galeri di bawah.'
+                                    : 'Menyiapkan kamera...',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  color: AppColors.surface,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      // 4 bracket putih portrait
+                      IgnorePointer(
+                        child: CustomPaint(painter: _ReceiptBracketPainter()),
+                      ),
+                      // Floating header atas: tombol < · judul "Pindai Struk" · tombol ?
+                      Positioned(
+                        top: 14,
+                        left: 14,
+                        right: 14,
+                        child: Row(
+                          children: [
+                            _DarkCircleButton(
+                              tooltip: 'Kembali',
+                              icon: Icons.chevron_left,
+                              onTap: () => Navigator.pop(context),
+                            ),
+                            const Expanded(
+                              child: Text(
+                                'Pindai Struk',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.surface,
+                                ),
+                              ),
+                            ),
+                            _DarkCircleButton(
+                              tooltip: 'Panduan foto struk',
+                              icon: Icons.help_outline,
+                              onTap: _openGuide,
+                            ),
+                          ],
+                        ),
+                      ),
+                      // Kartu tips putih mengambang di bagian bawah viewfinder
+                      Positioned(
+                        left: 16,
+                        right: 16,
+                        bottom: 16,
+                        child: TakarCard(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  color: AppColors.soft,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: const Icon(
+                                  Icons.document_scanner_outlined,
+                                  color: AppColors.green,
+                                  size: 22,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              const Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Yuk, pindai struk belanjamu!',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.ink,
+                                      ),
+                                    ),
+                                    SizedBox(height: 2),
+                                    Text(
+                                      'Pastikan teks nama & jumlah bahan terlihat jelas.',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: AppColors.muted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () =>
+                                    setState(() => _reviewStage = true),
+                                child: const Text(
+                                  'Isi Baris',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.green,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            // 3 tombol bulat bawah: Galeri · Shutter · Flash
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 6, 24, 20),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _CameraActionButton(
+                    tooltip: 'Galeri',
+                    label: 'Galeri',
+                    icon: Icons.photo_library_outlined,
+                    onTap: () => _pickFrom(ImageSource.gallery),
+                  ),
+                  Semantics(
+                    button: true,
+                    label: 'Ambil foto struk',
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: _captureOrPickCamera,
+                      child: Container(
+                        width: 74,
+                        height: 74,
+                        padding: const EdgeInsets.all(5),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: AppColors.green,
+                            width: 3.5,
+                          ),
+                          color: AppColors.surface,
+                          boxShadow: const [AppColors.cardShadow],
+                        ),
+                        child: Container(
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: AppColors.surface,
+                          ),
+                          child: const Icon(
+                            Icons.camera_alt_outlined,
+                            color: AppColors.green,
+                            size: 28,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  _CameraActionButton(
+                    tooltip: _flashOn ? 'Matikan flash' : 'Nyalakan flash',
+                    label: 'Flash',
+                    icon: _flashOn ? Icons.flash_on : Icons.flash_off,
+                    onTap: _toggleFlash,
+                  ),
+                ],
               ),
             ),
           ],
@@ -151,201 +654,492 @@ class _ScanReceiptPage extends State<ScanReceiptPage> {
     );
   }
 
-  Widget _card() => Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: const Color(0xFFFFFFFF),
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: const Color(0xFFBFBFBF)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Pindai Struk Belanja Kasir / Pasar', style: TextStyle(fontFamily: 'Inter', fontSize: 18, height: 24 / 18, fontWeight: FontWeight.w600, color: const Color(0xFF292929), leadingDistribution: TextLeadingDistribution.even)),
-            const SizedBox(height: 8),
-            Text('Unggah struk untuk mendeteksi bahan secara otomatis.', style: TextStyle(fontFamily: 'Inter', fontSize: 14, height: 20 / 14, fontWeight: FontWeight.w400, color: const Color(0xFF292929), leadingDistribution: TextLeadingDistribution.even)),
-            const SizedBox(height: 12),
-            Text('Pindai & Periksa', style: TextStyle(fontFamily: 'Inter', fontSize: 13, height: 19 / 13, fontWeight: FontWeight.w600, color: const Color(0xFF292929), leadingDistribution: TextLeadingDistribution.even)),
-            const SizedBox(height: 8),
-            // Status pemindaian
-            Container(
-              padding: const EdgeInsets.all(12),
-              color: const Color(0xFFF0F0F0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(_receiptName == null ? 'Belum ada struk dipilih' : 'Struk dipilih', style: TextStyle(fontFamily: 'Inter', fontSize: 14, height: 20 / 14, fontWeight: FontWeight.w600, color: const Color(0xFF292929), leadingDistribution: TextLeadingDistribution.even)),
-                  const SizedBox(height: 8),
-                  Text(_receiptName ?? 'Pilih foto struk yang jelas untuk mulai memindai.', style: TextStyle(fontFamily: 'Inter', fontSize: 14, height: 20 / 14, fontWeight: FontWeight.w400, color: const Color(0xFF292929), leadingDistribution: TextLeadingDistribution.even)),
-                  const SizedBox(height: 8),
-                  Text('${_rows.length} Item Terdeteksi', style: TextStyle(fontFamily: 'Inter', fontSize: 13, height: 19 / 13, fontWeight: FontWeight.w600, color: const Color(0xFF292929), leadingDistribution: TextLeadingDistribution.even)),
-                ],
-              ),
-            ),
-            InkWell(
-              onTap: _showGuide,
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 44),
-                margin: const EdgeInsets.symmetric(vertical: 12),
-                alignment: Alignment.centerLeft,
-                child: Text('Panduan foto struk yang bisa dipindai', style: TextStyle(fontFamily: 'Inter', fontSize: 14, height: 24 / 14, fontWeight: FontWeight.w600, color: const Color(0xFF292929), leadingDistribution: TextLeadingDistribution.even, decoration: TextDecoration.underline)),
-              ),
-            ),
-            _button('Unggah Struk Belanja', _pickReceipt, primary: true),
-            const SizedBox(height: 16),
-            _label('Tanggal belanja / mulai simpan (opsional)'),
-            InkWell(
-              onTap: _pickDate,
-              borderRadius: BorderRadius.circular(6),
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 48),
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                alignment: Alignment.centerLeft,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFFFFF),
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: const Color(0xFFA6A6A6)),
-                ),
-                child: Text(
-                  _purchasedOn == null ? 'mm/dd/yyyy' : _dateLabel(_purchasedOn!),
-                  style: TextStyle(fontFamily: 'Inter', fontSize: 14, height: 20 / 14, fontWeight: FontWeight.w400, color: _purchasedOn == null ? const Color(0xFF616161) : const Color(0xFF292929), leadingDistribution: TextLeadingDistribution.even),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            // Pratinjau / status unggahan
-            Container(
-              constraints: const BoxConstraints(minHeight: 86),
-              padding: const EdgeInsets.all(16),
-              color: const Color(0xFFF0F0F0),
-              child: Text(
-                _receiptName == null ? 'Belum ada struk yang diunggah.' : _receiptName!,
-                style: TextStyle(fontFamily: 'Inter', fontSize: 14, height: 20 / 14, fontWeight: FontWeight.w400, color: const Color(0xFF292929), leadingDistribution: TextLeadingDistribution.even),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text('Periksa kembali nama dan jumlah bahan.', style: TextStyle(fontFamily: 'Inter', fontSize: 13, height: 19 / 13, fontWeight: FontWeight.w400, color: const Color(0xFF292929), leadingDistribution: TextLeadingDistribution.even)),
-            const SizedBox(height: 8),
-            Text('Baris siap diperiksa', style: TextStyle(fontFamily: 'Inter', fontSize: 13, height: 19 / 13, fontWeight: FontWeight.w600, color: const Color(0xFF292929), leadingDistribution: TextLeadingDistribution.even)),
-            const SizedBox(height: 8),
-            Text('${_rows.length} bahan', style: TextStyle(fontFamily: 'Inter', fontSize: 20, height: 28 / 20, fontWeight: FontWeight.w600, color: const Color(0xFF292929), leadingDistribution: TextLeadingDistribution.even)),
-            const SizedBox(height: 12),
-            for (var i = 0; i < _rows.length; i++) ...[_rowCard(i), const SizedBox(height: 12)],
-            _button('+ Tambah Baris', () => setState(() => _rows.add(_ReceiptRow()))),
-          ],
-        ),
-      );
-
-  /// Satu baris bahan hasil pindai (dapat diedit atau dihapus).
-  Widget _rowCard(int i) {
-    final r = _rows[i];
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: r.error == null ? const Color(0xFFBFBFBF) : const Color(0xFFB3261E)),
+  Widget _buildReviewStage(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Periksa Hasil Struk'),
+        actions: [
+          IconButton(
+            tooltip: 'Panduan foto struk',
+            onPressed: _openGuide,
+            icon: const Icon(Icons.help_outline),
+          ),
+        ],
       ),
+      body: SafeArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: Column(
+              children: [
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                    children: [
+                      TakarCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    _receiptName ?? 'Daftar bahan dari struk',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.ink,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                StatusPill(
+                                  label: '${_rows.length} bahan',
+                                  tone: _rows.isEmpty
+                                      ? StatusPillTone.neutral
+                                      : StatusPillTone.safe,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    onPressed: () =>
+                                        setState(() => _reviewStage = false),
+                                    style: OutlinedButton.styleFrom(
+                                      minimumSize: const Size(0, 44),
+                                    ),
+                                    icon: const Icon(
+                                      Icons.camera_alt_outlined,
+                                      size: 18,
+                                    ),
+                                    label: const Text('Pindai Ulang'),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    onPressed: () =>
+                                        _pickFrom(ImageSource.gallery),
+                                    style: OutlinedButton.styleFrom(
+                                      minimumSize: const Size(0, 44),
+                                    ),
+                                    icon: const Icon(
+                                      Icons.photo_library_outlined,
+                                      size: 18,
+                                    ),
+                                    label: const Text('Pilih Galeri'),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+                            const Text(
+                              'Tanggal belanja / mulai simpan (opsional)',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.ink,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            InkWell(
+                              onTap: _pickDate,
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.input,
+                              ),
+                              child: Container(
+                                constraints: const BoxConstraints(
+                                  minHeight: 48,
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.surface,
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.input,
+                                  ),
+                                  border: Border.all(color: AppColors.line),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.event_outlined,
+                                      size: 18,
+                                      color: AppColors.muted,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        _purchasedOn == null
+                                            ? 'Pilih tanggal belanja'
+                                            : _dateLabel(_purchasedOn!),
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          color: _purchasedOn == null
+                                              ? AppColors.muted
+                                              : AppColors.ink,
+                                        ),
+                                      ),
+                                    ),
+                                    if (_purchasedOn != null)
+                                      IconButton(
+                                        tooltip: 'Hapus tanggal',
+                                        onPressed: () => setState(
+                                          () => _purchasedOn = null,
+                                        ),
+                                        icon: const Icon(
+                                          Icons.close,
+                                          size: 18,
+                                          color: AppColors.muted,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      if (_rows.isEmpty)
+                        const TakarCard(
+                          child: Text(
+                            'Belum ada baris bahan. Tekan "+ Tambah Baris" atau pindai struk lagi.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: AppColors.muted,
+                            ),
+                          ),
+                        )
+                      else
+                        for (var i = 0; i < _rows.length; i++) ...[
+                          _buildRowCard(i),
+                          const SizedBox(height: 12),
+                        ],
+                      const SizedBox(height: 4),
+                      OutlinedButton.icon(
+                        onPressed: _rows.length >= _maxItems ? null : _addRow,
+                        icon: const Icon(Icons.add),
+                        label: const Text(
+                          '+ Tambah Baris',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (_rows.isNotEmpty)
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                    decoration: const BoxDecoration(
+                      color: AppColors.surface,
+                      border: Border(top: BorderSide(color: AppColors.border)),
+                    ),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        onPressed: _saving ? null : _save,
+                        child: _saving
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  color: AppColors.surface,
+                                ),
+                              )
+                            : const Text(
+                                'Simpan ke Pantry',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRowCard(int index) {
+    final row = _rows[index];
+    return TakarCard(
+      borderColor: row.error == null ? AppColors.border : AppColors.danger,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _label('Nama bahan'),
-          _field(r.name, TextInputType.text),
-          const SizedBox(height: 12),
-          _label('Jumlah'),
-          _field(r.quantity, const TextInputType.numberWithOptions(decimal: true)),
-          const SizedBox(height: 12),
-          _label('Satuan'),
-          PopupMenuButton<int>(
-            initialValue: _units.indexOf(r.unit),
-            onSelected: (k) => setState(() => r.unit = _units[k]),
-            itemBuilder: (_) => [
-              for (var k = 0; k < _units.length; k++)
-                PopupMenuItem(value: k, child: Text(_units[k].$1, style: TextStyle(fontFamily: 'Inter', fontSize: 14, height: 20 / 14, fontWeight: FontWeight.w400, color: const Color(0xFF292929), leadingDistribution: TextLeadingDistribution.even))),
-            ],
-            child: Container(
-              height: 46,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF0F0F0),
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: const Color(0xFFA6A6A6)),
+          Row(
+            children: [
+              Text(
+                'Bahan #${index + 1}',
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.ink,
+                ),
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(r.unit.$1, style: TextStyle(fontFamily: 'Inter', fontSize: 14, height: 20 / 14, fontWeight: FontWeight.w500, color: const Color(0xFF292929), leadingDistribution: TextLeadingDistribution.even)),
-                  const SizedBox(width: 8),
-                  const Icon(Icons.keyboard_arrow_down, size: 16, color: Color(0xFF292929)),
-                ],
+              const Spacer(),
+              TextButton.icon(
+                onPressed: () => setState(() => _rows.removeAt(index).dispose()),
+                style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+                icon: const Icon(Icons.delete_outline, size: 18),
+                label: const Text('Hapus'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: row.nameController,
+            inputFormatters: [
+              LengthLimitingTextInputFormatter(PantryValidation.maxNameLength),
+            ],
+            onChanged: (_) {
+              if (row.error != null) setState(() => row.error = null);
+            },
+            decoration: const InputDecoration(
+              labelText: 'Nama bahan',
+              hintText: 'Contoh: Bayam',
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: row.quantityController,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  onChanged: (_) {
+                    if (row.error != null) setState(() => row.error = null);
+                  },
+                  decoration: const InputDecoration(
+                    labelText: 'Jumlah',
+                    hintText: 'Contoh: 1',
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: PopupMenuButton<int>(
+                  onSelected: (k) =>
+                      setState(() => row.unit = PantryOptions.units[k]),
+                  itemBuilder: (_) => [
+                    for (var k = 0; k < PantryOptions.units.length; k++)
+                      PopupMenuItem(
+                        value: k,
+                        child: Text(
+                          PantryOptions.units[k].label,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                      ),
+                  ],
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 54),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(
+                      color: AppColors.soft,
+                      borderRadius: BorderRadius.circular(AppRadius.input),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            row.unit.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.green,
+                            ),
+                          ),
+                        ),
+                        const Icon(
+                          Icons.keyboard_arrow_down,
+                          size: 18,
+                          color: AppColors.green,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (row.error != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              row.error!,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppColors.danger,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _DarkCircleButton extends StatelessWidget {
+  const _DarkCircleButton({
+    required this.tooltip,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: Colors.black54,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Icon(icon, color: AppColors.surface, size: 22),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CameraActionButton extends StatelessWidget {
+  const _CameraActionButton({
+    required this.tooltip,
+    required this.label,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String tooltip;
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Material(
+            color: AppColors.cameraButton,
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onTap,
+              child: SizedBox(
+                width: 54,
+                height: 54,
+                child: Icon(icon, color: AppColors.green, size: 24),
               ),
             ),
           ),
-          if (r.error != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(r.error!, style: TextStyle(fontFamily: 'Inter', fontSize: 13, height: 19 / 13, fontWeight: FontWeight.w500, color: const Color(0xFFB3261E), leadingDistribution: TextLeadingDistribution.even)),
-            ),
-          const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: InkWell(
-              onTap: () => setState(() => _rows.removeAt(i).dispose()),
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 44),
-                alignment: Alignment.centerLeft,
-                child: Text('Hapus baris', style: TextStyle(fontFamily: 'Inter', fontSize: 14, height: 24 / 14, fontWeight: FontWeight.w600, color: const Color(0xFF292929), leadingDistribution: TextLeadingDistribution.even, decoration: TextDecoration.underline)),
-              ),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: AppColors.ink,
             ),
           ),
         ],
       ),
     );
   }
+}
 
-  Widget _saveButton() => _button('+ Tambah ke Pantry', _save, primary: true);
+class _ReceiptBracketPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = AppColors.surface.withValues(alpha: 0.9)
+      ..strokeWidth = 3.5
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
 
-  Widget _label(String text) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Text(text, style: TextStyle(fontFamily: 'Inter', fontSize: 13, height: 19 / 13, fontWeight: FontWeight.w600, color: const Color(0xFF292929), leadingDistribution: TextLeadingDistribution.even)),
-      );
+    const padX = 36.0;
+    const topY = 86.0;
+    final bottomY = size.height - 130;
+    if (bottomY <= topY + 60) return;
 
-  Widget _field(TextEditingController c, TextInputType type) => Container(
-        constraints: const BoxConstraints(minHeight: 48),
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: const Color(0xFFFFFFFF),
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: const Color(0xFFA6A6A6)),
-        ),
-        child: TextField(
-          controller: c,
-          keyboardType: type,
-          cursorColor: const Color(0xFF292929),
-          style: TextStyle(fontFamily: 'Inter', fontSize: 14, height: 20 / 14, fontWeight: FontWeight.w400, color: const Color(0xFF292929), leadingDistribution: TextLeadingDistribution.even),
-          decoration: const InputDecoration(isCollapsed: true, border: InputBorder.none, contentPadding: EdgeInsets.symmetric(vertical: 14)),
-        ),
-      );
+    const len = 28.0;
+    const r = 14.0;
+    final rect = Rect.fromLTRB(padX, topY, size.width - padX, bottomY);
 
-  /// Tombol primary (isi #333333) / secondary (putih + garis #A6A6A6), radius 10.
-  Widget _button(String label, VoidCallback onPressed, {bool primary = false}) {
-    final radius = BorderRadius.circular(10);
-    return Material(
-      color: primary ? const Color(0xFF333333) : const Color(0xFFFFFFFF),
-      shape: RoundedRectangleBorder(
-        borderRadius: radius,
-        side: primary ? BorderSide.none : const BorderSide(color: Color(0xFFA6A6A6)),
-      ),
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: radius,
-        child: Container(
-          constraints: BoxConstraints(minHeight: primary ? 46 : 48),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          alignment: Alignment.center,
-          child: Text(label, textAlign: TextAlign.center, style: TextStyle(fontFamily: 'Inter', fontSize: 15, height: 22 / 15, fontWeight: FontWeight.w600, color: primary ? const Color(0xFFFFFFFF) : const Color(0xFF292929), leadingDistribution: TextLeadingDistribution.even)),
-        ),
-      ),
+    // Kiri atas
+    canvas.drawPath(
+      Path()
+        ..moveTo(rect.left, rect.top + len)
+        ..lineTo(rect.left, rect.top + r)
+        ..quadraticBezierTo(rect.left, rect.top, rect.left + r, rect.top)
+        ..lineTo(rect.left + len, rect.top),
+      paint,
+    );
+    // Kanan atas
+    canvas.drawPath(
+      Path()
+        ..moveTo(rect.right - len, rect.top)
+        ..lineTo(rect.right - r, rect.top)
+        ..quadraticBezierTo(rect.right, rect.top, rect.right, rect.top + r)
+        ..lineTo(rect.right, rect.top + len),
+      paint,
+    );
+    // Kiri bawah
+    canvas.drawPath(
+      Path()
+        ..moveTo(rect.left, rect.bottom - len)
+        ..lineTo(rect.left, rect.bottom - r)
+        ..quadraticBezierTo(rect.left, rect.bottom, rect.left + r, rect.bottom)
+        ..lineTo(rect.left + len, rect.bottom),
+      paint,
+    );
+    // Kanan bawah
+    canvas.drawPath(
+      Path()
+        ..moveTo(rect.right - len, rect.bottom)
+        ..lineTo(rect.right - r, rect.bottom)
+        ..quadraticBezierTo(rect.right, rect.bottom, rect.right, rect.bottom - r)
+        ..lineTo(rect.right, rect.bottom - len),
+      paint,
     );
   }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
