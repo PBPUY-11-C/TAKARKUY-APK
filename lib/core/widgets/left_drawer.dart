@@ -62,7 +62,8 @@ class LeftDrawer extends StatelessWidget {
               title: Text(title),
               onTap: () {
                 Scaffold.of(context).closeDrawer();
-                context.push(route);
+                // Modul utama kini tab shell; go berpindah tab, bukan menumpuk shell baru.
+                context.go(route);
               },
             ),
         ],

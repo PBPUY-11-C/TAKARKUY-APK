@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
@@ -42,6 +44,9 @@ class _TakarKuyAppState extends State<TakarKuyApp> {
   @override
   void initState() {
     super.initState();
+    _api.onUnauthenticated = () {
+      unawaited(_auth.handleSessionExpired());
+    };
     if (widget.initialToken == null) _auth.restoreSession();
   }
 

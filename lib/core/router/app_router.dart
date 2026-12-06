@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:takarkuy_apk/app/menu_page.dart';
+import 'package:takarkuy_apk/core/widgets/floating_pill_nav_bar.dart';
 import 'package:takarkuy_apk/features/akun/screens/akun_page.dart';
 import 'package:takarkuy_apk/features/akun/screens/profile_page.dart';
 import 'package:takarkuy_apk/features/akun/screens/signup_page.dart';
 import 'package:takarkuy_apk/features/akun/data/auth_state.dart';
 import 'package:takarkuy_apk/features/dashboard/screens/dashboard_screen.dart';
+import 'package:takarkuy_apk/features/dashboard/screens/my_recipes_page.dart';
 import 'package:takarkuy_apk/features/pantry/pantry_page.dart';
+import 'package:takarkuy_apk/features/pantry/screens/input_manual.dart';
+import 'package:takarkuy_apk/features/pantry/screens/scan_receipt.dart';
 import 'package:takarkuy_apk/features/planner/planner_page.dart';
 import 'package:takarkuy_apk/features/planner/screens/create_plan_page.dart';
 import 'package:takarkuy_apk/features/planner/screens/plan_detail_page.dart';
@@ -21,10 +25,14 @@ abstract final class AppRoutes {
   static const plannerNew = '/planner/new';
   static String plannerDetail(String id) => '/planner/plans/$id';
   static const pantry = '/pantry';
+  static const pantryScan = '/pantry/scan';
+  static const pantryManual = '/pantry/manual';
   static const resep = '/resep';
   static String resepDetail(String code) =>
       '/resep/${Uri.encodeComponent(code)}';
   static const dashboard = '/dashboard';
+  static const myRecipes = '/dashboard/recipes';
+  static const markets = '/dashboard/markets';
   static const login = '/login';
   static const signup = '/signup';
   static const account = '/account';
@@ -48,30 +56,78 @@ GoRouter createAppRouter(AuthState authState) => GoRouter(
     final isProtected =
         protected.contains(path) ||
         path.startsWith('${AppRoutes.planner}/') ||
-        path.startsWith('${AppRoutes.resep}/');
+        path.startsWith('${AppRoutes.pantry}/') ||
+        path.startsWith('${AppRoutes.resep}/') ||
+        path.startsWith('${AppRoutes.dashboard}/');
     if (isProtected && !authState.isAuthenticated) {
       return AppRoutes.login;
     }
-    if (path == AppRoutes.login && authState.isAuthenticated) {
+    const guestOnly = {AppRoutes.home, AppRoutes.login, AppRoutes.signup};
+    if (guestOnly.contains(path) && authState.isAuthenticated) {
       return AppRoutes.dashboard;
     }
     return null;
   },
   routes: [
+    // Lima tab utama berbagi dock; urutan cabang = urutan tab FloatingPillNavBar.
+    StatefulShellRoute(
+      // Seperti indexedStack bawaan, plus HeroMode: FAB di tab yang tersembunyi tidak ikut
+      // animasi Hero saat sub-alur dibuka (tag default FAB bentrok antar-tab).
+      navigatorContainerBuilder: (context, shell, children) => IndexedStack(
+        index: shell.currentIndex,
+        children: [
+          for (var i = 0; i < children.length; i++)
+            Offstage(
+              offstage: i != shell.currentIndex,
+              child: TickerMode(
+                enabled: i == shell.currentIndex,
+                child: HeroMode(
+                  enabled: i == shell.currentIndex,
+                  child: children[i],
+                ),
+              ),
+            ),
+        ],
+      ),
+      builder: (context, state, shell) => Scaffold(
+        body: shell,
+        bottomNavigationBar: FloatingPillNavBar(
+          currentIndex: shell.currentIndex,
+          // Ketuk tab aktif lagi untuk kembali ke halaman awal tab itu.
+          onTap: (index) => shell.goBranch(
+            index,
+            initialLocation: index == shell.currentIndex,
+          ),
+        ),
+      ),
+      branches: [
+        for (final (path, page) in const [
+          (AppRoutes.dashboard, DashboardScreen()),
+          (AppRoutes.planner, PlannerPage()),
+          (AppRoutes.pantry, PantryPage()),
+          (AppRoutes.resep, RecipeListPage()),
+          (AppRoutes.account, AccountProfilePage()),
+        ])
+          StatefulShellBranch(routes: [_route(path, page)]),
+      ],
+    ),
+    // Sub-alur di navigator akar: layar penuh tanpa dock.
     _route(AppRoutes.home, const MenuPage()),
-    _route(AppRoutes.planner, const PlannerPage()),
     _route(AppRoutes.plannerNew, const CreatePlanPage()),
-    _routeWith('/planner/plans/:id', (state) => PlanDetailPage(planId: state.pathParameters['id']!)),
-    _route(AppRoutes.pantry, const PantryPage()),
-    _route(AppRoutes.resep, const RecipeListPage()),
+    _routeWith(
+      '/planner/plans/:id',
+      (state) => PlanDetailPage(planId: state.pathParameters['id']!),
+    ),
+    _route(AppRoutes.pantryScan, const ScanReceiptPage()),
+    _route(AppRoutes.pantryManual, const InputManualPage()),
+    _route(AppRoutes.myRecipes, const MyRecipesPage()),
+    _route(AppRoutes.markets, const MarketLocatorPage()),
     _routeWith(
       '/resep/:code',
       (state) => RecipeDetailPage(recipeCode: state.pathParameters['code']!),
     ),
-    _route(AppRoutes.dashboard, const DashboardScreen()),
     _route(AppRoutes.login, const AkunPage()),
     _route(AppRoutes.signup, const SignupPage()),
-    _route(AppRoutes.account, const AccountProfilePage()),
   ],
 );
 

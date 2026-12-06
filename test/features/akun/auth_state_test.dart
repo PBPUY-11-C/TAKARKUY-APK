@@ -193,4 +193,110 @@ void main() {
       expect(auth.profile?['full_name'], 'Attar Rais');
     },
   );
+
+  for (final body in [
+    {'status': true, 'username': 'attar'},
+    {'status': true, 'username': 'attar', 'token': ''},
+    {'status': true, 'username': 'attar', 'token': 123},
+    {'status': false, 'token': 'abc'},
+  ]) {
+    test('login menolak respons tanpa token valid: $body', () async {
+      final auth = AuthState(
+        ApiClient(
+          client: MockClient((_) async => http.Response(jsonEncode(body), 200)),
+          baseUrl: 'http://localhost:8000',
+        ),
+      );
+
+      expect(await auth.login('attar', 'Rahasia!123'), isFalse);
+      expect(auth.isAuthenticated, isFalse);
+      expect(auth.api.token, isNull);
+    });
+  }
+
+  const caches = {
+    'takarkuy.planner.plans': '[]',
+    'takarkuy.pantry.items': '[]',
+    'takarkuy.recipes.catalog': '{}',
+    'takarkuy.recipes.detail.RCP-01': '{}',
+    'takarkuy.cooking.progress.RCP-01.2': '3',
+  };
+
+  Future<void> expectOnlyUnrelatedKeysLeft() async {
+    final storage = await SharedPreferences.getInstance();
+    expect(storage.getKeys(), {'other.app.key'});
+  }
+
+  test('logout membuang token dan semua cache offline akun', () async {
+    SharedPreferences.setMockInitialValues({
+      'takarkuy.auth.token': 'abc123',
+      'takarkuy.auth.username': 'attar',
+      ...caches,
+      'other.app.key': 'tetap',
+    });
+    final auth = AuthState(
+      ApiClient(
+        client: MockClient((_) async => http.Response('', 204)),
+        baseUrl: 'http://localhost:8000',
+      ),
+      token: 'abc123',
+    );
+
+    expect(await auth.logout(), isTrue);
+    await expectOnlyUnrelatedKeysLeft();
+  });
+
+  test('handleSessionExpired membersihkan sesi, cache, dan memberi tahu listener', () async {
+    SharedPreferences.setMockInitialValues({
+      'takarkuy.auth.token': 'abc123',
+      ...caches,
+      'other.app.key': 'tetap',
+    });
+    final auth = AuthState(
+      ApiClient(client: MockClient((_) async => http.Response('{}', 200))),
+      username: 'attar',
+      token: 'abc123',
+    )..profile = {'username': 'attar'};
+    var notified = 0;
+    auth.addListener(() => notified++);
+
+    await auth.handleSessionExpired();
+
+    expect(auth.isAuthenticated, isFalse);
+    expect(auth.username, isNull);
+    expect(auth.profile, isNull);
+    expect(auth.api.token, isNull);
+    expect(notified, greaterThan(0));
+    await expectOnlyUnrelatedKeysLeft();
+  });
+
+  for (final remembered in [true, false]) {
+    test(
+      'loadProfile menyinkronkan username baru${remembered ? ' ke sesi tersimpan' : ' tanpa menyimpan'}',
+      () async {
+        SharedPreferences.setMockInitialValues({
+          if (remembered) 'takarkuy.auth.token': 'abc123',
+          if (remembered) 'takarkuy.auth.username': 'lama',
+        });
+        final auth = AuthState(
+          ApiClient(
+            client: MockClient(
+              (_) async => http.Response(jsonEncode({'username': 'baru'}), 200),
+            ),
+            baseUrl: 'http://localhost:8000',
+          ),
+          username: 'lama',
+          token: 'abc123',
+        );
+
+        expect(await auth.loadProfile(), isTrue);
+        expect(auth.username, 'baru');
+        final storage = await SharedPreferences.getInstance();
+        expect(
+          storage.getString('takarkuy.auth.username'),
+          remembered ? 'baru' : isNull,
+        );
+      },
+    );
+  }
 }
