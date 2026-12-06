@@ -1,15 +1,32 @@
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 
 import 'api_config.dart';
 
 class ApiException implements Exception {
-  const ApiException(this.message, {this.code, this.fields});
+  const ApiException(
+    this.message, {
+    this.code,
+    this.fields,
+    this.statusCode,
+    this.retryAfter,
+    this.rawData,
+  });
 
   final String message;
   final String? code;
   final Map<String, dynamic>? fields;
+  final int? statusCode;
+
+  /// Detik tunggu dari `retry_after` atau header `Retry-After` saat server membatasi (429).
+  final int? retryAfter;
+
+  /// Body error utuh, untuk modul yang butuh data tambahan (mis. `result` budget kurang).
+  final Map<String, dynamic>? rawData;
 
   @override
   String toString() => message;
@@ -17,74 +34,150 @@ class ApiException implements Exception {
 
 /// Klien JSON bersama. Token aktif otomatis dikirim sebagai `Authorization: Token ...`.
 class ApiClient {
-  ApiClient({http.Client? client, String? baseUrl})
-    : _client = client ?? http.Client(),
-      _baseUrl = baseUrl ?? ApiConfig.baseUrl;
+  ApiClient({
+    http.Client? client,
+    String? baseUrl,
+    this.timeout = const Duration(seconds: 20),
+  }) : _client = client ?? http.Client(),
+       _baseUrl = (baseUrl ?? ApiConfig.baseUrl).replaceFirst(
+         RegExp(r'/+$'),
+         '',
+       );
 
   final http.Client _client;
   final String _baseUrl;
+  final Duration timeout;
   String? token;
+
+  /// Dipanggil saat token ditolak server, agar aplikasi bisa membersihkan sesi.
+  VoidCallback? onUnauthenticated;
+
+  // Login/logout memang bisa ditolak tanpa berarti sesi aktif kedaluwarsa.
+  static const _authPaths = {'/api/auth/login/', '/api/auth/logout/'};
 
   Future<dynamic> get(String path) => _send('GET', path);
 
   Future<dynamic> post(String path, Map<String, dynamic> body) =>
       _send('POST', path, body: body);
 
+  /// Unggah satu berkas `multipart/form-data`, mis. foto struk untuk OCR Pantry.
+  Future<dynamic> postMultipart(
+    String path, {
+    required String fieldName,
+    required List<int> bytes,
+    required String filename,
+    String? contentType,
+    Map<String, String> fields = const {},
+  }) {
+    final request = http.MultipartRequest('POST', Uri.parse('$_baseUrl$path'))
+      ..headers.addAll(_headers())
+      ..fields.addAll(fields)
+      ..files.add(
+        http.MultipartFile.fromBytes(
+          fieldName,
+          bytes,
+          filename: filename,
+          contentType: contentType == null
+              ? null
+              : MediaType.parse(contentType),
+        ),
+      );
+    return _execute(path, request);
+  }
+
   Future<dynamic> _send(
     String method,
     String path, {
     Map<String, dynamic>? body,
-  }) async {
-    final headers = <String, String>{'Accept': 'application/json'};
-    if (body != null) headers['Content-Type'] = 'application/json';
-    final activeToken = token;
-    if (activeToken != null && activeToken.isNotEmpty) {
-      headers['Authorization'] = 'Token $activeToken';
-    }
+  }) {
     final request = http.Request(method, Uri.parse('$_baseUrl$path'))
-      ..headers.addAll(headers);
-    if (body != null) request.body = jsonEncode(body);
+      ..headers.addAll(_headers());
+    if (body != null) {
+      request.headers['Content-Type'] = 'application/json';
+      request.body = jsonEncode(body);
+    }
+    return _execute(path, request);
+  }
 
+  Map<String, String> _headers() {
+    final activeToken = token;
+    return {
+      'Accept': 'application/json',
+      if (activeToken != null && activeToken.isNotEmpty)
+        'Authorization': 'Token $activeToken',
+    };
+  }
+
+  Future<dynamic> _execute(String path, http.BaseRequest request) async {
+    final http.Response response;
     try {
-      final response = await http.Response.fromStream(
-        await _client.send(request),
+      response = await _client
+          .send(request)
+          .then(http.Response.fromStream)
+          .timeout(timeout);
+    } on TimeoutException {
+      throw const ApiException(
+        'Server terlalu lama menjawab. Periksa koneksi lalu coba lagi.',
+        code: 'network',
       );
-      dynamic data;
-      if (response.body.trim().isNotEmpty) {
-        try {
-          data = jsonDecode(utf8.decode(response.bodyBytes));
-        } on FormatException {
-          if (response.statusCode >= 200 && response.statusCode < 300) {
-            throw const ApiException(
-              'Server mengirim jawaban yang tidak dikenali. Coba lagi nanti.',
-              code: 'bad_response',
-            );
-          }
-          data = null;
-        }
-      }
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        final map = data is Map
-            ? Map<String, dynamic>.from(data)
-            : <String, dynamic>{};
-        throw ApiException(
-          map['error'] as String? ??
-              map['message'] as String? ??
-              'Permintaan gagal (${response.statusCode}). Coba lagi.',
-          code: map['code'] as String? ?? 'http_${response.statusCode}',
-          fields: map['fields'] is Map
-              ? Map<String, dynamic>.from(map['fields'] as Map)
-              : null,
-        );
-      }
-      return data ?? <String, dynamic>{};
     } on http.ClientException {
       throw const ApiException(
         'Tidak bisa terhubung ke server. Periksa koneksi internetmu.',
         code: 'network',
       );
     }
+
+    dynamic data;
+    if (response.body.trim().isNotEmpty) {
+      try {
+        data = jsonDecode(utf8.decode(response.bodyBytes));
+      } on FormatException {
+        if (response.statusCode >= 200 && response.statusCode < 300) {
+          throw ApiException(
+            'Server mengirim jawaban yang tidak dikenali. Coba lagi nanti.',
+            code: 'bad_response',
+            statusCode: response.statusCode,
+          );
+        }
+      }
+    }
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return data ?? <String, dynamic>{};
+    }
+
+    final map = data is Map
+        ? Map<String, dynamic>.from(data)
+        : <String, dynamic>{};
+    final code = _text(map['code']) ?? 'http_${response.statusCode}';
+    final fields = map['fields'];
+    final exception = ApiException(
+      _text(map['error']) ??
+          _text(map['message']) ??
+          'Permintaan gagal (${response.statusCode}). Coba lagi.',
+      code: code,
+      fields: fields is Map ? Map<String, dynamic>.from(fields) : null,
+      statusCode: response.statusCode,
+      retryAfter:
+          _seconds(map['retry_after']) ??
+          _seconds(response.headers['retry-after']),
+      rawData: data is Map ? map : null,
+    );
+    if ((code == 'not_authenticated' || response.statusCode == 401) &&
+        !_authPaths.contains(path)) {
+      onUnauthenticated?.call();
+    }
+    throw exception;
   }
+
+  static String? _text(dynamic value) =>
+      value is String && value.isNotEmpty ? value : null;
+
+  static int? _seconds(dynamic value) => switch (value) {
+    int() => value,
+    num() => value.ceil(),
+    String() => int.tryParse(value.trim()),
+    _ => null,
+  };
 
   void close() => _client.close();
 }

@@ -1,0 +1,126 @@
+import 'package:flutter/material.dart';
+
+import 'package:takarkuy_apk/core/theme/app_colors.dart';
+
+/// Dock navigasi putih mengambang untuk 5 tab utama; urutannya sama dengan cabang shell router.
+class FloatingPillNavBar extends StatelessWidget {
+  const FloatingPillNavBar({
+    super.key,
+    required this.currentIndex,
+    required this.onTap,
+  });
+
+  final int currentIndex;
+  final ValueChanged<int> onTap;
+
+  static const items = [
+    (label: 'Beranda', icon: Icons.home_outlined, activeIcon: Icons.home),
+    (
+      label: 'Planner',
+      icon: Icons.calendar_month_outlined,
+      activeIcon: Icons.calendar_month,
+    ),
+    (
+      label: 'Pantry',
+      icon: Icons.kitchen_outlined,
+      activeIcon: Icons.kitchen,
+    ),
+    (
+      label: 'Resep',
+      icon: Icons.menu_book_outlined,
+      activeIcon: Icons.menu_book,
+    ),
+    (label: 'Akun', icon: Icons.person_outline, activeIcon: Icons.person),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      child: Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x1A0F3D2E),
+              blurRadius: 24,
+              offset: Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            for (var i = 0; i < items.length; i++)
+              Expanded(
+                child: _NavItem(
+                  label: items[i].label,
+                  icon: i == currentIndex ? items[i].activeIcon : items[i].icon,
+                  selected: i == currentIndex,
+                  onTap: () => onTap(i),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? AppColors.green : AppColors.muted;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const StadiumBorder(),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          constraints: const BoxConstraints(minHeight: 52),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.sageSoft : Colors.transparent,
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 22, color: color),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  color: color,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

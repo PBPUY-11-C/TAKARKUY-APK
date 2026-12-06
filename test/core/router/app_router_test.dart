@@ -9,12 +9,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:takarkuy_apk/app/menu_page.dart';
 import 'package:takarkuy_apk/core/router/app_router.dart';
+import 'package:takarkuy_apk/core/widgets/floating_pill_nav_bar.dart';
 import 'package:takarkuy_apk/features/akun/screens/akun_page.dart';
 import 'package:takarkuy_apk/features/akun/screens/profile_page.dart';
 import 'package:takarkuy_apk/features/akun/screens/signup_page.dart';
 import 'package:takarkuy_apk/features/dashboard/screens/dashboard_screen.dart';
+import 'package:takarkuy_apk/features/dashboard/screens/my_recipes_page.dart';
 import 'package:takarkuy_apk/features/pantry/pantry_page.dart';
+import 'package:takarkuy_apk/features/pantry/screens/input_manual.dart';
+import 'package:takarkuy_apk/features/pantry/screens/scan_receipt.dart';
 import 'package:takarkuy_apk/features/planner/planner_page.dart';
+import 'package:takarkuy_apk/features/planner/screens/create_plan_page.dart';
 import 'package:takarkuy_apk/features/recipe_book/screens/recipe_list_page.dart';
 import 'package:takarkuy_apk/main.dart';
 
@@ -30,67 +35,132 @@ void main() {
     TestWidgetsFlutterBinding.instance.platformDispatcher.views.first.reset();
   });
 
-  final pages = <String, Type>{
-    AppRoutes.home: MenuPage,
+  GoRouter routerOf(WidgetTester tester) =>
+      GoRouter.of(tester.element(find.byType(Scaffold).first));
+
+  Future<void> openAs(WidgetTester tester, String path, {String? token}) async {
+    await tester.pumpWidget(TakarKuyApp(initialToken: token));
+    await tester.pumpAndSettle();
+    routerOf(tester).go(path);
+    await tester.pumpAndSettle();
+  }
+
+  final tabs = <String, Type>{
+    AppRoutes.dashboard: DashboardScreen,
     AppRoutes.planner: PlannerPage,
     AppRoutes.pantry: PantryPage,
     AppRoutes.resep: RecipeListPage,
-    AppRoutes.dashboard: DashboardScreen,
+    AppRoutes.account: AccountProfilePage,
+  };
+
+  tabs.entries.toList().asMap().forEach((index, entry) {
+    testWidgets('tab ${entry.key} membuka ${entry.value} dengan dock aktif', (
+      tester,
+    ) async {
+      await openAs(tester, entry.key, token: 'test-token');
+
+      expect(find.byType(entry.value), findsOneWidget);
+      final dock = tester.widget<FloatingPillNavBar>(
+        find.byType(FloatingPillNavBar),
+      );
+      expect(dock.currentIndex, index);
+    });
+  });
+
+  final subFlows = <String, Type>{
+    AppRoutes.plannerNew: CreatePlanPage,
+    AppRoutes.pantryScan: ScanReceiptPage,
+    AppRoutes.pantryManual: InputManualPage,
+    AppRoutes.myRecipes: MyRecipesPage,
+    AppRoutes.markets: MarketLocatorPage,
+  };
+
+  for (final entry in subFlows.entries) {
+    testWidgets('sub-alur ${entry.key} tampil layar penuh tanpa dock', (
+      tester,
+    ) async {
+      await openAs(tester, entry.key, token: 'test-token');
+
+      expect(find.byType(entry.value), findsOneWidget);
+      expect(find.byType(FloatingPillNavBar), findsNothing);
+    });
+  }
+
+  final guestPages = <String, Type>{
+    AppRoutes.home: MenuPage,
     AppRoutes.login: AkunPage,
     AppRoutes.signup: SignupPage,
   };
 
-  for (final entry in pages.entries) {
-    testWidgets('rute ${entry.key} membuka ${entry.value}', (tester) async {
-      const protected = {
-        AppRoutes.planner,
-        AppRoutes.pantry,
-        AppRoutes.resep,
-        AppRoutes.dashboard,
-      };
-      await tester.pumpWidget(
-        TakarKuyApp(
-          initialToken: protected.contains(entry.key) ? 'test-token' : null,
-        ),
-      );
-      final router = GoRouter.of(tester.element(find.byType(MenuPage)));
-      router.go(entry.key);
-      await tester.pumpAndSettle();
+  for (final entry in guestPages.entries) {
+    testWidgets('tamu membuka ${entry.key} sebagai ${entry.value}', (
+      tester,
+    ) async {
+      await openAs(tester, entry.key);
 
       expect(find.byType(entry.value), findsOneWidget);
+      expect(find.byType(FloatingPillNavBar), findsNothing);
+    });
+
+    testWidgets('pengguna login di ${entry.key} dialihkan ke Dashboard', (
+      tester,
+    ) async {
+      await openAs(tester, entry.key, token: 'test-token');
+
+      expect(find.byType(entry.value), findsNothing);
+      expect(find.byType(DashboardScreen), findsOneWidget);
     });
   }
 
-  testWidgets('perpindahan halaman memakai transisi bersama', (tester) async {
+  for (final path in [
+    AppRoutes.planner,
+    AppRoutes.pantryScan,
+    AppRoutes.markets,
+    AppRoutes.resepDetail('RCP-01'),
+  ]) {
+    testWidgets('rute dilindungi $path mengarahkan tamu ke login', (
+      tester,
+    ) async {
+      await openAs(tester, path);
+
+      expect(find.byType(AkunPage), findsOneWidget);
+    });
+  }
+
+  testWidgets('ketuk dock berpindah tab', (tester) async {
     await tester.pumpWidget(const TakarKuyApp(initialToken: 'test-token'));
-    GoRouter.of(tester.element(find.byType(MenuPage))).push(AppRoutes.planner);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(FloatingPillNavBar),
+        matching: find.text('Pantry'),
+      ),
+    );
     await tester.pumpAndSettle();
 
-    final route = ModalRoute.of(tester.element(find.byType(PlannerPage)))!;
-    expect(route.transitionDuration, AppRoutes.transitionDuration);
-  });
-
-  testWidgets('kembali dari halaman modul ke halaman awal', (tester) async {
-    await tester.pumpWidget(const TakarKuyApp(initialToken: 'test-token'));
-    await tester.tap(find.text('Pantry'));
-    await tester.pumpAndSettle();
     expect(find.byType(PantryPage), findsOneWidget);
-
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(find.byType(MenuPage), findsOneWidget);
+    expect(
+      tester.widget<FloatingPillNavBar>(find.byType(FloatingPillNavBar))
+          .currentIndex,
+      2,
+    );
   });
 
-  testWidgets('rute modul yang dilindungi mengarahkan tamu ke login', (
+  testWidgets('sub-alur memakai transisi bersama dan kembali ke tabnya', (
     tester,
   ) async {
-    await tester.pumpWidget(const TakarKuyApp());
-    final router = GoRouter.of(tester.element(find.byType(MenuPage)));
-    router.go(AppRoutes.planner);
+    await openAs(tester, AppRoutes.planner, token: 'test-token');
+    routerOf(tester).push(AppRoutes.plannerNew);
     await tester.pumpAndSettle();
 
-    expect(find.byType(AkunPage), findsOneWidget);
-    expect(find.byType(PlannerPage), findsNothing);
+    final route = ModalRoute.of(tester.element(find.byType(CreatePlanPage)))!;
+    expect(route.transitionDuration, AppRoutes.transitionDuration);
+
+    GoRouter.of(tester.element(find.byType(CreatePlanPage))).pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(CreatePlanPage), findsNothing);
+    expect(find.byType(PlannerPage), findsOneWidget);
+    expect(find.byType(FloatingPillNavBar), findsOneWidget);
   });
 
   testWidgets('halaman akun memuat profil lewat token dan menyediakan logout', (
@@ -99,6 +169,10 @@ void main() {
     var logoutRequests = 0;
     final client = MockClient((request) async {
       expect(request.headers['authorization'], 'Token token-123');
+      // Pengguna login mendarat di Dashboard dulu, yang memuat Resep Saya.
+      if (request.url.path == '/api/dashboard/recipes/') {
+        return http.Response('[]', 200);
+      }
       if (request.url.path.endsWith('/logout/')) {
         logoutRequests++;
         return http.Response('{}', 200);
@@ -124,7 +198,8 @@ void main() {
         client: client,
       ),
     );
-    GoRouter.of(tester.element(find.byType(MenuPage))).go(AppRoutes.account);
+    await tester.pumpAndSettle();
+    routerOf(tester).go(AppRoutes.account);
     await tester.pumpAndSettle();
 
     expect(find.text('@attarrais'), findsOneWidget);

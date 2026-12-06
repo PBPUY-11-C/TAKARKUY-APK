@@ -7,6 +7,9 @@ import 'package:takarkuy_apk/core/api/api_client.dart';
 class AuthState extends ChangeNotifier {
   static const _tokenKey = 'takarkuy.auth.token';
   static const _usernameKey = 'takarkuy.auth.username';
+  // Cache offline per akun; wajib dibuang saat sesi berakhir agar tidak bocor ke akun lain.
+  static const _cacheKeys = {'takarkuy.planner.plans', 'takarkuy.pantry.items'};
+  static const _cachePrefixes = ['takarkuy.recipes.', 'takarkuy.cooking.progress.'];
 
   AuthState(this.api, {this.username, String? token}) : _token = token {
     api.token = token;
@@ -36,20 +39,22 @@ class AuthState extends ChangeNotifier {
         'username': identifier.trim(),
         'password': password,
       });
-      // [DEV SEMENTARA, JANGAN DI-COMMIT] kondisi asli:
-      // if (response is! Map ||
-      //     response['status'] != true ||
-      //     response['token'] is! String) {
-      if (response is! Map || response['status'] != true) {
+      final token = response is Map ? response['token'] : null;
+      if (response is! Map ||
+          response['status'] != true ||
+          token is! String ||
+          token.isEmpty) {
         throw const ApiException(
           'Server belum memberikan token login.',
           code: 'bad_response',
         );
       }
-      // _token = response['token'] as String;
-      _token = (response['token'] as String?) ?? 'dev-token';
-      api.token = _token;
-      username = response['username'] as String? ?? identifier.trim();
+      _token = token;
+      api.token = token;
+      final serverUsername = response['username'];
+      username = serverUsername is String && serverUsername.isNotEmpty
+          ? serverUsername
+          : identifier.trim();
       final preferences = await _preferences();
       if (preferences != null) {
         if (rememberMe) {
@@ -105,6 +110,17 @@ class AuthState extends ChangeNotifier {
         );
       }
       profile = Map<String, dynamic>.from(response);
+      final serverUsername = response['username'];
+      if (serverUsername is String &&
+          serverUsername.isNotEmpty &&
+          serverUsername != username) {
+        username = serverUsername;
+        final preferences = await _preferences();
+        // Hanya sesi "Ingat saya" yang menyimpan username di perangkat.
+        if (preferences?.getString(_tokenKey) != null) {
+          await preferences!.setString(_usernameKey, serverUsername);
+        }
+      }
       return true;
     } on ApiException catch (exception) {
       profileError = exception.message;
@@ -136,6 +152,13 @@ class AuthState extends ChangeNotifier {
     }
   }
 
+  /// Dipanggil ApiClient saat token ditolak server: sesi dan cache lokal dibuang.
+  Future<void> handleSessionExpired() async {
+    _clearAuthentication();
+    await _removeSavedSession();
+    notifyListeners();
+  }
+
   void clearError() {
     error = null;
     fieldErrors = {};
@@ -156,8 +179,17 @@ class AuthState extends ChangeNotifier {
 
   Future<void> _removeSavedSession() async {
     final preferences = await _preferences();
-    await preferences?.remove(_tokenKey);
-    await preferences?.remove(_usernameKey);
+    if (preferences == null) return;
+    final keys = preferences.getKeys().where(
+      (key) =>
+          key == _tokenKey ||
+          key == _usernameKey ||
+          _cacheKeys.contains(key) ||
+          _cachePrefixes.any(key.startsWith),
+    );
+    for (final key in keys.toList()) {
+      await preferences.remove(key);
+    }
   }
 
   Future<SharedPreferences?> _preferences() async {

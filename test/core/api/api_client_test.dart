@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -5,9 +6,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/api/api_config.dart';
 import 'package:takarkuy_apk/features/akun/data/auth_state.dart';
+import 'package:takarkuy_apk/features/akun/screens/akun_page.dart';
 import 'package:takarkuy_apk/main.dart';
 
 void main() {
@@ -152,4 +155,171 @@ void main() {
       );
     },
   );
+
+  test('baseUrl dengan garis miring di akhir tidak menghasilkan path ganda', () async {
+    late http.BaseRequest sent;
+    final api = ApiClient(
+      client: MockClient((request) async {
+        sent = request;
+        return http.Response('{}', 200);
+      }),
+      baseUrl: 'http://localhost:8000//',
+    );
+
+    await api.get('/api/planner/plans/');
+    expect(sent.url.toString(), 'http://localhost:8000/api/planner/plans/');
+  });
+
+  test('server yang tidak menjawab dalam batas waktu menjadi error network', () async {
+    final api = ApiClient(
+      client: MockClient((_) => Completer<http.Response>().future),
+      baseUrl: 'http://localhost:8000',
+      timeout: const Duration(milliseconds: 20),
+    );
+
+    await expectLater(
+      api.get('/api/x/'),
+      throwsA(isA<ApiException>().having((e) => e.code, 'code', 'network')),
+    );
+  });
+
+  test('error membawa statusCode, retryAfter, rawData, dan aman dari tipe aneh', () async {
+    final fromBody = ApiClient(
+      client: MockClient(
+        (_) async => http.Response(
+          jsonEncode({
+            'error': 'Budget kurang.',
+            'code': 'budget_too_low',
+            'retry_after': 30,
+            'result': {'minimum_budget': 90000},
+          }),
+          429,
+        ),
+      ),
+      baseUrl: 'http://localhost:8000',
+    );
+    final oddTypes = ApiClient(
+      client: MockClient(
+        (_) async => http.Response(
+          jsonEncode({'error': 42, 'message': ['x'], 'code': false}),
+          429,
+          headers: {'retry-after': '12'},
+        ),
+      ),
+      baseUrl: 'http://localhost:8000',
+    );
+
+    await expectLater(
+      fromBody.post('/api/planner/plans/', {}),
+      throwsA(
+        isA<ApiException>()
+            .having((e) => e.statusCode, 'statusCode', 429)
+            .having((e) => e.retryAfter, 'retryAfter', 30)
+            .having((e) => e.rawData?['result'], 'rawData', {'minimum_budget': 90000}),
+      ),
+    );
+    await expectLater(
+      oddTypes.get('/api/x/'),
+      throwsA(
+        isA<ApiException>()
+            .having((e) => e.message, 'message', 'Permintaan gagal (429). Coba lagi.')
+            .having((e) => e.code, 'code', 'http_429')
+            .having((e) => e.retryAfter, 'retryAfter', 12),
+      ),
+    );
+  });
+
+  test('token ditolak memicu onUnauthenticated, kecuali di login/logout', () async {
+    final api = ApiClient(
+      client: MockClient((request) async {
+        if (request.url.path == '/api/recipes/') {
+          return http.Response('{"error": "Sesi habis.", "code": "not_authenticated"}', 403);
+        }
+        if (request.url.path == '/api/pantry/items/') return http.Response('', 401);
+        return http.Response('{"error": "Salah.", "code": "not_authenticated"}', 403);
+      }),
+      baseUrl: 'http://localhost:8000',
+    );
+    var calls = 0;
+    api.onUnauthenticated = () => calls++;
+
+    for (final path in ['/api/recipes/', '/api/pantry/items/']) {
+      await expectLater(api.get(path), throwsA(isA<ApiException>()));
+    }
+    expect(calls, 2);
+    for (final path in ['/api/auth/login/', '/api/auth/logout/']) {
+      await expectLater(api.post(path, {}), throwsA(isA<ApiException>()));
+    }
+    expect(calls, 2);
+  });
+
+  test('postMultipart mengirim berkas, field, token, dan memetakan error', () async {
+    late http.Request sent;
+    var fail = false;
+    final api = ApiClient(
+      client: MockClient((request) async {
+        sent = request;
+        if (fail) {
+          return http.Response('{"error": "Foto terlalu besar.", "code": "too_large"}', 413);
+        }
+        return http.Response(jsonEncode({'items': []}), 200);
+      }),
+      baseUrl: 'http://localhost:8000',
+    )..token = 'abc123';
+
+    final result = await api.postMultipart(
+      '/api/pantry/receipt/scan/',
+      fieldName: 'image',
+      bytes: [1, 2, 3],
+      filename: 'struk.jpg',
+      contentType: 'image/jpeg',
+      fields: {'note': 'belanja'},
+    );
+
+    expect(result, {'items': []});
+    expect(sent.method, 'POST');
+    expect(sent.url.path, '/api/pantry/receipt/scan/');
+    expect(sent.headers['authorization'], 'Token abc123');
+    expect(sent.headers['accept'], 'application/json');
+    expect(sent.headers['content-type'], startsWith('multipart/form-data'));
+    final body = latin1.decode(sent.bodyBytes);
+    expect(body, contains('name="image"; filename="struk.jpg"'));
+    expect(body, contains('content-type: image/jpeg'));
+    expect(body, contains('name="note"'));
+
+    fail = true;
+    await expectLater(
+      api.postMultipart(
+        '/api/pantry/receipt/scan/',
+        fieldName: 'image',
+        bytes: [1],
+        filename: 'struk.jpg',
+      ),
+      throwsA(
+        isA<ApiException>()
+            .having((e) => e.code, 'code', 'too_large')
+            .having((e) => e.statusCode, 'statusCode', 413),
+      ),
+    );
+  });
+
+  testWidgets('sesi yang ditolak server di tengah pemakaian kembali ke login', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'takarkuy.planner.plans': '[]'});
+    final client = MockClient(
+      (_) async => http.Response(
+        '{"error": "Token tidak valid.", "code": "not_authenticated"}',
+        403,
+      ),
+    );
+    await tester.pumpWidget(
+      TakarKuyApp(client: client, initialToken: 'revoked-token'),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AkunPage), findsOneWidget);
+    final storage = await SharedPreferences.getInstance();
+    expect(storage.getKeys(), isEmpty);
+  });
 }

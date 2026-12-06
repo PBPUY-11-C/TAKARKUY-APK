@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:takarkuy_apk/app/menu_page.dart';
+import 'package:takarkuy_apk/features/dashboard/screens/dashboard_screen.dart';
 import 'package:takarkuy_apk/core/router/app_router.dart';
 import 'package:takarkuy_apk/features/recipe_book/screens/recipe_detail_page.dart';
 import 'package:takarkuy_apk/features/recipe_book/screens/recipe_list_page.dart';
@@ -94,7 +94,7 @@ void main() {
     await tester.pumpWidget(
       TakarKuyApp(client: client, initialToken: 'token-alena'),
     );
-    GoRouter.of(tester.element(find.byType(MenuPage))).go(AppRoutes.resep);
+    GoRouter.of(tester.element(find.byType(DashboardScreen))).go(AppRoutes.resep);
     await tester.pumpAndSettle();
   }
 
@@ -102,6 +102,8 @@ void main() {
     tester,
   ) async {
     final client = MockClient((request) async {
+      // Pengguna login mendarat di Dashboard dulu, yang memuat Resep Saya.
+      if (request.url.path == '/api/dashboard/recipes/') return _json([]);
       if (request.url.path == '/api/recipes/favorites/') return _json([]);
       if (request.url.path == '/api/recipes/history/') {
         return _json({
@@ -150,6 +152,8 @@ void main() {
   ) async {
     final queries = <String?>[];
     final client = MockClient((request) async {
+      // Pengguna login mendarat di Dashboard dulu, yang memuat Resep Saya.
+      if (request.url.path == '/api/dashboard/recipes/') return _json([]);
       if (request.url.path == '/api/recipes/') {
         queries.add(request.url.queryParameters['q']);
         return _json(_catalogResponse());
@@ -176,6 +180,8 @@ void main() {
 
   testWidgets('ketuk kartu di HP membuka rute /resep/:code', (tester) async {
     final client = MockClient((request) async {
+      // Pengguna login mendarat di Dashboard dulu, yang memuat Resep Saya.
+      if (request.url.path == '/api/dashboard/recipes/') return _json([]);
       if (request.url.path == '/api/recipes/RCP-01/') {
         return _json(_detailResponse('RCP-01'));
       }
@@ -220,6 +226,8 @@ void main() {
     view.devicePixelRatio = 2;
 
     final client = MockClient((request) async {
+      // Pengguna login mendarat di Dashboard dulu, yang memuat Resep Saya.
+      if (request.url.path == '/api/dashboard/recipes/') return _json([]);
       if (request.url.path == '/api/recipes/RCP-01/') {
         return _json(_detailResponse('RCP-01'));
       }
