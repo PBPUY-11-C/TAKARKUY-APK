@@ -23,12 +23,15 @@ class PlannerPill extends StatelessWidget {
       label: Text(label),
       selected: selected,
       showCheckmark: false,
+      visualDensity: VisualDensity.compact,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       selectedColor: lime ? AppColors.lime : AppColors.green,
       backgroundColor: AppColors.surface,
       side: BorderSide(color: selected ? Colors.transparent : AppColors.border),
       shape: const StadiumBorder(),
       labelStyle: TextStyle(
-        fontSize: 14,
+        fontSize: 13,
         fontWeight: FontWeight.w700,
         color: !selected
             ? AppColors.ink

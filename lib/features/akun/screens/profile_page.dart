@@ -142,7 +142,7 @@ class _ProfileSummary extends StatelessWidget {
   final bool loggingOut;
   final VoidCallback onLogout;
 
-  static final _caption = TextStyle(
+  TextStyle get _caption => TextStyle(
     color: AppColors.muted,
     fontSize: 12,
     fontWeight: FontWeight.w800,
@@ -161,7 +161,7 @@ class _ProfileSummary extends StatelessWidget {
         if (item is Map && item['name'] != null) '${item['name']}',
     ];
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 108),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -255,7 +255,7 @@ class _ProfileSummary extends StatelessWidget {
                   selectedLabels(mealLabels, list('meal_types')),
                   StatusPillTone.safe,
                 ),
-                _tags('Alergi & Hindari', [
+                _tags('Alergi', [
                   ...selectedLabels(allergenLabels, list('allergens')),
                   ...avoided,
                 ], StatusPillTone.warn),
@@ -309,7 +309,7 @@ class _ProfileSummary extends StatelessWidget {
     );
   }
 
-  static final _divider = SizedBox(
+  Widget get _divider => SizedBox(
     height: 36,
     child: VerticalDivider(width: 1, color: AppColors.border),
   );

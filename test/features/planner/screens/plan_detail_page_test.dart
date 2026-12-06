@@ -97,19 +97,16 @@ void main() {
     expect(find.text('Rp 4.000'), findsNWidgets(2));
   });
 
-  testWidgets('tab Belanja menampilkan kelompok bahan yang bisa dibuka', (tester) async {
+  testWidgets('tab Belanja menampilkan kelompok bahan dan checklist langsung', (tester) async {
     await pumpDetail(tester, (_) => ok(detailJson));
 
     await tester.tap(find.text('Belanja'));
     await tester.pumpAndSettle();
     expect(find.text('Bumbu'), findsOneWidget);
-    expect(find.text('2 bahan'), findsOneWidget);
-    expect(find.text('Rp 3.500'), findsWidgets);
-
-    await tester.tap(find.text('Bumbu'));
-    await tester.pumpAndSettle();
+    expect(find.textContaining('2 bahan'), findsWidgets);
+    expect(find.textContaining('Rp 3.500'), findsWidgets);
     expect(find.text('Bawang Merah'), findsOneWidget);
-    expect(find.text('35 g'), findsOneWidget);
+    expect(find.textContaining('35 g'), findsOneWidget);
   });
 
   testWidgets('tab Gizi menampilkan empat cincin terhadap acuan harian', (tester) async {
@@ -182,7 +179,7 @@ void main() {
   testWidgets('lembar simpan rencana tersimpan berjudul Ubah judul & tanggal', (tester) async {
     await pumpDetail(tester, (_) => ok({...detailJson, 'status': 'saved'}));
 
-    await tester.tap(find.text('Ubah judul & tanggal'));
+    await tester.tap(find.byTooltip('Ubah judul & tanggal'));
     await tester.pumpAndSettle();
 
     final sheet = find.byType(BottomSheet);
@@ -270,11 +267,11 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       // Di tengah transisi isi lama dan baru sama-sama ada.
       expect(find.text('Nasi Goreng Telur Pakcoy'), findsOneWidget);
-      expect(find.text('Daftar belanja'), findsOneWidget);
+      expect(find.text('Bumbu'), findsOneWidget);
 
       await tester.pumpAndSettle();
       expect(find.text('Nasi Goreng Telur Pakcoy'), findsNothing);
-      expect(find.text('Daftar belanja'), findsOneWidget);
+      expect(find.text('Bumbu'), findsOneWidget);
     });
 
     testWidgets('kartu menu harian masuk bertahap', (tester) async {

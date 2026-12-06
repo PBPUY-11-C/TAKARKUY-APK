@@ -3,14 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:takarkuy_apk/core/router/app_router.dart';
-import 'package:takarkuy_apk/features/akun/screens/profile_page.dart';
-
+import 'package:takarkuy_apk/core/widgets/left_drawer.dart';
 import 'package:takarkuy_apk/features/dashboard/screens/dashboard_screen.dart';
 import 'package:takarkuy_apk/main.dart';
-import 'package:takarkuy_apk/features/pantry/pantry_page.dart';
-import 'package:takarkuy_apk/features/planner/planner_page.dart';
-import 'package:takarkuy_apk/features/recipe_book/screens/recipe_list_page.dart';
-import 'package:takarkuy_apk/app/menu_page.dart';
 
 void main() {
   setUp(() {
@@ -23,44 +18,78 @@ void main() {
     TestWidgetsFlutterBinding.instance.platformDispatcher.views.first.reset();
   });
 
-  // Pengguna login mendarat di Dashboard; drawer tersedia di tab Resep.
-  Future<void> openDrawerFromRecipes(WidgetTester tester) async {
+  Future<void> openStandaloneDrawer(
+    WidgetTester tester,
+    List<String> visited,
+  ) async {
+    final router = GoRouter(
+      initialLocation: '/drawer-host',
+      routes: [
+        GoRoute(
+          path: '/drawer-host',
+          builder: (_, _) => Scaffold(
+            appBar: AppBar(title: const Text('Host')),
+            drawer: const LeftDrawer(),
+            body: const SizedBox.shrink(),
+          ),
+        ),
+        for (final path in [
+          AppRoutes.home,
+          AppRoutes.planner,
+          AppRoutes.pantry,
+          AppRoutes.resep,
+          AppRoutes.account,
+          AppRoutes.dashboard,
+        ])
+          GoRoute(
+            path: path,
+            builder: (_, _) {
+              visited.add(path);
+              return Scaffold(body: Text('DEST:$path'));
+            },
+          ),
+      ],
+    );
+
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+  }
+
+  final destinations = <String, String>{
+    'Smart Meal Planner': AppRoutes.planner,
+    'Smart Pantry': AppRoutes.pantry,
+    'Akun & Preferensi': AppRoutes.account,
+    'Dashboard & Market': AppRoutes.dashboard,
+    'Halaman Utama': AppRoutes.home,
+  };
+
+  for (final entry in destinations.entries) {
+    testWidgets('drawer "${entry.key}" menavigasi ke ${entry.value}', (
+      tester,
+    ) async {
+      final visited = <String>[];
+      await openStandaloneDrawer(tester, visited);
+      await tester.tap(find.text(entry.key));
+      await tester.pumpAndSettle();
+
+      expect(find.text('DEST:${entry.value}'), findsOneWidget);
+      expect(visited.last, entry.value);
+    });
+  }
+
+  testWidgets('tab Buku Resep tidak lagi menampilkan hamburger drawer', (
+    tester,
+  ) async {
     await tester.pumpWidget(const TakarKuyApp(initialToken: 'test-token'));
     await tester.pumpAndSettle();
     GoRouter.of(
       tester.element(find.byType(DashboardScreen)),
     ).go(AppRoutes.resep);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
-  }
 
-  final destinations = <String, Type>{
-    'Smart Meal Planner': PlannerPage,
-    'Smart Pantry': PantryPage,
-    'Akun & Preferensi': AccountProfilePage,
-    'Dashboard & Market': DashboardScreen,
-  };
-
-  for (final entry in destinations.entries) {
-    testWidgets('drawer "${entry.key}" membuka halamannya', (tester) async {
-      await openDrawerFromRecipes(tester);
-      await tester.tap(find.text(entry.key));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(entry.value), findsOneWidget);
-      expect(find.byType(RecipeListPage), findsNothing);
-    });
-  }
-
-  testWidgets('drawer "Halaman Utama" membawa pengguna login ke Dashboard', (
-    tester,
-  ) async {
-    await openDrawerFromRecipes(tester);
-    await tester.tap(find.text('Halaman Utama'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(MenuPage), findsNothing);
-    expect(find.byType(DashboardScreen), findsOneWidget);
+    expect(find.byTooltip('Open navigation menu'), findsNothing);
+    expect(find.byType(LeftDrawer), findsNothing);
   });
 }

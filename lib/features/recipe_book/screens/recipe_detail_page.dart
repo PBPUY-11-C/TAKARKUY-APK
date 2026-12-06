@@ -15,7 +15,6 @@ import '../providers/recipe_detail_provider.dart';
 import '../widgets/cook_tracker_sheet.dart';
 import '../widgets/recipe_nutrition_panel.dart';
 import '../widgets/recipe_visual.dart';
-import 'cooking_mode_page.dart';
 
 /// Halaman/panel Detail Resep (`GET /api/recipes/{code}/`).
 /// Saat `embedded == true`, tampil sebagai panel kanan pada layar Tablet tanpa tombol Kembali.
@@ -25,7 +24,6 @@ class RecipeDetailPage extends StatelessWidget {
     required this.recipeCode,
     this.embedded = false,
     this.onFavoriteChanged,
-    this.onStartCookingMode,
     this.onOpenCookTracker,
     this.onCooked,
   });
@@ -34,7 +32,6 @@ class RecipeDetailPage extends StatelessWidget {
   final bool embedded;
   final void Function(String code, bool favorite, String name)?
   onFavoriteChanged;
-  final ValueChanged<RecipeDetail>? onStartCookingMode;
   final ValueChanged<RecipeDetail>? onOpenCookTracker;
 
   /// Dipanggil setelah "Sudah Masak" tercatat (mis. agar daftar memuat ulang riwayat).
@@ -50,7 +47,6 @@ class RecipeDetailPage extends StatelessWidget {
       )..load(),
       child: _RecipeDetailView(
         embedded: embedded,
-        onStartCookingMode: onStartCookingMode,
         onOpenCookTracker: onOpenCookTracker,
         onCooked: onCooked,
       ),
@@ -61,13 +57,11 @@ class RecipeDetailPage extends StatelessWidget {
 class _RecipeDetailView extends StatelessWidget {
   const _RecipeDetailView({
     required this.embedded,
-    this.onStartCookingMode,
     this.onOpenCookTracker,
     this.onCooked,
   });
 
   final bool embedded;
-  final ValueChanged<RecipeDetail>? onStartCookingMode;
   final ValueChanged<RecipeDetail>? onOpenCookTracker;
   final VoidCallback? onCooked;
 
@@ -88,30 +82,6 @@ class _RecipeDetailView extends StatelessWidget {
     );
     onCooked?.call();
     await provider.load(servings: detail.servings);
-  }
-
-  Future<void> _openCookingModeFlow(
-    BuildContext context,
-    RecipeDetailProvider provider,
-    RecipeDetail detail,
-  ) async {
-    if (onStartCookingMode != null) {
-      onStartCookingMode!(detail);
-      return;
-    }
-    var proceedToTracker = false;
-    await Navigator.push<void>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => CookingModePage(
-          detail: detail,
-          onFinishToCookTracker: () => proceedToTracker = true,
-        ),
-      ),
-    );
-    if (proceedToTracker && context.mounted) {
-      await _openCookTrackerFlow(context, provider, detail);
-    }
   }
 
   @override
@@ -159,9 +129,6 @@ class _RecipeDetailView extends StatelessWidget {
             ),
             _BottomActionBar(
               cost: data.cost,
-              onStartCookingMode: data.steps.isEmpty
-                  ? null
-                  : () => _openCookingModeFlow(context, provider, data),
               onOpenCookTracker: () =>
                   _openCookTrackerFlow(context, provider, data),
             ),
@@ -752,35 +719,37 @@ class _StepCard extends StatelessWidget {
   }
 }
 
-/// Bar bawah lengket: Estimasi Biaya di kiri, pill Mode Masak & Sudah Masak di kanan.
+/// Bar bawah lengket: Estimasi Biaya di kiri, satu tombol pill lebar "Sudah Masak" di kanan.
 class _BottomActionBar extends StatelessWidget {
   const _BottomActionBar({
     required this.cost,
-    required this.onStartCookingMode,
     required this.onOpenCookTracker,
   });
 
   final int? cost;
-  final VoidCallback? onStartCookingMode;
   final VoidCallback onOpenCookTracker;
 
   @override
   Widget build(BuildContext context) {
-    const compact = EdgeInsets.symmetric(horizontal: 12);
-    const label = TextStyle(fontSize: 14, fontWeight: FontWeight.w700);
     return SafeArea(
       top: false,
       child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
         decoration: BoxDecoration(
           color: AppColors.surface,
           border: Border(top: BorderSide(color: AppColors.border)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.06),
+              blurRadius: 18,
+              offset: const Offset(0, -6),
+            ),
+          ],
         ),
-        // Rasio 2:3:3 + FittedBox: tidak meluap di HP 360dp maupun teks diperbesar.
         child: Row(
           children: [
             Expanded(
-              flex: 2,
+              flex: 4,
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
@@ -790,12 +759,17 @@ class _BottomActionBar extends StatelessWidget {
                   children: [
                     Text(
                       'Estimasi Biaya',
-                      style: TextStyle(fontSize: 12, color: AppColors.muted),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.muted,
+                      ),
                     ),
+                    const SizedBox(height: 2),
                     Text(
                       cost == null ? 'Belum tersedia' : formatRupiah(cost!),
                       style: TextStyle(
-                        fontSize: 17,
+                        fontSize: 18,
                         fontWeight: FontWeight.w800,
                         color: AppColors.ink,
                       ),
@@ -804,27 +778,21 @@ class _BottomActionBar extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 8),
-            Flexible(
-              flex: 3,
-              child: OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, 48),
-                  padding: compact,
-                  textStyle: label,
-                ),
-                onPressed: onStartCookingMode,
-                child: const FittedBox(child: Text('Mode Masak')),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Flexible(
-              flex: 3,
+            const SizedBox(width: 16),
+            Expanded(
+              flex: 5,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  minimumSize: const Size(0, 48),
-                  padding: compact,
-                  textStyle: label,
+                  backgroundColor: AppColors.green,
+                  foregroundColor: AppColors.surface,
+                  minimumSize: const Size(0, 50),
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  shape: const StadiumBorder(),
+                  elevation: 0,
+                  textStyle: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 onPressed: onOpenCookTracker,
                 child: const FittedBox(child: Text('Sudah Masak')),

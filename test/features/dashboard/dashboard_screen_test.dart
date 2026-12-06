@@ -198,6 +198,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(BottomNavigationBar), findsNothing);
+      expect(find.text('DASHBOARD'), findsNothing);
+      expect(find.text('Rencana Aktif'), findsNothing);
+      expect(find.text('Total Masak'), findsNothing);
       expect(find.text('Hai, alfredo 👋'), findsOneWidget);
       expect(find.text('Rencana Hemat Minggu Ini'), findsOneWidget);
       expect(find.textContaining('Rp 50.000'), findsOneWidget);
@@ -211,22 +214,78 @@ void main() {
       expect(find.text('Susu UHT'), findsOneWidget);
 
       await tester.scrollUntilVisible(
-        find.text('Resep dari bahanmu'),
+        find.text('Rekomendasi Masakan'),
         300,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text('Resep dari bahanmu'), findsOneWidget);
+      expect(find.text('Rekomendasi Masakan'), findsOneWidget);
       expect(find.byType(RecipeGridCard), findsNWidgets(2));
       expect(find.text('Semua bahan tersedia'), findsOneWidget);
       expect(find.text('butuh 2 bahan tambahan'), findsOneWidget);
-
-      await tester.scrollUntilVisible(
-        find.text('Sup Bayam Bening'),
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.text('Sup Bayam Bening'), findsOneWidget);
+      expect(find.text('Terakhir Dimasak'), findsNothing);
     });
+
+    testWidgets(
+      'Rekomendasi Masakan menampilkan katalog resep meski pantry kosong',
+      (tester) async {
+        tester.view.physicalSize = const Size(1170, 2532);
+        tester.view.devicePixelRatio = 3.0;
+        addTearDown(tester.view.reset);
+
+        final client = MockClient((request) async {
+          if (request.url.path == '/api/dashboard/summary/') {
+            return _json(_sampleSummary());
+          }
+          if (request.url.path == '/api/pantry/recipes/') {
+            return _json({'recipes': const [], 'servings': 2});
+          }
+          if (request.url.path == '/api/recipes/') {
+            return _json({
+              'count': 2,
+              'page': 1,
+              'has_next': false,
+              'servings': 2,
+              'results': [
+                {
+                  'recipe_code': 'RCP-NASI',
+                  'name': 'Nasi Goreng Telur',
+                  'meal_type': 'sarapan',
+                  'guidance': false,
+                  'cost': 12000,
+                },
+                {
+                  'recipe_code': 'RCP-SOTO',
+                  'name': 'Soto Ayam Bening',
+                  'meal_type': 'makan_siang',
+                  'guidance': false,
+                  'cost': 16000,
+                },
+              ],
+            });
+          }
+          return _json({}, 404);
+        });
+        final api = ApiClient(client: client, baseUrl: 'https://api.test');
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: DashboardScreen(repository: DashboardRepository(api)),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.scrollUntilVisible(
+          find.text('Rekomendasi Masakan'),
+          300,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.text('Rekomendasi Masakan'), findsOneWidget);
+        expect(find.text('Nasi Goreng Telur'), findsOneWidget);
+        expect(find.text('Soto Ayam Bening'), findsOneWidget);
+        expect(find.byType(RecipeGridCard), findsNWidgets(2));
+        expect(find.text('Terakhir Dimasak'), findsNothing);
+      },
+    );
 
     testWidgets('menampilkan banner Lanjutkan Draft saat belum ada rencana aktif', (
       tester,
@@ -360,7 +419,6 @@ void main() {
         Icons.document_scanner_outlined,
         Icons.menu_book_outlined,
         Icons.storefront_outlined,
-        Icons.auto_awesome_outlined,
       ]) {
         expect(
           find.ancestor(
@@ -373,7 +431,7 @@ void main() {
     });
 
     testWidgets(
-      'foto kartu "Resep dari bahanmu" dibungkus Hero recipe-photo-<kode>',
+      'foto kartu "Rekomendasi Masakan" dibungkus Hero recipe-photo-<kode>',
       (tester) async {
         await pumpDashboard(tester);
         await tester.pumpAndSettle();

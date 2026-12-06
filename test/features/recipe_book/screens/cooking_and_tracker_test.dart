@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/theme/app_theme.dart';
+import 'package:takarkuy_apk/features/recipe_book/data/recipe_models.dart';
 import 'package:takarkuy_apk/features/recipe_book/screens/cooking_mode_page.dart';
 import 'package:takarkuy_apk/features/recipe_book/screens/recipe_detail_page.dart';
 import 'package:takarkuy_apk/features/recipe_book/widgets/cooking_timer_ring.dart';
@@ -77,32 +78,9 @@ void main() {
   });
 
   testWidgets(
-    'Mode Masak mendukung swipe langkah, deteksi otomatis 20 menit, hitung mundur timer, dan lanjut ke Sudah Masak',
+    'Detail Resep tidak lagi menampilkan tombol Mode Masak, dan CookingModePage tetap berfungsi bila dibuka langsung',
     (tester) async {
-      final client = MockClient((request) async {
-        if (request.url.path == '/api/recipes/cook/preview/') {
-          return _json({
-            'name': 'Asam Padeh Ikan Tongkol',
-            'ingredients': [
-              {
-                'ingredient_code': 'ING-IKAN',
-                'name': 'Ikan Tongkol Segar',
-                'grams': '500.0',
-                'tracked': true,
-              },
-            ],
-            'nutrition': {'calories': '595.2'},
-            'complete': false,
-            'external_ingredients': [],
-            'missing': [
-              {'ingredient_code': 'ING-IKAN', 'grams': '500.0'},
-            ],
-            'batches': [],
-            'manual_batches': [],
-          });
-        }
-        return _json(_sampleDetail());
-      });
+      final client = MockClient((request) async => _json(_sampleDetail()));
 
       await tester.pumpWidget(
         _wrapWithApi(
@@ -112,24 +90,33 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Mode Masak'));
+      expect(find.text('Mode Masak'), findsNothing);
+      expect(find.text('Sudah Masak'), findsOneWidget);
+
+      var finished = false;
+      final detail = RecipeDetail.fromJson(_sampleDetail());
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: CookingModePage(
+            detail: detail,
+            onFinishToCookTracker: () => finished = true,
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect(find.byType(CookingModePage), findsOneWidget);
       expect(find.text('Langkah 1 dari 2'), findsOneWidget);
-      // Langkah 1 tidak menyebut menit -> default 05:00.
       expect(find.text('05:00'), findsOneWidget);
 
-      // Geser (swipe) PageView ke kiri menuju Langkah 2.
       await tester.drag(find.byType(PageView), const Offset(-400, 0));
       await tester.pumpAndSettle();
 
       expect(find.text('Langkah 2 dari 2'), findsOneWidget);
-      // Langkah 2 menyebut "selama 20 menit" -> otomatis tersetel 20:00!
       expect(find.text('Terdeteksi 20 menit dari langkah ini'), findsOneWidget);
       expect(find.text('20:00'), findsOneWidget);
 
-      // Jalankan timer 3 detik lalu jeda.
       await tester.ensureVisible(find.text('Mulai Timer'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Mulai Timer'));
@@ -141,12 +128,9 @@ void main() {
       await tester.pump();
       expect(find.text('Timer dijeda'), findsOneWidget);
 
-      // Tekan Selesai & Catat -> kembali ke detail dan langsung membuka lembar Sudah Masak.
       await tester.tap(find.text('Selesai & Catat'));
       await tester.pumpAndSettle();
-
-      expect(find.text('Catat Sudah Masak'), findsOneWidget);
-      expect(find.text('Periksa Pemakaian Stok'), findsOneWidget);
+      expect(finished, isTrue);
     },
   );
 

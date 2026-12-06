@@ -8,7 +8,6 @@ import 'package:takarkuy_apk/core/utils/debouncer.dart';
 import 'package:takarkuy_apk/core/utils/format_utils.dart';
 import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
 import 'package:takarkuy_apk/core/widgets/async_state_view.dart';
-import 'package:takarkuy_apk/core/widgets/left_drawer.dart';
 import 'package:takarkuy_apk/core/widgets/motion.dart';
 import 'package:takarkuy_apk/core/widgets/recipe_grid_card.dart';
 import 'package:takarkuy_apk/core/widgets/status_pill.dart';
@@ -150,8 +149,8 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      drawer: const LeftDrawer(),
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         title: const Text(
           'Buku Resep',
           style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
@@ -307,6 +306,7 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
                 ChoiceChip(
                   label: Text(label),
                   selected: activeMeal == value,
+                  showCheckmark: false,
                   selectedColor: AppColors.green,
                   backgroundColor: AppColors.surface,
                   side: BorderSide(
@@ -358,8 +358,8 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
               FilterChip(
                 label: const Text('Panduan lengkap'),
                 selected: provider.query.guidanceOnly,
+                showCheckmark: false,
                 selectedColor: AppColors.green,
-                checkmarkColor: AppColors.surface,
                 backgroundColor: AppColors.surface,
                 side: BorderSide(
                   color: provider.query.guidanceOnly
@@ -433,7 +433,7 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
                   color: AppColors.green,
                   onRefresh: provider.loadInitial,
                   child: ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 104),
                     itemCount:
                         rowCount +
                         (provider.hasNext && !provider.offline ? 1 : 0),
@@ -489,9 +489,9 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
     // stock_match hanya dikirim server saat filter stok aktif.
     final (label, tone, icon) = stock == null
         ? (
-            'Stok belum dicek',
+            'Lihat resep →',
             StatusPillTone.neutral,
-            Icons.inventory_2_outlined,
+            Icons.menu_book_outlined,
           )
         : stock.complete
         ? ('Semua bahan tersedia', StatusPillTone.safe, Icons.check_circle)
@@ -523,10 +523,11 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
     );
   }
 
-  static final _roundButton = IconButton.styleFrom(
+  ButtonStyle get _roundButton => IconButton.styleFrom(
     backgroundColor: AppColors.surface,
     foregroundColor: AppColors.green,
-    minimumSize: const Size(48, 48),
+    side: BorderSide(color: AppColors.border),
+    minimumSize: const Size(44, 44),
   );
 
   static String _stockLabel(String stock) => switch (stock) {
@@ -569,7 +570,7 @@ class _EmptyDetailPlaceholder extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              'Takaran bahan, rincian gizi, langkah, serta mode memasak akan tampil di sini.',
+              'Takaran bahan, rincian gizi, serta langkah memasak akan tampil di sini.',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.muted),
             ),
@@ -682,7 +683,12 @@ class _AdvancedFilterSheetState extends State<_AdvancedFilterSheet> {
                 ChoiceChip(
                   label: Text(label),
                   selected: _stock == value,
+                  showCheckmark: false,
                   selectedColor: AppColors.green,
+                  backgroundColor: AppColors.surface,
+                  side: BorderSide(
+                    color: _stock == value ? AppColors.green : AppColors.border,
+                  ),
                   labelStyle: TextStyle(
                     color: _stock == value ? AppColors.surface : AppColors.ink,
                     fontWeight: FontWeight.w600,

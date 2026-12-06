@@ -102,10 +102,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Bar bawah lengket: Estimasi Biaya kiri, Mode Masak & Sudah Masak kanan.
+      // Bar bawah lengket: Estimasi Biaya kiri, satu tombol pill lebar Sudah Masak kanan (tanpa Mode Masak).
       expect(find.text('Estimasi Biaya'), findsOneWidget);
       expect(find.text('Rp 26.000'), findsOneWidget);
-      expect(find.text('Mode Masak'), findsOneWidget);
+      expect(find.text('Mode Masak'), findsNothing);
       expect(find.text('Sudah Masak'), findsOneWidget);
 
       // Porsi aktif: latar lime, teks hijau (bukan putih).

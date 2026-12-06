@@ -169,9 +169,12 @@ void main() {
       expect(find.text('Makan Siang · Rp 26.500'), findsOneWidget);
       expect(find.text('butuh 3 bahan tambahan'), findsOneWidget);
       expect(find.byIcon(Icons.add_circle), findsOneWidget);
+      // Tidak ada hamburger drawer (navigasi memakai FloatingPillNavBar global).
+      expect(find.byIcon(Icons.menu), findsNothing);
       // Harga null tidak berubah menjadi Rp 0.
       expect(find.text('Sarapan · Harga belum tersedia'), findsOneWidget);
-      expect(find.text('Stok belum dicek'), findsOneWidget);
+      expect(find.text('Stok belum dicek'), findsNothing);
+      expect(find.text('Lihat resep →'), findsOneWidget);
       expect(find.text('Makan Malam · Rp 9.000'), findsOneWidget);
       expect(find.text('Semua bahan tersedia'), findsOneWidget);
       expect(find.byIcon(Icons.check_circle), findsOneWidget);

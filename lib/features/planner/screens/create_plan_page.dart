@@ -92,11 +92,31 @@ class _CreatePlanViewState extends State<_CreatePlanView> {
     return Scaffold(
       backgroundColor: AppColors.canvas,
       appBar: AppBar(
+        titleSpacing: 8,
         title: const Text('Buat Rencana'),
-        leading: IconButton(
-          tooltip: 'Kembali',
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.pop(context),
+        leadingWidth: 64,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 16),
+          child: Center(
+            child: Tooltip(
+              message: 'Kembali',
+              child: Material(
+                color: AppColors.surface,
+                shape: CircleBorder(side: BorderSide(color: AppColors.border)),
+                elevation: 1,
+                shadowColor: Colors.black.withValues(alpha: 0.08),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => Navigator.pop(context),
+                  child: SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: Icon(Icons.arrow_back, size: 20, color: AppColors.ink),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
       body: SingleChildScrollView(
@@ -106,15 +126,66 @@ class _CreatePlanViewState extends State<_CreatePlanView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Total anggaran', style: _label),
+              Row(
+                children: [
+                  Text('Total anggaran', style: _label),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          '≈ ${formatRupiah(form.input.perPersonPerDay)} / orang / hari',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.green,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: 8),
               TextField(
                 controller: _budget,
                 keyboardType: TextInputType.number,
                 inputFormatters: const [RupiahInputFormatter()],
                 onChanged: (text) => form.setBudget(parseRupiah(text)),
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.ink),
-                decoration: const InputDecoration(prefixText: 'Rp  ', hintText: '150.000'),
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.ink,
+                ),
+                decoration: InputDecoration(
+                  prefixText: 'Rp ',
+                  prefixStyle: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.ink,
+                  ),
+                  hintText: '150.000',
+                  filled: true,
+                  fillColor: AppColors.soft,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 14,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    borderSide: BorderSide.none,
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    borderSide: BorderSide.none,
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    borderSide: BorderSide(color: AppColors.green, width: 1.5),
+                  ),
+                ),
               ),
               const SizedBox(height: 10),
               Wrap(
@@ -125,44 +196,29 @@ class _CreatePlanViewState extends State<_CreatePlanView> {
                     PlannerPill(
                       label: label,
                       selected: form.budget == value,
-                      lime: true,
                       onSelected: () => _setBudget(form, value),
                     ),
                 ],
               ),
-              const SizedBox(height: 8),
-              Text('≈ ${formatRupiah(form.input.perPersonPerDay)} / orang / hari',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.green)),
-              Text('Rp 1 sampai Rp 100.000.000, tanpa koma atau sen.', style: _hint),
+              _gap,
+              Text('Durasi', style: _label),
+              const SizedBox(height: 10),
+              _DaySelector(days: form.days, onSelect: form.setDays),
               _gap,
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: _Stepper(
-                      label: 'Durasi',
-                      value: form.days,
-                      hint: '1 sampai 7 hari',
-                      subject: 'hari',
-                      onChange: form.changeDays,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _Stepper(
-                      label: 'Jumlah orang',
-                      value: form.servings,
-                      hint: '1 sampai 10 orang',
-                      subject: 'orang',
-                      onChange: form.changeServings,
-                    ),
+                  Expanded(child: Text('Jumlah orang', style: _label)),
+                  const SizedBox(width: 8),
+                  _CompactPeopleStepper(
+                    value: form.servings,
+                    onChange: form.changeServings,
                   ),
                 ],
               ),
               _gap,
               Text('Waktu makan', style: _label),
               const SizedBox(height: 8),
-              _Pills(
+              _SingleRowPills(
                 choices: CreatePlanProvider.mealChoices,
                 isSelected: form.mealTypes.contains,
                 onSelected: form.toggleMeal,
@@ -170,7 +226,7 @@ class _CreatePlanViewState extends State<_CreatePlanView> {
               _gap,
               Text('Target gizi', style: _label),
               const SizedBox(height: 8),
-              _Pills(
+              _SingleRowPills(
                 choices: CreatePlanProvider.targetChoices,
                 isSelected: form.targets.contains,
                 onSelected: form.toggleTarget,
@@ -180,7 +236,7 @@ class _CreatePlanViewState extends State<_CreatePlanView> {
               _gap,
               Text('Karbohidrat', style: _label),
               const SizedBox(height: 8),
-              _Pills(
+              _SingleRowPills(
                 choices: CreatePlanProvider.riceChoices,
                 isSelected: (code) => form.rice == code,
                 onSelected: form.setRice,
@@ -277,8 +333,12 @@ final _label = TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppCo
 final _hint = TextStyle(fontSize: 12, color: AppColors.muted);
 const _gap = SizedBox(height: 22);
 
-class _Pills extends StatelessWidget {
-  const _Pills({required this.choices, required this.isSelected, required this.onSelected});
+class _SingleRowPills extends StatelessWidget {
+  const _SingleRowPills({
+    required this.choices,
+    required this.isSelected,
+    required this.onSelected,
+  });
 
   final List<(String, String)> choices;
   final bool Function(String code) isSelected;
@@ -286,59 +346,174 @@ class _Pills extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+    return Row(
       children: [
-        for (final (code, label) in choices)
-          PlannerPill(label: label, selected: isSelected(code), onSelected: () => onSelected(code)),
+        for (var i = 0; i < choices.length; i++) ...[
+          if (i > 0) const SizedBox(width: 6),
+          Expanded(
+            child: ChoiceChip(
+              label: SizedBox(
+                width: double.infinity,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(choices[i].$2),
+                ),
+              ),
+              selected: isSelected(choices[i].$1),
+              showCheckmark: false,
+              visualDensity: VisualDensity.compact,
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              labelPadding: EdgeInsets.zero,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              selectedColor: AppColors.green,
+              backgroundColor: AppColors.surface,
+              side: BorderSide(
+                color: isSelected(choices[i].$1)
+                    ? Colors.transparent
+                    : AppColors.border,
+              ),
+              shape: const StadiumBorder(),
+              labelStyle: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: isSelected(choices[i].$1)
+                    ? AppColors.surface
+                    : AppColors.ink,
+              ),
+              onSelected: (_) => onSelected(choices[i].$1),
+            ),
+          ),
+        ],
       ],
     );
   }
 }
 
-class _Stepper extends StatelessWidget {
-  const _Stepper({
-    required this.label,
-    required this.value,
-    required this.hint,
-    required this.subject,
-    required this.onChange,
-  });
+class _DaySelector extends StatelessWidget {
+  const _DaySelector({required this.days, required this.onSelect});
 
-  final String label;
+  final int days;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        for (var d = 1; d <= 7; d++) ...[
+          if (d > 1) const SizedBox(width: 5),
+          Expanded(
+            flex: d == days ? 2 : 1,
+            child: Material(
+              color: d == days ? AppColors.lime : AppColors.surface,
+              shape: StadiumBorder(
+                side: BorderSide(
+                  color: d == days ? Colors.transparent : AppColors.border,
+                ),
+              ),
+              child: InkWell(
+                customBorder: const StadiumBorder(),
+                onTap: () => onSelect(d),
+                child: SizedBox(
+                  height: 36,
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: Text(
+                          d == days ? '$d Hari' : '$d',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: d == days ? AppColors.green : AppColors.ink,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _CompactPeopleStepper extends StatelessWidget {
+  const _CompactPeopleStepper({required this.value, required this.onChange});
+
   final int value;
-  final String hint;
-  final String subject;
   final ValueChanged<int> onChange;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: _label),
-        const SizedBox(height: 8),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: AppColors.soft,
-            borderRadius: BorderRadius.circular(AppRadius.pill),
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.canvas,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _StepperCircleButton(
+            tooltip: 'Kurangi orang',
+            icon: Icons.remove,
+            onTap: () => onChange(-1),
           ),
-          child: Row(
-            children: [
-              IconButton(tooltip: 'Kurangi $subject', onPressed: () => onChange(-1), icon: const Icon(Icons.remove)),
-              Expanded(
-                child: Text('$value',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.ink)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Text(
+              '$value Orang',
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+                color: AppColors.ink,
               ),
-              IconButton(tooltip: 'Tambah $subject', onPressed: () => onChange(1), icon: const Icon(Icons.add)),
-            ],
+            ),
+          ),
+          _StepperCircleButton(
+            tooltip: 'Tambah orang',
+            icon: Icons.add,
+            onTap: () => onChange(1),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StepperCircleButton extends StatelessWidget {
+  const _StepperCircleButton({
+    required this.tooltip,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: AppColors.surface,
+        shape: CircleBorder(side: BorderSide(color: AppColors.border)),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(
+            width: 30,
+            height: 30,
+            child: Icon(icon, size: 16, color: AppColors.ink),
           ),
         ),
-        const SizedBox(height: 6),
-        Text(hint, style: _hint),
-      ],
+      ),
     );
   }
 }

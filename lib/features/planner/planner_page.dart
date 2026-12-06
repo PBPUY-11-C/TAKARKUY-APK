@@ -189,6 +189,7 @@ class _PlannerViewState extends State<_PlannerView> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
                     child: Column(
@@ -203,23 +204,40 @@ class _PlannerViewState extends State<_PlannerView> {
                             color: AppColors.ink,
                           ),
                         ),
-                        SizedBox(height: 2),
+                        const SizedBox(height: 2),
                         Text(
                           'Jadwal masak & belanja sesuai anggaranmu.',
-                          style: TextStyle(fontSize: 14, color: AppColors.muted),
+                          style: TextStyle(fontSize: 13.5, color: AppColors.muted),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(width: 12),
-                  FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.green,
-                      foregroundColor: AppColors.surface,
-                      minimumSize: const Size(48, 48),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.green,
+                        foregroundColor: AppColors.surface,
+                        minimumSize: const Size(0, 36),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        visualDensity: VisualDensity.compact,
+                        shape: const StadiumBorder(),
+                        elevation: 2,
+                        shadowColor: AppColors.green.withValues(alpha: 0.25),
+                        textStyle: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.1,
+                        ),
+                      ),
+                      onPressed: () => _create(planner),
+                      child: const Text('+ Buat'),
                     ),
-                    onPressed: () => _create(planner),
-                    child: const Text('+ Buat', style: TextStyle(fontWeight: FontWeight.w700)),
                   ),
                 ],
               ),

@@ -221,7 +221,7 @@ class _PantryViewState extends State<_PantryView> {
           constraints: const BoxConstraints(maxWidth: 720),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 108),
             children: [
               if (pantry.offline) ...[
                 _offlineBanner(),
@@ -460,15 +460,19 @@ class _PantryViewState extends State<_PantryView> {
               final selected = pantry.filter == f;
               final count = pantry.countFor(f);
               return ChoiceChip(
-                label: Text(
-                  '${f.label} ($count)',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: selected ? AppColors.green : AppColors.ink,
-                  ),
-                ),
+                label: Text('${f.label} ($count)'),
                 selected: selected,
+                showCheckmark: false,
+                selectedColor: AppColors.green,
+                backgroundColor: AppColors.surface,
+                side: BorderSide(
+                  color: selected ? AppColors.green : AppColors.border,
+                ),
+                labelStyle: TextStyle(
+                  fontSize: 13,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  color: selected ? AppColors.surface : AppColors.ink,
+                ),
                 onSelected: (_) => pantry.setFilter(f),
               );
             },

@@ -10,6 +10,7 @@ import 'package:takarkuy_apk/core/widgets/async_state_view.dart';
 import 'package:takarkuy_apk/core/widgets/motion.dart';
 import 'package:takarkuy_apk/core/widgets/status_pill.dart';
 import 'package:takarkuy_apk/core/widgets/takar_card.dart';
+import 'package:takarkuy_apk/features/recipe_book/widgets/recipe_visual.dart';
 
 import '../data/plan_models.dart';
 import '../data/planner_repository.dart';
@@ -39,17 +40,89 @@ class PlanDetailPage extends StatelessWidget {
 Future<bool> _confirmDelete(BuildContext context, PlanDetailProvider detail) async {
   final yes = await showDialog<bool>(
     context: context,
-    builder: (context) => AlertDialog(
-      title: const Text('Hapus rencana ini?'),
-      content: const Text('Jadwal dan daftar belanjanya ikut terhapus. Stok Pantry tidak berubah.'),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
-        FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
-          onPressed: () => Navigator.pop(context, true),
-          child: const Text('Hapus'),
+    builder: (context) => Dialog(
+      backgroundColor: AppColors.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: AppColors.dangerSoft,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.delete_outline_rounded,
+                color: AppColors.danger,
+                size: 26,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'Hapus rencana ini?',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: AppColors.ink,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Jadwal dan daftar belanjanya ikut terhapus. Stok Pantry tidak berubah.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13.5,
+                height: 1.45,
+                color: AppColors.muted,
+              ),
+            ),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.ink,
+                      side: BorderSide(color: AppColors.border),
+                      minimumSize: const Size(0, 42),
+                      shape: const StadiumBorder(),
+                      textStyle: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    onPressed: () => Navigator.pop(context, false),
+                    child: const Text('Batal'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.danger,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(0, 42),
+                      shape: const StadiumBorder(),
+                      elevation: 0,
+                      textStyle: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    onPressed: () => Navigator.pop(context, true),
+                    child: const Text('Hapus'),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
-      ],
+      ),
     ),
   );
   if (yes != true || !context.mounted) return false;
@@ -81,6 +154,40 @@ StatusPill _statusPill(PlanDetail plan) => StatusPill(
       tone: plan.summary.isDraft ? StatusPillTone.warn : StatusPillTone.safe,
     );
 
+class _CircleActionButton extends StatelessWidget {
+  const _CircleActionButton({
+    required this.tooltip,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: AppColors.surface,
+        shape: CircleBorder(side: BorderSide(color: AppColors.border)),
+        elevation: 1,
+        shadowColor: Colors.black.withValues(alpha: 0.08),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(
+            width: 38,
+            height: 38,
+            child: Icon(icon, size: 19, color: AppColors.ink),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _PlanDetailScaffold extends StatelessWidget {
   const _PlanDetailScaffold();
 
@@ -91,17 +198,98 @@ class _PlanDetailScaffold extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.canvas,
       appBar: AppBar(
-        title: Text(plan?.summary.title ?? 'Rencana'),
+        titleSpacing: 8,
+        leadingWidth: 62,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 16),
+          child: Center(
+            child: _CircleActionButton(
+              tooltip: 'Kembali',
+              icon: Icons.arrow_back,
+              onTap: () => Navigator.pop(context),
+            ),
+          ),
+        ),
+        title: Text(
+          plan?.summary.title ?? 'Rencana',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.2,
+            color: AppColors.ink,
+          ),
+        ),
         actions: [
           if (plan != null) ...[
-            Center(child: _statusPill(plan)),
-            PopupMenuButton<String>(
-              tooltip: 'Pilihan lain',
-              onSelected: (_) async {
-                if (await _confirmDelete(context, detail) && context.mounted) Navigator.pop(context, true);
-              },
-              itemBuilder: (_) => const [PopupMenuItem(value: 'delete', child: Text('Hapus rencana'))],
+            Center(
+              child: _CircleActionButton(
+                tooltip: _saveLabel(plan),
+                icon: Icons.edit_outlined,
+                onTap: detail.busy
+                    ? null
+                    : () => showPlanSaveSheet(context, detail),
+              ),
             ),
+            const SizedBox(width: 8),
+            Center(
+              child: PopupMenuButton<String>(
+                tooltip: 'Pilihan lain',
+                color: AppColors.surface,
+                surfaceTintColor: Colors.transparent,
+                elevation: 4,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  side: BorderSide(color: AppColors.border),
+                ),
+                onSelected: (_) async {
+                  if (await _confirmDelete(context, detail) &&
+                      context.mounted) {
+                    Navigator.pop(context, true);
+                  }
+                },
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.delete_outline_rounded,
+                          size: 18,
+                          color: AppColors.danger,
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          'Hapus rencana',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.danger,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                child: Material(
+                  color: AppColors.surface,
+                  shape: CircleBorder(side: BorderSide(color: AppColors.border)),
+                  elevation: 1,
+                  shadowColor: Colors.black.withValues(alpha: 0.08),
+                  child: SizedBox(
+                    width: 38,
+                    height: 38,
+                    child: Icon(
+                      Icons.more_horiz_rounded,
+                      size: 20,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 16),
           ],
         ],
       ),
@@ -112,7 +300,7 @@ class _PlanDetailScaffold extends StatelessWidget {
         onRetry: detail.load,
         builder: (context) => PlanDetailBody(plan: plan!),
       ),
-      bottomNavigationBar: plan == null
+      bottomNavigationBar: plan == null || !plan.summary.isDraft
           ? null
           : SafeArea(
               child: Padding(
@@ -121,10 +309,19 @@ class _PlanDetailScaffold extends StatelessWidget {
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.green,
                     foregroundColor: AppColors.surface,
-                    minimumSize: const Size.fromHeight(52),
+                    minimumSize: const Size.fromHeight(50),
+                    shape: const StadiumBorder(),
                   ),
-                  onPressed: detail.busy ? null : () => showPlanSaveSheet(context, detail),
-                  child: Text(_saveLabel(plan), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  onPressed: detail.busy
+                      ? null
+                      : () => showPlanSaveSheet(context, detail),
+                  child: Text(
+                    _saveLabel(plan),
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -236,9 +433,9 @@ class PlanDetailBody extends StatelessWidget {
               indicator: BoxDecoration(color: AppColors.green, borderRadius: BorderRadius.circular(AppRadius.pill)),
               labelColor: AppColors.surface,
               unselectedLabelColor: AppColors.muted,
-              labelStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
-              unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-              tabs: const [Tab(text: 'Jadwal', height: 44), Tab(text: 'Belanja', height: 44), Tab(text: 'Gizi', height: 44)],
+              labelStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
+              unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
+              tabs: const [Tab(text: 'Jadwal', height: 36), Tab(text: 'Belanja', height: 36), Tab(text: 'Gizi', height: 36)],
             ),
           ),
           Expanded(
@@ -330,8 +527,19 @@ class _BudgetCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Text(left >= 0 ? 'Sisa ${formatRupiah(left)}' : 'Lebih ${formatRupiah(-left)}',
-              style: TextStyle(fontSize: 13, color: AppColors.muted)),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  left >= 0
+                      ? 'Sisa ${formatRupiah(left)}'
+                      : 'Lebih ${formatRupiah(-left)}',
+                  style: TextStyle(fontSize: 13, color: AppColors.muted),
+                ),
+              ),
+              _statusPill(plan),
+            ],
+          ),
         ],
       ),
     );
@@ -409,102 +617,299 @@ class _MealCard extends StatelessWidget {
       onTap: () => openRoute(context, AppRoutes.resepDetail(meal.recipeCode)),
       child: Row(
         children: [
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(AppRadius.inset)),
-            child: Icon(Icons.soup_kitchen_outlined, color: AppColors.green),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: SizedBox(
+              width: 64,
+              height: 64,
+              child: RecipeVisual(recipeName: meal.name, compact: true),
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(meal.label,
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.green)),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.soft,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
+                  child: Text(
+                    meal.label,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.green,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  meal.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.ink,
+                    height: 1.25,
+                  ),
+                ),
                 const SizedBox(height: 2),
-                Text(meal.name,
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.ink, height: 1.3)),
-                const SizedBox(height: 2),
-                Text('${formatRupiah(meal.cost)} · ${meal.calories} kkal/porsi',
-                    style: TextStyle(fontSize: 13, color: AppColors.muted)),
+                Text(
+                  '${formatRupiah(meal.cost)} · ${meal.calories} kkal/porsi',
+                  style: TextStyle(fontSize: 12.5, color: AppColors.muted),
+                ),
               ],
             ),
           ),
-          Icon(Icons.chevron_right, color: AppColors.muted),
+          Icon(Icons.chevron_right_rounded, color: AppColors.muted, size: 20),
         ],
       ),
     );
   }
 }
 
-class _ShoppingTab extends StatelessWidget {
+class _ShoppingTab extends StatefulWidget {
   const _ShoppingTab({required this.plan});
 
   final PlanDetail plan;
 
-  String _grams(num quantity) => quantity % 1 == 0 ? '${quantity.toInt()} g' : '${quantity.toStringAsFixed(1)} g';
+  @override
+  State<_ShoppingTab> createState() => _ShoppingTabState();
+}
+
+class _ShoppingTabState extends State<_ShoppingTab> {
+  final Set<String> _checked = {};
+
+  String _grams(num quantity) =>
+      quantity % 1 == 0 ? '${quantity.toInt()} g' : '${quantity.toStringAsFixed(1)} g';
 
   @override
   Widget build(BuildContext context) {
+    final plan = widget.plan;
     // Total kartu budget = jumlah net_cost dibulatkan ke atas per Rp500 di server; selisihnya ditampilkan.
     final items = plan.shoppingGroups.fold(0, (sum, group) => sum + group.total);
     final rounding = plan.summary.total - items;
-    final strong = TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink);
+
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
       children: [
-        Text('Daftar belanja', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.ink)),
-        Text('${plan.itemCount} bahan · ${plan.days} hari', style: TextStyle(fontSize: 13, color: AppColors.muted)),
-        const SizedBox(height: 10),
-        TakarCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              for (final group in plan.shoppingGroups)
-                ExpansionTile(
-                  shape: const Border(),
-                  title: Text(group.name, style: strong),
-                  subtitle: Text('${group.items.length} bahan', style: TextStyle(color: AppColors.muted)),
-                  trailing: Text(formatRupiah(group.total), style: strong),
-                  children: [
-                    for (final item in group.items)
-                      ListTile(
-                        dense: true,
-                        title: Text(item.name, style: TextStyle(fontSize: 14, color: AppColors.ink)),
-                        subtitle: Text(_grams(item.quantity), style: TextStyle(fontSize: 13, color: AppColors.muted)),
-                        trailing: Text(formatRupiah(item.netCost), style: TextStyle(fontSize: 14, color: AppColors.ink)),
-                      ),
-                  ],
-                ),
-              if (rounding > 0)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text('Pembulatan estimasi', style: TextStyle(fontSize: 14, color: AppColors.muted)),
-                      ),
-                      Text(formatRupiah(rounding), style: TextStyle(fontSize: 14, color: AppColors.muted)),
-                    ],
-                  ),
-                ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-                child: Row(
+        for (final group in plan.shoppingGroups) ...[
+          TakarCard(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
                   children: [
                     Expanded(
-                      child: Text('Total', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.ink)),
+                      child: Text(
+                        group.name,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.ink,
+                        ),
+                      ),
                     ),
-                    Text(formatRupiah(plan.summary.total),
-                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.ink)),
+                    Text(
+                      '${group.items.length} bahan · ${formatRupiah(group.total)}',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.muted,
+                      ),
+                    ),
                   ],
                 ),
+                const SizedBox(height: 8),
+                for (var i = 0; i < group.items.length; i++) ...[
+                  if (i > 0) Divider(height: 1, color: AppColors.border),
+                  _ShoppingChecklistRow(
+                    item: group.items[i],
+                    quantityText: _grams(group.items[i].quantity),
+                    checked:
+                        group.items[i].netCost == 0 ||
+                        _checked.contains('${group.name}:${group.items[i].name}'),
+                    inPantry: group.items[i].netCost == 0,
+                    onToggle: () {
+                      final key = '${group.name}:${group.items[i].name}';
+                      setState(() {
+                        if (!_checked.remove(key)) _checked.add(key);
+                      });
+                    },
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        TakarCard(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          child: Column(
+            children: [
+              if (rounding > 0) ...[
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Pembulatan estimasi',
+                        style: TextStyle(fontSize: 13.5, color: AppColors.muted),
+                      ),
+                    ),
+                    Text(
+                      formatRupiah(rounding),
+                      style: TextStyle(fontSize: 13.5, color: AppColors.muted),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Divider(height: 1, color: AppColors.border),
+                const SizedBox(height: 8),
+              ],
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Total',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                        Text(
+                          '${plan.itemCount} bahan · ${plan.days} hari',
+                          style: TextStyle(fontSize: 12, color: AppColors.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    formatRupiah(plan.summary.total),
+                    style: TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+class _ShoppingChecklistRow extends StatelessWidget {
+  const _ShoppingChecklistRow({
+    required this.item,
+    required this.quantityText,
+    required this.checked,
+    required this.inPantry,
+    required this.onToggle,
+  });
+
+  final ShoppingItem item;
+  final String quantityText;
+  final bool checked;
+  final bool inPantry;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onToggle,
+      borderRadius: BorderRadius.circular(10),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Row(
+          children: [
+            Container(
+              width: 22,
+              height: 22,
+              decoration: BoxDecoration(
+                color: checked ? AppColors.green : Colors.transparent,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: checked ? AppColors.green : AppColors.border,
+                  width: 1.6,
+                ),
+              ),
+              child: checked
+                  ? Icon(Icons.check_rounded, size: 14, color: AppColors.surface)
+                  : null,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    item.name,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: checked ? AppColors.muted : AppColors.ink,
+                      decoration: checked ? TextDecoration.lineThrough : null,
+                    ),
+                  ),
+                  Text(
+                    '· $quantityText',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: AppColors.muted,
+                      decoration: checked ? TextDecoration.lineThrough : null,
+                    ),
+                  ),
+                  if (inPantry)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.soft,
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                      ),
+                      child: Text(
+                        'Ada di Pantry',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.green,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Text(
+              formatRupiah(item.netCost),
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+                color: checked ? AppColors.muted : AppColors.ink,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -520,41 +925,128 @@ class _NutritionTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final nutrition = plan.nutrition;
+    final mealsPerDay = plan.schedule.isNotEmpty
+        ? plan.schedule.first.meals.length
+        : 3;
+
     return LayoutBuilder(
       builder: (context, constraints) => ListView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
         children: [
           TakarCard(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Gizi per hari', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.ink)),
-                Text('Dibanding acuan harian yang dipakai web',
-                    style: TextStyle(fontSize: 13, color: AppColors.muted)),
-                const SizedBox(height: 16),
-                GridView.count(
-                  crossAxisCount: constraints.maxWidth >= 600 ? 4 : 2,
+                Text(
+                  'Rata-rata Gizi Harian / Orang',
+                  style: TextStyle(
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.ink,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Estimasi dari $mealsPerDay× makan per hari',
+                  style: TextStyle(fontSize: 12.5, color: AppColors.muted),
+                ),
+                const SizedBox(height: 14),
+                GridView.builder(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 18,
-                  crossAxisSpacing: 12,
-                  childAspectRatio: 0.74,
-                  children: [
-                    for (var i = 0; i < 4; i++)
-                      NutritionRing(
-                        label: _labels[i],
-                        value: i == 0 ? '${nutrition.values[i]}' : '${nutrition.values[i]} g',
-                        unit: _units[i],
-                        ratio: nutrition.ratios[i],
-                        caption: '${nutrition.percents[i]}% dari ${Nutrition.targets[i]} ${i == 0 ? 'kkal' : 'g'}',
-                        color: AppColors.nutritionRings[i],
-                        track: AppColors.nutritionRingTracks[i],
-                      ),
-                  ],
+                  itemCount: 4,
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: constraints.maxWidth >= 600 ? 4 : 2,
+                    mainAxisSpacing: 8,
+                    crossAxisSpacing: 10,
+                    mainAxisExtent: 180,
+                  ),
+                  itemBuilder: (_, i) => NutritionRing(
+                    label: _labels[i],
+                    value: i == 0
+                        ? '${nutrition.values[i]}'
+                        : '${nutrition.values[i]} g',
+                    unit: _units[i],
+                    ratio: nutrition.ratios[i],
+                    caption:
+                        '${nutrition.percents[i]}% dari ${Nutrition.targets[i]} ${i == 0 ? 'kkal' : 'g'}',
+                    color: AppColors.nutritionRings[i],
+                    track: AppColors.nutritionRingTracks[i],
+                  ),
                 ),
               ],
             ),
           ),
+          if (plan.schedule.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            TakarCard(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Ringkasan per Hari',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  for (var i = 0; i < plan.schedule.length; i++) ...[
+                    if (i > 0) Divider(height: 1, color: AppColors.border),
+                    _DailyNutritionRow(day: plan.schedule[i]),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _DailyNutritionRow extends StatelessWidget {
+  const _DailyNutritionRow({required this.day});
+
+  final PlanDay day;
+
+  @override
+  Widget build(BuildContext context) {
+    final totalKcal = day.meals.fold<int>(0, (sum, meal) => sum + meal.calories);
+    final (badgeLabel, tone) = totalKcal >= 1200
+        ? ('Seimbang', StatusPillTone.safe)
+        : totalKcal >= 750
+        ? ('Cukup', StatusPillTone.safe)
+        : ('Ringan', StatusPillTone.neutral);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: RichText(
+              text: TextSpan(
+                style: TextStyle(fontSize: 13.5, color: AppColors.muted),
+                children: [
+                  TextSpan(
+                    text: 'Hari ${day.number}',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                  TextSpan(
+                    text: ' · $totalKcal kkal · ${day.meals.length} menu',
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          StatusPill(label: badgeLabel, tone: tone),
         ],
       ),
     );
@@ -608,9 +1100,6 @@ class _SaveSheetState extends State<_SaveSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(_heading, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.ink)),
-          const SizedBox(height: 4),
-          Text('Rencana tersimpan muncul di Rencana Makan dan bisa dibuka lagi di web.',
-              style: TextStyle(fontSize: 14, color: AppColors.muted)),
           const SizedBox(height: 16),
           TextField(
             controller: _title,

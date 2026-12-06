@@ -126,9 +126,39 @@ GoRouter createAppRouter(AuthState authState) => GoRouter(
       '/resep/:code',
       (state) => RecipeDetailPage(recipeCode: state.pathParameters['code']!),
     ),
-    _route(AppRoutes.login, const AkunPage()),
-    _route(AppRoutes.signup, const SignupPage()),
+    _sheetRoute(AppRoutes.login, const AkunPage()),
+    _sheetRoute(AppRoutes.signup, const SignupPage()),
   ],
+);
+
+/// Transisi lembaran naik (slide-up sheet) untuk layar Masuk/Daftar dari Landing.
+GoRoute _sheetRoute(String path, Widget page) => GoRoute(
+  path: path,
+  pageBuilder: (context, state) => CustomTransitionPage<void>(
+    key: state.pageKey,
+    name: path,
+    arguments: state.extra,
+    transitionDuration: const Duration(milliseconds: 320),
+    reverseTransitionDuration: const Duration(milliseconds: 260),
+    child: page,
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      );
+      return FadeTransition(
+        opacity: Tween<double>(begin: 0.4, end: 1).animate(curved),
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.22),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  ),
 );
 
 /// Rute dengan transisi bersama: halaman baru memudar sambil sedikit naik.
