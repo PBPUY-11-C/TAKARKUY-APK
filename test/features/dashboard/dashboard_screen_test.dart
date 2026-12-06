@@ -260,20 +260,24 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(const TakarKuyApp());
-      await tester.tap(find.text('Dashboard'));
       await tester.pumpAndSettle();
-      expect(find.text('Selamat Datang'), findsOneWidget);
+      await tester.tap(find.text('Mulai Sekarang →'));
+      await tester.pumpAndSettle();
+      expect(find.text('Masak hemat mulai dari dapurmu'), findsOneWidget);
 
-      await tester.tap(find.text('DaftarKuy'));
+      await tester.ensureVisible(find.text('Daftar'));
       await tester.pumpAndSettle();
-      expect(find.text('Daftar Akun'), findsOneWidget);
-      await tester.tap(find.text('Kembali'));
+      await tester.tap(find.text('Daftar'));
       await tester.pumpAndSettle();
-      expect(find.text('Selamat Datang'), findsOneWidget);
+      expect(find.text('Buat Akun Baru'), findsOneWidget);
 
-      await tester.tap(find.text('Kembali ke beranda'));
+      await tester.tap(find.byTooltip('Kembali'));
       await tester.pumpAndSettle();
-      expect(find.text('Akun'), findsOneWidget);
+      expect(find.text('Masak hemat mulai dari dapurmu'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Kembali'));
+      await tester.pumpAndSettle();
+      expect(find.text('Mulai Sekarang →'), findsOneWidget);
     });
   });
 }
