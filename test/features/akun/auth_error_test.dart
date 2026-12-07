@@ -15,13 +15,6 @@ TextField input(WidgetTester tester, String key) => tester.widget<TextField>(
   ),
 );
 
-Future<void> acceptTerms(WidgetTester tester) async {
-  await tester.ensureVisible(find.byType(Checkbox));
-  await tester.pumpAndSettle();
-  await tester.tap(find.byType(Checkbox));
-  await tester.pumpAndSettle();
-}
-
 void main() {
   testWidgets('login memberi ringkasan dan sorotan error', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: AkunPage()));
@@ -60,7 +53,6 @@ void main() {
       isNot(originalFill),
     );
     expect(find.text('Isi nama lengkapmu.'), findsOneWidget);
-    expect(find.text('Setujui syarat terlebih dahulu.'), findsOneWidget);
     expect(find.byType(AlertDialog), findsNothing);
     expect(
       tester.widget<Semantics>(summary('signup')).properties.liveRegion,
@@ -90,7 +82,6 @@ void main() {
       await tester.pumpWidget(const MaterialApp(home: SignupPage()));
       final normal = input(tester, 'signup-email').decoration!.fillColor;
       await fillValidForm(tester);
-      await acceptTerms(tester);
       await fillField(tester, 'email', 'email.tidak.valid');
       await fillField(tester, 'confirmation', 'Berbeda42!');
       await submitForm(tester);
@@ -113,14 +104,15 @@ void main() {
     },
   );
 
-  testWidgets('persetujuan dan perubahan password memperbarui error register', (
-    tester,
-  ) async {
+  testWidgets('perubahan password memperbarui error register', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: SignupPage()));
     await fillValidForm(tester);
+    await fillField(tester, 'confirmation', 'Berbeda42!');
     await submitForm(tester);
     expect(summary('signup'), findsOneWidget);
-    await acceptTerms(tester);
+    expect(find.text('Kata sandi belum cocok.'), findsOneWidget);
+
+    await fillField(tester, 'confirmation', 'DapurKuy42!');
     expect(summary('signup'), findsNothing);
 
     await fillField(tester, 'password', 'DapurBaru42!');

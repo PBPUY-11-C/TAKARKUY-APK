@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:takarkuy_apk/core/widgets/motion.dart';
 
 import 'package:takarkuy_apk/core/widgets/async_state_view.dart';
 
@@ -9,7 +10,7 @@ void main() {
   testWidgets('menampilkan indikator memuat saat data belum ada', (tester) async {
     await tester.pumpWidget(_wrap(AsyncStateView(loading: true, builder: (_) => const Text('isi'))));
 
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(TakarSkeletonCard), findsWidgets);
     expect(find.bySemanticsLabel('Memuat'), findsOneWidget);
     expect(find.text('isi'), findsNothing);
   });

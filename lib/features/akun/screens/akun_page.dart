@@ -7,7 +7,6 @@ import 'package:takarkuy_apk/core/router/app_router.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
 import 'package:takarkuy_apk/core/widgets/ambient_auth_scaffold.dart';
 import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
-import 'package:takarkuy_apk/core/widgets/brand_avatar.dart';
 
 import '../auth_error_banner.dart';
 import '../auth_field.dart';
@@ -105,109 +104,148 @@ class _AkunPageState extends State<AkunPage> {
     return AmbientAuthScaffold(
       showBackButton: true,
       onBack: _back,
-      body: SingleChildScrollView(
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 460),
-            child: Form(
-              key: _formKey,
-              onChanged: _onFormChanged,
-              autovalidateMode: _submitted
-                  ? AutovalidateMode.always
-                  : AutovalidateMode.disabled,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: 16),
-                  const Center(child: BrandLogo(height: 44)),
-                  const SizedBox(height: 28),
-                  const AuthHeading(
-                    title: 'Masak hemat mulai dari dapurmu',
-                    subtitle: 'Masuk untuk atur rencana makan dan stok pantry.',
-                  ),
-                  const SizedBox(height: 32),
-                  if (_submitted && _hasErrors) ...[
-                    AuthErrorBanner(
-                      key: _errorSummaryKey,
-                      id: 'login',
-                      title: 'Periksa isian login',
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-                  AuthPillField(
-                    key: const ValueKey('login-identifier'),
-                    hint: 'Username atau email',
-                    icon: Icons.person_outline,
-                    controller: _identifier,
-                    validator: _identifierError,
-                    showErrors: _submitted,
-                    keyboardType: TextInputType.emailAddress,
-                    autofillHints: const [AutofillHints.username],
-                  ),
-                  const SizedBox(height: 16),
-                  AuthPillField(
-                    key: const ValueKey('login-password'),
-                    hint: 'Kata sandi',
-                    icon: Icons.lock_outline,
-                    controller: _password,
-                    validator: _passwordError,
-                    showErrors: _submitted,
-                    obscure: !_showPassword,
-                    onToggleObscure: () =>
-                        setState(() => _showPassword = !_showPassword),
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => _submit(),
-                    autofillHints: const [AutofillHints.password],
-                  ),
-                  const SizedBox(height: 4),
-                  InkWell(
-                    onTap: () => setState(() => _rememberMe = !_rememberMe),
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                    child: Row(
-                      children: [
-                        Checkbox(
-                          value: _rememberMe,
-                          onChanged: (value) =>
-                              setState(() => _rememberMe = value ?? false),
-                          activeColor: AppColors.green,
-                          side: const BorderSide(
-                            color: AppColors.muted,
-                            width: 1.5,
+      headerHeightFactor: 0.24,
+      body: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: 460,
+                minHeight: (constraints.maxHeight - 28).clamp(
+                  0,
+                  double.infinity,
+                ),
+              ),
+              child: IntrinsicHeight(
+                child: Form(
+                  key: _formKey,
+                  onChanged: _onFormChanged,
+                  autovalidateMode: _submitted
+                      ? AutovalidateMode.always
+                      : AutovalidateMode.disabled,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: Center(
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 24),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const AuthHeading(
+                                  title: 'Masak hemat mulai dari dapurmu',
+                                  subtitle:
+                                      'Masuk untuk atur rencana makan dan stok pantry.',
+                                ),
+                          const SizedBox(height: 32),
+                          if (_submitted && _hasErrors) ...[
+                            AuthErrorBanner(
+                              key: _errorSummaryKey,
+                              id: 'login',
+                              title: 'Periksa isian login',
+                            ),
+                            const SizedBox(height: 16),
+                          ],
+                          AuthPillField(
+                            key: const ValueKey('login-identifier'),
+                            hint: 'Username atau email',
+                            icon: Icons.person_outline,
+                            controller: _identifier,
+                            validator: _identifierError,
+                            showErrors: _submitted,
+                            keyboardType: TextInputType.emailAddress,
+                            autofillHints: const [AutofillHints.username],
                           ),
-                        ),
-                        const Expanded(
-                          child: Text(
-                            'Ingat saya',
-                            style: TextStyle(
-                              color: AppColors.ink,
-                              fontSize: 14,
+                          const SizedBox(height: 16),
+                          AuthPillField(
+                            key: const ValueKey('login-password'),
+                            hint: 'Kata sandi',
+                            icon: Icons.lock_outline,
+                            controller: _password,
+                            validator: _passwordError,
+                            showErrors: _submitted,
+                            obscure: !_showPassword,
+                            onToggleObscure: () =>
+                                setState(() => _showPassword = !_showPassword),
+                            textInputAction: TextInputAction.done,
+                            onSubmitted: (_) => _submit(),
+                            autofillHints: const [AutofillHints.password],
+                          ),
+                          const SizedBox(height: 10),
+                          InkWell(
+                            onTap: () =>
+                                setState(() => _rememberMe = !_rememberMe),
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              child: Row(
+                                children: [
+                                  Transform.scale(
+                                    scale: 0.85,
+                                    alignment: Alignment.centerLeft,
+                                    child: Switch(
+                                      value: _rememberMe,
+                                      onChanged: (value) =>
+                                          setState(() => _rememberMe = value),
+                                      activeTrackColor: AppColors.green,
+                                      activeThumbColor: AppColors.surface,
+                                      inactiveTrackColor: AppColors.border,
+                                      inactiveThumbColor: AppColors.surface,
+                                      trackOutlineColor:
+                                          const WidgetStatePropertyAll(
+                                            Colors.transparent,
+                                          ),
+                                      materialTapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      'Ingat saya',
+                                      style: TextStyle(
+                                        color: AppColors.ink,
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                                AuthCtaButton(
+                                  label: 'Masuk',
+                                  loading: loading,
+                                  onPressed: _submit,
+                                  background: AppColors.lime,
+                                  foreground: AppColors.green,
+                                ),
+                              ],
                             ),
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 28),
+                        child: AuthFooterLink(
+                          prompt: 'Belum punya akun?',
+                          action: 'Daftar',
+                          onPressed: () => openRoute(
+                            context,
+                            AppRoutes.signup,
+                            extra: const {'fromLogin': true},
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 12),
-                  AuthCtaButton(
-                    label: 'Masuk',
-                    loading: loading,
-                    onPressed: _submit,
-                    background: AppColors.lime,
-                    foreground: AppColors.green,
-                  ),
-                  const SizedBox(height: 20),
-                  AuthFooterLink(
-                    prompt: 'Belum punya akun?',
-                    action: 'Daftar',
-                    onPressed: () => openRoute(
-                      context,
-                      AppRoutes.signup,
-                      extra: const {'fromLogin': true},
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),

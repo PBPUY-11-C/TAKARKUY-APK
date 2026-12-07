@@ -138,10 +138,10 @@ class _SearchStockContentState extends State<_SearchStockContent> {
               IconButton(
                 tooltip: 'Kembali',
                 onPressed: widget.onClose,
-                icon: const Icon(Icons.arrow_back, color: AppColors.ink),
+                icon: Icon(Icons.arrow_back, color: AppColors.ink),
               ),
               const SizedBox(width: 4),
-              const Text(
+              Text(
                 'Pencarian stok',
                 style: TextStyle(
                   fontSize: 20,
@@ -169,14 +169,14 @@ class _SearchStockContentState extends State<_SearchStockContent> {
                   }),
                   decoration: InputDecoration(
                     hintText: 'Cari nama bahan…',
-                    prefixIcon: const Icon(Icons.search, color: AppColors.muted),
+                    prefixIcon: Icon(Icons.search, color: AppColors.muted),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppRadius.pill),
-                      borderSide: const BorderSide(color: AppColors.border),
+                      borderSide: BorderSide(color: AppColors.border),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppRadius.pill),
-                      borderSide: const BorderSide(color: AppColors.border),
+                      borderSide: BorderSide(color: AppColors.border),
                     ),
                   ),
                 ),
@@ -184,7 +184,7 @@ class _SearchStockContentState extends State<_SearchStockContent> {
                   const SizedBox(height: 16),
                   Text(
                     '${results.length} hasil untuk "$query"',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                       color: AppColors.muted,
@@ -192,7 +192,7 @@ class _SearchStockContentState extends State<_SearchStockContent> {
                   ),
                   const SizedBox(height: 12),
                   if (results.isEmpty)
-                    const Text(
+                    Text(
                       'Tidak ada bahan yang cocok.',
                       style: TextStyle(fontSize: 14, color: AppColors.muted),
                     )

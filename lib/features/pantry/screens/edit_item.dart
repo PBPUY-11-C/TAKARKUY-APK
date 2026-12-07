@@ -191,7 +191,7 @@ class _EditItemPageState extends State<EditItemPage> {
             ),
             Container(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: AppColors.surface,
                 border: Border(top: BorderSide(color: AppColors.border)),
               ),
@@ -321,7 +321,7 @@ class _EditItemPageState extends State<EditItemPage> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.event_outlined,
                       size: 18,
                       color: AppColors.muted,
@@ -349,7 +349,7 @@ class _EditItemPageState extends State<EditItemPage> {
                 alignment: Alignment.centerLeft,
                 child: TextButton(
                   onPressed: () => setState(() => _expiresOn = null),
-                  child: const Text(
+                  child: Text(
                     'Hapus tanggal',
                     style: TextStyle(color: AppColors.danger),
                   ),
@@ -367,7 +367,7 @@ class _EditItemPageState extends State<EditItemPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
+          Text(
             'Penghapusan bahan',
             style: TextStyle(
               fontSize: 15,
@@ -376,7 +376,7 @@ class _EditItemPageState extends State<EditItemPage> {
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'Hapus bahan dari daftar stok aktif setelah konfirmasi.',
             style: TextStyle(fontSize: 14, color: AppColors.muted),
           ),
@@ -402,7 +402,7 @@ class _EditItemPageState extends State<EditItemPage> {
     padding: const EdgeInsets.only(bottom: 8),
     child: Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w700,
         color: AppColors.ink,
@@ -424,7 +424,7 @@ class _EditItemPageState extends State<EditItemPage> {
             value: o,
             child: Text(
               o,
-              style: const TextStyle(fontSize: 14, color: AppColors.ink),
+              style: TextStyle(fontSize: 14, color: AppColors.ink),
             ),
           ),
       ],
@@ -443,14 +443,14 @@ class _EditItemPageState extends State<EditItemPage> {
                 value,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: AppColors.green,
                 ),
               ),
             ),
-            const Icon(
+            Icon(
               Icons.keyboard_arrow_down,
               size: 20,
               color: AppColors.green,

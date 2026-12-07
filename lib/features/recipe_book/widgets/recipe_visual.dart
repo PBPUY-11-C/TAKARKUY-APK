@@ -317,7 +317,7 @@ class RecipeVisual extends StatelessWidget {
                 color: AppColors.ink.withValues(alpha: 0.72),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Text(
+              child: Text(
                 'Ilustrasi penyajian',
                 style: TextStyle(
                   color: AppColors.surface,
@@ -388,7 +388,7 @@ class RecipeArtworkCanvas extends StatelessWidget {
                     ),
                     child: Text(
                       category.label,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: AppColors.green,

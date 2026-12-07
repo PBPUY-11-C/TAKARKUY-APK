@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
 import 'package:takarkuy_apk/core/utils/format_utils.dart';
 import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
 import 'package:takarkuy_apk/core/widgets/async_state_view.dart';
+import 'package:takarkuy_apk/core/widgets/motion.dart';
 import 'package:takarkuy_apk/core/widgets/status_pill.dart';
 
 import '../data/recipe_models.dart';
@@ -13,7 +15,6 @@ import '../providers/recipe_detail_provider.dart';
 import '../widgets/cook_tracker_sheet.dart';
 import '../widgets/recipe_nutrition_panel.dart';
 import '../widgets/recipe_visual.dart';
-import 'cooking_mode_page.dart';
 
 /// Halaman/panel Detail Resep (`GET /api/recipes/{code}/`).
 /// Saat `embedded == true`, tampil sebagai panel kanan pada layar Tablet tanpa tombol Kembali.
@@ -23,7 +24,6 @@ class RecipeDetailPage extends StatelessWidget {
     required this.recipeCode,
     this.embedded = false,
     this.onFavoriteChanged,
-    this.onStartCookingMode,
     this.onOpenCookTracker,
     this.onCooked,
   });
@@ -32,7 +32,6 @@ class RecipeDetailPage extends StatelessWidget {
   final bool embedded;
   final void Function(String code, bool favorite, String name)?
   onFavoriteChanged;
-  final ValueChanged<RecipeDetail>? onStartCookingMode;
   final ValueChanged<RecipeDetail>? onOpenCookTracker;
 
   /// Dipanggil setelah "Sudah Masak" tercatat (mis. agar daftar memuat ulang riwayat).
@@ -48,7 +47,6 @@ class RecipeDetailPage extends StatelessWidget {
       )..load(),
       child: _RecipeDetailView(
         embedded: embedded,
-        onStartCookingMode: onStartCookingMode,
         onOpenCookTracker: onOpenCookTracker,
         onCooked: onCooked,
       ),
@@ -59,13 +57,11 @@ class RecipeDetailPage extends StatelessWidget {
 class _RecipeDetailView extends StatelessWidget {
   const _RecipeDetailView({
     required this.embedded,
-    this.onStartCookingMode,
     this.onOpenCookTracker,
     this.onCooked,
   });
 
   final bool embedded;
-  final ValueChanged<RecipeDetail>? onStartCookingMode;
   final ValueChanged<RecipeDetail>? onOpenCookTracker;
   final VoidCallback? onCooked;
 
@@ -86,30 +82,6 @@ class _RecipeDetailView extends StatelessWidget {
     );
     onCooked?.call();
     await provider.load(servings: detail.servings);
-  }
-
-  Future<void> _openCookingModeFlow(
-    BuildContext context,
-    RecipeDetailProvider provider,
-    RecipeDetail detail,
-  ) async {
-    if (onStartCookingMode != null) {
-      onStartCookingMode!(detail);
-      return;
-    }
-    var proceedToTracker = false;
-    await Navigator.push<void>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => CookingModePage(
-          detail: detail,
-          onFinishToCookTracker: () => proceedToTracker = true,
-        ),
-      ),
-    );
-    if (proceedToTracker && context.mounted) {
-      await _openCookTrackerFlow(context, provider, detail);
-    }
   }
 
   @override
@@ -157,9 +129,6 @@ class _RecipeDetailView extends StatelessWidget {
             ),
             _BottomActionBar(
               cost: data.cost,
-              onStartCookingMode: data.steps.isEmpty
-                  ? null
-                  : () => _openCookingModeFlow(context, provider, data),
               onOpenCookTracker: () =>
                   _openCookTrackerFlow(context, provider, data),
             ),
@@ -199,10 +168,13 @@ class _Hero extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          RecipeVisual(
-            recipeName: detail.name,
-            mealType: detail.mealType,
-            apiPhoto: detail.photo,
+          Hero(
+            tag: 'recipe-photo-${detail.recipeCode}',
+            child: RecipeVisual(
+              recipeName: detail.name,
+              mealType: detail.mealType,
+              apiPhoto: detail.photo,
+            ),
           ),
           Positioned(
             top: 0,
@@ -221,13 +193,8 @@ class _Hero extends StatelessWidget {
                         onPressed: () => Navigator.maybePop(context),
                       ),
                     const Spacer(),
-                    _RoundButton(
-                      label: detail.favorite
-                          ? 'Hapus dari favorit'
-                          : 'Simpan ke favorit',
-                      icon: detail.favorite
-                          ? Icons.favorite_rounded
-                          : Icons.favorite_border_rounded,
+                    _FavoritePop(
+                      favorite: detail.favorite,
                       onPressed: onToggleFavorite,
                     ),
                   ],
@@ -235,7 +202,7 @@ class _Hero extends StatelessWidget {
               ),
             ),
           ),
-          const Positioned(
+          Positioned(
             left: 0,
             right: 0,
             bottom: -1,
@@ -250,6 +217,47 @@ class _Hero extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Tombol Favorit ♥ dengan micro-pop (membesar lalu kembali) + getar ringan saat diketuk.
+class _FavoritePop extends StatefulWidget {
+  const _FavoritePop({required this.favorite, required this.onPressed});
+
+  final bool favorite;
+  final VoidCallback onPressed;
+
+  @override
+  State<_FavoritePop> createState() => _FavoritePopState();
+}
+
+class _FavoritePopState extends State<_FavoritePop> {
+  bool _popped = false;
+
+  void _tap() {
+    HapticFeedback.lightImpact();
+    // Gerakan dikurangi: tanpa pop sama sekali.
+    if (!TakarMotion.reduced(context)) setState(() => _popped = true);
+    widget.onPressed();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedScale(
+      scale: _popped ? 1.2 : 1,
+      duration: TakarMotion.of(context, TakarMotion.press),
+      curve: TakarMotion.curve,
+      onEnd: () {
+        if (_popped && mounted) setState(() => _popped = false);
+      },
+      child: _RoundButton(
+        label: widget.favorite ? 'Hapus dari favorit' : 'Simpan ke favorit',
+        icon: widget.favorite
+            ? Icons.favorite_rounded
+            : Icons.favorite_border_rounded,
+        onPressed: _tap,
       ),
     );
   }
@@ -304,7 +312,7 @@ class _DetailBody extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (provider.offline)
-          const _Notice(
+          _Notice(
             icon: Icons.wifi_off_rounded,
             text: 'Mode offline: takaran dihitung proporsional dari data tersimpan.',
             background: AppColors.warnSoft,
@@ -316,7 +324,7 @@ class _DetailBody extends StatelessWidget {
             Expanded(
               child: Text(
                 detail.name,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.4,
@@ -356,12 +364,12 @@ class _DetailBody extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             visual.creditLabel!,
-            style: const TextStyle(fontSize: 12, color: AppColors.muted),
+            style: TextStyle(fontSize: 12, color: AppColors.muted),
           ),
         ],
         if (detail.unknownExpiry) ...[
           const SizedBox(height: 12),
-          const _Notice(
+          _Notice(
             icon: Icons.info_outline_rounded,
             text: 'Sebagian stok yang dipakai belum punya tanggal kedaluwarsa. Cek kesegarannya sebelum memasak.',
             background: AppColors.unknownSoft,
@@ -369,7 +377,7 @@ class _DetailBody extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 18),
-        const Text(
+        Text(
           'Jumlah Porsi',
           style: TextStyle(
             fontSize: 16,
@@ -570,19 +578,27 @@ class _IngredientsAndStepsState extends State<_IngredientsAndSteps> {
           ),
         ),
         const SizedBox(height: 14),
-        if (_tab == 0)
-          for (var i = 0; i < detail.ingredients.length; i++) ...[
-            if (i > 0) const Divider(height: 20, color: AppColors.border),
-            _IngredientRow(item: detail.ingredients[i]),
-          ]
-        else if (detail.steps.isEmpty)
-          const Text(
-            'Panduan langkah memasak terverifikasi belum tersedia untuk resep ini.',
-            style: TextStyle(color: AppColors.muted),
-          )
-        else
-          for (var i = 0; i < detail.steps.length; i++)
-            _StepCard(number: i + 1, text: detail.steps[i]),
+        TakarAnimatedSwitcher(
+          child: Column(
+            key: ValueKey(_tab),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_tab == 0)
+                for (var i = 0; i < detail.ingredients.length; i++) ...[
+                  if (i > 0) Divider(height: 20, color: AppColors.border),
+                  _IngredientRow(item: detail.ingredients[i]),
+                ]
+              else if (detail.steps.isEmpty)
+                Text(
+                  'Panduan langkah memasak terverifikasi belum tersedia untuk resep ini.',
+                  style: TextStyle(color: AppColors.muted),
+                )
+              else
+                for (var i = 0; i < detail.steps.length; i++)
+                  _StepCard(number: i + 1, text: detail.steps[i]),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -619,7 +635,7 @@ class _IngredientRow extends StatelessWidget {
             children: [
               Text(
                 item.name,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: AppColors.ink,
@@ -640,7 +656,7 @@ class _IngredientRow extends StatelessWidget {
         const SizedBox(width: 12),
         Text(
           '${formatGrams(item.grams)} g',
-          style: const TextStyle(
+          style: TextStyle(
             fontWeight: FontWeight.w800,
             color: AppColors.ink,
           ),
@@ -673,13 +689,13 @@ class _StepCard extends StatelessWidget {
             width: 28,
             height: 28,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColors.green,
               shape: BoxShape.circle,
             ),
             child: Text(
               '$number',
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w800,
                 fontSize: 13,
                 color: AppColors.surface,
@@ -690,7 +706,7 @@ class _StepCard extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 color: AppColors.ink,
                 height: 1.45,
@@ -703,35 +719,37 @@ class _StepCard extends StatelessWidget {
   }
 }
 
-/// Bar bawah lengket: Estimasi Biaya di kiri, pill Mode Masak & Sudah Masak di kanan.
+/// Bar bawah lengket: Estimasi Biaya di kiri, satu tombol pill lebar "Sudah Masak" di kanan.
 class _BottomActionBar extends StatelessWidget {
   const _BottomActionBar({
     required this.cost,
-    required this.onStartCookingMode,
     required this.onOpenCookTracker,
   });
 
   final int? cost;
-  final VoidCallback? onStartCookingMode;
   final VoidCallback onOpenCookTracker;
 
   @override
   Widget build(BuildContext context) {
-    const compact = EdgeInsets.symmetric(horizontal: 12);
-    const label = TextStyle(fontSize: 14, fontWeight: FontWeight.w700);
     return SafeArea(
       top: false,
       child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-        decoration: const BoxDecoration(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
+        decoration: BoxDecoration(
           color: AppColors.surface,
           border: Border(top: BorderSide(color: AppColors.border)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.06),
+              blurRadius: 18,
+              offset: const Offset(0, -6),
+            ),
+          ],
         ),
-        // Rasio 2:3:3 + FittedBox: tidak meluap di HP 360dp maupun teks diperbesar.
         child: Row(
           children: [
             Expanded(
-              flex: 2,
+              flex: 4,
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
@@ -739,14 +757,19 @@ class _BottomActionBar extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text(
+                    Text(
                       'Estimasi Biaya',
-                      style: TextStyle(fontSize: 12, color: AppColors.muted),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.muted,
+                      ),
                     ),
+                    const SizedBox(height: 2),
                     Text(
                       cost == null ? 'Belum tersedia' : formatRupiah(cost!),
-                      style: const TextStyle(
-                        fontSize: 17,
+                      style: TextStyle(
+                        fontSize: 18,
                         fontWeight: FontWeight.w800,
                         color: AppColors.ink,
                       ),
@@ -755,27 +778,21 @@ class _BottomActionBar extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 8),
-            Flexible(
-              flex: 3,
-              child: OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, 48),
-                  padding: compact,
-                  textStyle: label,
-                ),
-                onPressed: onStartCookingMode,
-                child: const FittedBox(child: Text('Mode Masak')),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Flexible(
-              flex: 3,
+            const SizedBox(width: 16),
+            Expanded(
+              flex: 5,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  minimumSize: const Size(0, 48),
-                  padding: compact,
-                  textStyle: label,
+                  backgroundColor: AppColors.green,
+                  foregroundColor: AppColors.surface,
+                  minimumSize: const Size(0, 50),
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  shape: const StadiumBorder(),
+                  elevation: 0,
+                  textStyle: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 onPressed: onOpenCookTracker,
                 child: const FittedBox(child: Text('Sudah Masak')),

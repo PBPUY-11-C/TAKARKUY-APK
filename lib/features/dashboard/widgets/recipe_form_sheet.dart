@@ -312,7 +312,7 @@ class _RecipeFormState extends State<RecipeForm> {
                         color: AppColors.dangerSoft,
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: Text(_formError!, style: const TextStyle(color: AppColors.danger)),
+                      child: Text(_formError!, style: TextStyle(color: AppColors.danger)),
                     ),
                   ],
                   const SizedBox(height: 18),

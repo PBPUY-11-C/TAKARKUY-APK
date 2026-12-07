@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -69,8 +68,6 @@ void main() {
     );
     await pumpAppAt(tester, AppRoutes.signup, client: client);
     await fillValidForm(tester);
-    await tester.tap(find.byType(Checkbox));
-    await tester.pumpAndSettle();
     await submitForm(tester);
     await tester.pumpAndSettle();
 

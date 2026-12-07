@@ -1,4 +1,5 @@
 import 'package:takarkuy_apk/core/api/api_client.dart';
+import 'package:takarkuy_apk/features/recipe_book/data/recipe_models.dart';
 
 double _toDouble(Object? value) {
   if (value is num) return value.toDouble();
@@ -384,5 +385,12 @@ class DashboardRepository {
       for (final row in _asMapList(map['recipes']))
         DashboardRecipeSuggestion.fromJson(row),
     ];
+  }
+
+  Future<List<RecipeSummary>> fetchRecommendedRecipes({
+    int servings = 2,
+  }) async {
+    final data = await _api.get('/api/recipes/?servings=$servings');
+    return RecipePage.fromJson(_asMap(data)).results;
   }
 }

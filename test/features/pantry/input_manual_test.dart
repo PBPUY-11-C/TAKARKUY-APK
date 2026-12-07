@@ -98,6 +98,37 @@ void main() {
         'category': 'sayur_buah',
         'quantity': 2.5,
         'unit': 'papan',
+        'location': 'chiller',
+      });
+    });
+
+    testWidgets('mendukung pilihan lokasi simpan Freezer dan kategori chip', (
+      tester,
+    ) async {
+      usePhoneScreen(tester);
+      Object? result;
+      await tester.pumpWidget(hostedPage((r) => result = r));
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(nameField, 'Daging Sapi');
+      await tester.enterText(quantityField, '500');
+      await tester.ensureVisible(find.text('Daging & Seafood'));
+      await tester.tap(find.text('Daging & Seafood'));
+      await tester.ensureVisible(find.text('Freezer'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Freezer'));
+      await tester.pumpAndSettle();
+
+      await tapSubmit(tester);
+      await tester.pumpAndSettle();
+
+      expect(result, {
+        'name': 'Daging Sapi',
+        'category': 'daging_seafood',
+        'quantity': 500.0,
+        'unit': 'g',
+        'location': 'freezer',
       });
     });
   });

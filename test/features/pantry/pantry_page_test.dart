@@ -7,8 +7,10 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:takarkuy_apk/core/api/api_client.dart';
+import 'package:takarkuy_apk/core/widgets/motion.dart';
 import 'package:takarkuy_apk/features/pantry/data/pantry_repository.dart';
 import 'package:takarkuy_apk/features/pantry/pantry_page.dart';
+import 'package:takarkuy_apk/features/pantry/widgets/pantry_card.dart';
 
 final testToday = DateTime(2026, 11, 23);
 
@@ -134,15 +136,21 @@ Future<void> openPage(
   List<PantryItem>? items,
   DateTime? today,
   List<http.Request>? log,
+  bool reduced = false,
 }) async {
   SharedPreferences.setMockInitialValues({});
   usePhoneScreen(tester);
   final now = today ?? testToday;
   await tester.pumpWidget(
-    MaterialApp(
-      home: PantryPage(
-        repository: fakeRepository(items ?? sampleItems(now), log: log),
-        clock: () => now,
+    MediaQuery(
+      data: MediaQueryData.fromView(
+        tester.view,
+      ).copyWith(disableAnimations: reduced),
+      child: MaterialApp(
+        home: PantryPage(
+          repository: fakeRepository(items ?? sampleItems(now), log: log),
+          clock: () => now,
+        ),
       ),
     ),
   );
@@ -256,6 +264,56 @@ void main() {
 
       expect(find.text(targetName), findsOneWidget);
       expect(log.where((r) => r.url.path.endsWith('/delete/')), isEmpty);
+    });
+  });
+
+  group('motion (Wave 3)', () {
+    const allList = ValueKey(StockFilter.all);
+    const soonList = ValueKey(StockFilter.expiringSoon);
+
+    testWidgets('setiap PantryCard dibungkus StaggeredFadeSlide', (
+      tester,
+    ) async {
+      await openPage(tester);
+      expect(
+        find.ancestor(
+          of: find.byType(PantryCard),
+          matching: find.byType(StaggeredFadeSlide),
+        ),
+        findsNWidgets(4),
+      );
+    });
+
+    testWidgets('ganti filter memudar silang lalu tenang', (tester) async {
+      await openPage(tester);
+
+      await tester.tap(find.text('Segera Habis (1)'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(find.byKey(allList), findsOneWidget); // daftar lama sedang keluar
+      expect(find.byKey(soonList), findsOneWidget);
+
+      await tester.pumpAndSettle();
+      expect(find.byKey(allList), findsNothing);
+      expect(find.byKey(soonList), findsOneWidget);
+      expect(find.text('Jagung Manis'), findsNothing);
+    });
+
+    testWidgets('gerakan dikurangi: filter langsung berganti', (tester) async {
+      await openPage(tester, reduced: true);
+
+      await tester.tap(find.text('Segera Habis (1)'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(allList), findsNothing);
+      expect(find.byKey(soonList), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(StaggeredFadeSlide),
+          matching: find.byType(Opacity),
+        ),
+        findsNothing,
+      );
     });
   });
 }

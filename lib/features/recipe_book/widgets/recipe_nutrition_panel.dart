@@ -91,7 +91,7 @@ class _RecipeNutritionPanelState extends State<RecipeNutritionPanel> {
           ),
           const SizedBox(height: 14),
           if (!nutrition.hasAnyData)
-            const Text(
+            Text(
               'Data gizi bahan untuk resep ini belum lengkap.',
               style: TextStyle(color: AppColors.muted, fontSize: 13),
             )
@@ -128,7 +128,7 @@ class _RecipeNutritionPanelState extends State<RecipeNutritionPanel> {
               barColor: AppColors.warn,
             ),
             const SizedBox(height: 10),
-            const Text(
+            Text(
               'Persentase dibandingkan terhadap acuan kebutuhan gizi harian (2.150 kkal).',
               style: TextStyle(fontSize: 12, color: AppColors.muted),
             ),
@@ -170,7 +170,7 @@ class _MacroBarRow extends StatelessWidget {
             Expanded(
               child: Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: AppColors.ink,

@@ -429,4 +429,55 @@ void main() {
     expect(find.text('Katalog bahan belum tersedia.'), findsOneWidget);
     expect(find.byKey(const ValueKey('avoided-search')), findsNothing);
   });
+
+  testWidgets('bar perubahan meluncur masuk lalu keluar dari pohon', (
+    tester,
+  ) async {
+    await pumpSetting(
+      tester,
+      AccountSetting.preferences,
+      (request) async => json(profileWith()),
+    );
+    final slide = find.byType(AnimatedSlide);
+    expect(slide, findsNothing);
+
+    await tester.ensureVisible(find.text('Siang'));
+    await tester.tap(find.text('Siang'));
+    await tester.pump();
+    // Frame pertama: terpasang tersembunyi di bawah, belum bisa diketuk.
+    expect(tester.widget<AnimatedSlide>(slide).offset, const Offset(0, 1));
+    await tester.pump();
+    expect(tester.widget<AnimatedSlide>(slide).offset, Offset.zero);
+    await tester.pumpAndSettle();
+    expect(find.text('1 perubahan'), findsOneWidget);
+    expect(
+      tester
+          .widget<AnimatedOpacity>(
+            find.ancestor(
+              of: find.text('1 perubahan'),
+              matching: find.byType(AnimatedOpacity),
+            ),
+          )
+          .opacity,
+      1,
+    );
+
+    await tester.tap(find.text('Batal'));
+    await tester.pump();
+    // Selama meluncur keluar isi lama tetap tampil tetapi tidak bisa diketuk.
+    expect(tester.widget<AnimatedSlide>(slide).offset, const Offset(0, 1));
+    expect(find.text('1 perubahan'), findsOneWidget);
+    expect(
+      tester
+          .widgetList<IgnorePointer>(
+            find.ancestor(of: slide, matching: find.byType(IgnorePointer)),
+          )
+          .first
+          .ignoring,
+      isTrue,
+    );
+    await tester.pumpAndSettle();
+    expect(slide, findsNothing);
+    expect(find.textContaining('perubahan'), findsNothing);
+  });
 }

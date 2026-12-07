@@ -8,6 +8,7 @@ import 'package:takarkuy_apk/core/theme/app_colors.dart';
 import 'package:takarkuy_apk/core/utils/debouncer.dart';
 import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
 import 'package:takarkuy_apk/core/widgets/async_state_view.dart';
+import 'package:takarkuy_apk/core/widgets/motion.dart';
 
 import 'data/plan_models.dart';
 import 'data/planner_repository.dart';
@@ -147,10 +148,10 @@ class _PlannerViewState extends State<_PlannerView> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SizedBox(width: 400, child: list),
-                const VerticalDivider(width: 1, color: AppColors.border),
+                VerticalDivider(width: 1, color: AppColors.border),
                 Expanded(
                   child: selected == null
-                      ? const Center(
+                      ? Center(
                           child: Text(
                             'Pilih rencana untuk melihat hasilnya.',
                             style: TextStyle(fontSize: 15, color: AppColors.muted),
@@ -188,8 +189,9 @@ class _PlannerViewState extends State<_PlannerView> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -202,23 +204,40 @@ class _PlannerViewState extends State<_PlannerView> {
                             color: AppColors.ink,
                           ),
                         ),
-                        SizedBox(height: 2),
+                        const SizedBox(height: 2),
                         Text(
                           'Jadwal masak & belanja sesuai anggaranmu.',
-                          style: TextStyle(fontSize: 14, color: AppColors.muted),
+                          style: TextStyle(fontSize: 13.5, color: AppColors.muted),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(width: 12),
-                  FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.green,
-                      foregroundColor: AppColors.surface,
-                      minimumSize: const Size(48, 48),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.green,
+                        foregroundColor: AppColors.surface,
+                        minimumSize: const Size(0, 36),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        visualDensity: VisualDensity.compact,
+                        shape: const StadiumBorder(),
+                        elevation: 2,
+                        shadowColor: AppColors.green.withValues(alpha: 0.25),
+                        textStyle: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.1,
+                        ),
+                      ),
+                      onPressed: () => _create(planner),
+                      child: const Text('+ Buat'),
                     ),
-                    onPressed: () => _create(planner),
-                    child: const Text('+ Buat', style: TextStyle(fontWeight: FontWeight.w700)),
                   ),
                 ],
               ),
@@ -255,7 +274,7 @@ class _PlannerViewState extends State<_PlannerView> {
                     color: AppColors.warnSoft,
                     borderRadius: BorderRadius.circular(AppRadius.inset),
                   ),
-                  child: const Row(
+                  child: Row(
                     children: [
                       Icon(Icons.cloud_off_outlined, color: AppColors.warn, size: 20),
                       SizedBox(width: 10),
@@ -288,16 +307,20 @@ class _PlannerViewState extends State<_PlannerView> {
                 separatorBuilder: (_, _) => const SizedBox(height: 12),
                 itemBuilder: (context, index) {
                   final plan = plans[index];
-                  return Dismissible(
+                  return StaggeredFadeSlide(
                     key: ValueKey(plan.id),
-                    direction: DismissDirection.endToStart,
-                    onDismissed: (_) => _delete(planner, plan),
-                    background: const _DeleteBackground(),
-                    child: PlanCard(
-                      plan: plan,
-                      selected: _wide && plan.id == _selected,
-                      onTap: () => _open(planner, plan.id),
-                      onSave: () => _save(planner, plan),
+                    index: index,
+                    child: Dismissible(
+                      key: ValueKey(plan.id),
+                      direction: DismissDirection.endToStart,
+                      onDismissed: (_) => _delete(planner, plan),
+                      background: const _DeleteBackground(),
+                      child: PlanCard(
+                        plan: plan,
+                        selected: _wide && plan.id == _selected,
+                        onTap: () => _open(planner, plan.id),
+                        onSave: () => _save(planner, plan),
+                      ),
                     ),
                   );
                 },
@@ -322,7 +345,7 @@ class _DeleteBackground extends StatelessWidget {
         color: AppColors.danger,
         borderRadius: BorderRadius.circular(AppRadius.card),
       ),
-      child: const Row(
+      child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(Icons.delete_outline, color: AppColors.surface),

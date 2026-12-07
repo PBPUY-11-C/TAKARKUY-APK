@@ -62,16 +62,16 @@ class AuthPillField extends StatelessWidget {
           : TextCapitalization.none,
       textInputAction: textInputAction,
       autofillHints: autofillHints,
-      style: const TextStyle(color: AppColors.ink, fontSize: 14),
+      style: TextStyle(color: AppColors.ink, fontSize: 14),
       decoration: InputDecoration(
         hintText: hint,
         helperText: helper,
         helperMaxLines: 2,
         errorMaxLines: 3,
         constraints: const BoxConstraints(minHeight: 56),
-        hintStyle: const TextStyle(color: AppColors.muted, fontSize: 14),
-        helperStyle: const TextStyle(color: AppColors.muted, fontSize: 12),
-        errorStyle: const TextStyle(color: AppColors.danger, fontSize: 12),
+        hintStyle: TextStyle(color: AppColors.muted, fontSize: 14),
+        helperStyle: TextStyle(color: AppColors.muted, fontSize: 12),
+        errorStyle: TextStyle(color: AppColors.danger, fontSize: 12),
         prefixIcon: Icon(
           icon,
           size: 20,
@@ -167,7 +167,7 @@ class AuthFooterLink extends StatelessWidget {
     children: [
       Text(
         prompt,
-        style: const TextStyle(color: AppColors.muted, fontSize: 14),
+        style: TextStyle(color: AppColors.muted, fontSize: 14),
       ),
       TextButton(
         onPressed: onPressed,
@@ -196,7 +196,7 @@ class AuthHeading extends StatelessWidget {
       Text(
         title,
         textAlign: TextAlign.center,
-        style: const TextStyle(
+        style: TextStyle(
           color: AppColors.ink,
           fontSize: 28,
           fontWeight: FontWeight.w800,
@@ -208,7 +208,7 @@ class AuthHeading extends StatelessWidget {
       Text(
         subtitle,
         textAlign: TextAlign.center,
-        style: const TextStyle(color: AppColors.muted, fontSize: 14),
+        style: TextStyle(color: AppColors.muted, fontSize: 14),
       ),
     ],
   );

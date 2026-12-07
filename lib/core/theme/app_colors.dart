@@ -1,48 +1,41 @@
 import 'package:flutter/material.dart';
 
+import 'app_palette.dart';
+
 /// Palet bersama TAKARKUY, disamakan dengan design system web (static/takarkuy/base.css).
 /// Semua modul memakai warna dari sini, bukan menulis kode warna sendiri.
 abstract final class AppColors {
-  static const green = Color(0xFF0F3D2E);
-  static const greenMid = Color(0xFF15503C);
-  static const lime = Color(0xFFD4F45A);
-  static const limeEnd = Color(0xFFAEE841);
-  static const soft = Color(0xFFE6F5EC);
-  static const sageSoft = Color(0xFFDCE7D7);
-  static const cameraButton = Color(0xFFC9D6B5);
-  static const line = Color(0xFFB8DCC7);
-  static const border = Color(0xFFDCEBE2);
-  static const canvas = Color(0xFFF2F8F4);
-  static const surface = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF10251C);
-  static const muted = Color(0xFF5A6F64);
-  // Spesifikasi #B85A14 hanya 4,16:1 di atas warnSoft; digelapkan sedikit agar teks pill 12sp lolos WCAG AA.
-  static const warn = Color(0xFFA85210);
-  static const warnSoft = Color(0xFFFDF0E6);
-  static const danger = Color(0xFFB42318);
-  static const dangerSoft = Color(0xFFFDECEA);
-  static const unknown = Color(0xFF4A5A52);
-  static const unknownSoft = Color(0xFFE9EEEB);
+  static AppPalette _palette = AppPalette.light;
+
+  /// Palet aktif; diganti oleh pengatur tampilan saat Mode Gelap dinyalakan.
+  static AppPalette get palette => _palette;
+  static void usePalette(AppPalette palette) => _palette = palette;
+
+  static Color get green => _palette.green;
+  static Color get greenMid => _palette.greenMid;
+  static Color get lime => _palette.lime;
+  static Color get limeEnd => _palette.limeEnd;
+  static Color get soft => _palette.soft;
+  static Color get sageSoft => _palette.sageSoft;
+  static Color get cameraButton => _palette.cameraButton;
+  static Color get line => _palette.line;
+  static Color get border => _palette.border;
+  static Color get canvas => _palette.canvas;
+  static Color get surface => _palette.surface;
+  static Color get ink => _palette.ink;
+  static Color get muted => _palette.muted;
+  static Color get warn => _palette.warn;
+  static Color get warnSoft => _palette.warnSoft;
+  static Color get danger => _palette.danger;
+  static Color get dangerSoft => _palette.dangerSoft;
+  static Color get unknown => _palette.unknown;
+  static Color get unknownSoft => _palette.unknownSoft;
 
   /// Urutan: Energi, Protein, Karbo, Lemak.
-  static const nutritionRings = [
-    Color(0xFF4F86B8),
-    Color(0xFF2F9E62),
-    Color(0xFFC98A1B),
-    Color(0xFFD0564F),
-  ];
-  static const nutritionRingTracks = [
-    Color(0xFFDCE8F3),
-    Color(0xFFD8EFE2),
-    Color(0xFFF6E8CC),
-    Color(0xFFF7DCDA),
-  ];
+  static List<Color> get nutritionRings => _palette.nutritionRings;
+  static List<Color> get nutritionRingTracks => _palette.nutritionRingTracks;
 
-  static const cardShadow = BoxShadow(
-    color: Color(0x0F0F3D2E),
-    blurRadius: 18,
-    offset: Offset(0, 6),
-  );
+  static BoxShadow get cardShadow => _palette.cardShadow;
 }
 
 /// Radius standar design system.

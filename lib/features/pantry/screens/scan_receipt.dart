@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
 import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
+import 'package:takarkuy_apk/core/widgets/motion.dart';
 import 'package:takarkuy_apk/core/widgets/status_pill.dart';
 import 'package:takarkuy_apk/core/widgets/takar_card.dart';
 
@@ -409,7 +410,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
                     horizontal: 28,
                     vertical: 24,
                   ),
-                  child: const Column(
+                  child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       CircularProgressIndicator(),
@@ -458,7 +459,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
                         CameraPreview(_cameraController!)
                       else
                         Container(
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             gradient: LinearGradient(
                               colors: [AppColors.ink, AppColors.green],
                               begin: Alignment.topCenter,
@@ -470,7 +471,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.receipt_long_outlined,
                                 size: 48,
                                 color: AppColors.lime,
@@ -481,7 +482,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
                                     ? 'Kamera tidak tersedia di perangkat ini.\nPilih foto struk dari Galeri di bawah.'
                                     : 'Menyiapkan kamera...',
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 14,
                                   color: AppColors.surface,
                                 ),
@@ -493,6 +494,17 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
                       IgnorePointer(
                         child: CustomPaint(painter: _ReceiptBracketPainter()),
                       ),
+                      // Garis pindai lime di dalam bracket, hanya selama OCR berjalan.
+                      if (_scanning)
+                        const Positioned(
+                          left: 44,
+                          right: 44,
+                          top: 86,
+                          bottom: 130,
+                          child: IgnorePointer(
+                            child: _ScanGlow(key: ValueKey('scan-glow')),
+                          ),
+                        ),
                       // Floating header atas: tombol < · judul "Pindai Struk" · tombol ?
                       Positioned(
                         top: 14,
@@ -505,7 +517,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
                               icon: Icons.chevron_left,
                               onTap: () => Navigator.pop(context),
                             ),
-                            const Expanded(
+                            Expanded(
                               child: Text(
                                 'Pindai Struk',
                                 textAlign: TextAlign.center,
@@ -543,14 +555,14 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
                                   color: AppColors.soft,
                                   borderRadius: BorderRadius.circular(12),
                                 ),
-                                child: const Icon(
+                                child: Icon(
                                   Icons.document_scanner_outlined,
                                   color: AppColors.green,
                                   size: 22,
                                 ),
                               ),
                               const SizedBox(width: 12),
-                              const Expanded(
+                              Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -576,7 +588,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
                               TextButton(
                                 onPressed: () =>
                                     setState(() => _reviewStage = true),
-                                child: const Text(
+                                child: Text(
                                   'Isi Baris',
                                   style: TextStyle(
                                     fontSize: 12,
@@ -609,8 +621,10 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
                   Semantics(
                     button: true,
                     label: 'Ambil foto struk',
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
+                    // Membal saat ditekan (AnimatedScale di dalam TakarTapScale).
+                    child: TakarTapScale(
+                      key: const ValueKey('shutter'),
+                      scale: 0.9,
                       onTap: _captureOrPickCamera,
                       child: Container(
                         width: 74,
@@ -623,14 +637,14 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
                             width: 3.5,
                           ),
                           color: AppColors.surface,
-                          boxShadow: const [AppColors.cardShadow],
+                          boxShadow: [AppColors.cardShadow],
                         ),
                         child: Container(
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: AppColors.surface,
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.camera_alt_outlined,
                             color: AppColors.green,
                             size: 28,
@@ -688,7 +702,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
                                     _receiptName ?? 'Daftar bahan dari struk',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w700,
                                       color: AppColors.ink,
@@ -739,7 +753,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
                               ],
                             ),
                             const SizedBox(height: 14),
-                            const Text(
+                            Text(
                               'Tanggal belanja / mulai simpan (opsional)',
                               style: TextStyle(
                                 fontSize: 13,
@@ -769,7 +783,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
                                 ),
                                 child: Row(
                                   children: [
-                                    const Icon(
+                                    Icon(
                                       Icons.event_outlined,
                                       size: 18,
                                       color: AppColors.muted,
@@ -794,7 +808,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
                                         onPressed: () => setState(
                                           () => _purchasedOn = null,
                                         ),
-                                        icon: const Icon(
+                                        icon: Icon(
                                           Icons.close,
                                           size: 18,
                                           color: AppColors.muted,
@@ -809,7 +823,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
                       ),
                       const SizedBox(height: 14),
                       if (_rows.isEmpty)
-                        const TakarCard(
+                        TakarCard(
                           child: Text(
                             'Belum ada baris bahan. Tekan "+ Tambah Baris" atau pindai struk lagi.',
                             textAlign: TextAlign.center,
@@ -842,7 +856,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
                 if (_rows.isNotEmpty)
                   Container(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       color: AppColors.surface,
                       border: Border(top: BorderSide(color: AppColors.border)),
                     ),
@@ -851,7 +865,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
                       child: FilledButton(
                         onPressed: _saving ? null : _save,
                         child: _saving
-                            ? const SizedBox(
+                            ? SizedBox(
                                 width: 20,
                                 height: 20,
                                 child: CircularProgressIndicator(
@@ -888,7 +902,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
             children: [
               Text(
                 'Bahan #${index + 1}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                   color: AppColors.ink,
@@ -946,7 +960,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
                         value: k,
                         child: Text(
                           PantryOptions.units[k].label,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
                             color: AppColors.ink,
                           ),
@@ -968,14 +982,14 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
                             row.unit.label,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
                               color: AppColors.green,
                             ),
                           ),
                         ),
-                        const Icon(
+                        Icon(
                           Icons.keyboard_arrow_down,
                           size: 18,
                           color: AppColors.green,
@@ -991,7 +1005,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
             const SizedBox(height: 8),
             Text(
               row.error!,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: AppColors.danger,
@@ -1072,13 +1086,82 @@ class _CameraActionButton extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
               color: AppColors.ink,
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Garis glow yang naik-turun di area bracket. Hanya dipasang saat `_scanning`, jadi
+/// `repeat()` berhenti (dispose) begitu OCR selesai; statis bila gerakan dikurangi.
+class _ScanGlow extends StatefulWidget {
+  const _ScanGlow({super.key});
+
+  @override
+  State<_ScanGlow> createState() => _ScanGlowState();
+}
+
+class _ScanGlowState extends State<_ScanGlow>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+    value: 0.5,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (TakarMotion.reduced(context)) {
+      _controller
+        ..stop()
+        ..value = 0.5;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final line = SizedBox(
+      height: 3,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: AppColors.lime,
+          borderRadius: const BorderRadius.all(Radius.circular(2)),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.lime.withValues(alpha: 0.6),
+              blurRadius: 14,
+              spreadRadius: 2,
+            ),
+          ],
+        ),
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) => Align(
+        alignment: Alignment.topCenter,
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, child) => Transform.translate(
+            offset: Offset(0, (constraints.maxHeight - 3) * _controller.value),
+            child: child,
+          ),
+          child: line,
+        ),
       ),
     );
   }

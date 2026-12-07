@@ -26,9 +26,7 @@ class CreatePlanProvider extends ChangeNotifier {
     ('nasi', 'Nasi'),
     ('kentang', 'Kentang'),
     ('ubi', 'Ubi'),
-    ('singkong', 'Singkong'),
-    ('jagung', 'Jagung'),
-    ('no', 'Tanpa'),
+    ('no', 'Tanpa Nasi'),
   ];
   static const maxBudget = 100000000;
   static const maxExclusions = 10;
@@ -87,6 +85,8 @@ class CreatePlanProvider extends ChangeNotifier {
   }
 
   void setBudget(int value) => _update(() => budget = value);
+
+  void setDays(int value) => _update(() => days = value.clamp(1, 7));
 
   void changeDays(int delta) => _update(() => days = (days + delta).clamp(1, 7));
 

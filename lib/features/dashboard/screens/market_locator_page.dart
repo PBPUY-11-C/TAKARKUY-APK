@@ -124,7 +124,7 @@ class _MarketLocatorViewState extends State<_MarketLocatorView> {
                       ),
                     ),
                   )
-                else if (result == null && provider.error == null)
+                else if (result == null)
                   _InitialHintCard(
                     onQuickRegion: (city) {
                       _regionController.text = city;
@@ -134,7 +134,7 @@ class _MarketLocatorViewState extends State<_MarketLocatorView> {
                 else if (places.isEmpty && provider.error == null)
                   TakarCard(
                     child: Column(
-                      children: const [
+                      children: [
                         Icon(
                           Icons.storefront_outlined,
                           size: 36,
@@ -165,7 +165,7 @@ class _MarketLocatorViewState extends State<_MarketLocatorView> {
                 else ...[
                   Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'Daftar Pasar',
                           style: TextStyle(
@@ -177,7 +177,7 @@ class _MarketLocatorViewState extends State<_MarketLocatorView> {
                       ),
                       Text(
                         '${places.length} lokasi',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: AppColors.muted,
@@ -195,16 +195,6 @@ class _MarketLocatorViewState extends State<_MarketLocatorView> {
                     const SizedBox(height: 12),
                   ],
                 ],
-                const SizedBox(height: 12),
-                const Text(
-                  'Lokasi GPS dibulatkan sekitar ±1 km sebelum dikirim dan tidak disimpan di akun. '
-                  'Data pasar bersumber dari OpenStreetMap dan daftar kurasi TAKARKUY.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    height: 1.5,
-                    color: AppColors.muted,
-                  ),
-                ),
               ],
             ),
           ),
@@ -244,22 +234,22 @@ class _SearchControls extends StatelessWidget {
                 onSubmitted: (_) => onSearchRegion(),
                 decoration: InputDecoration(
                   hintText: 'Ketik kota/kabupaten, mis. Depok',
-                  prefixIcon: const Icon(Icons.search, color: AppColors.muted),
+                  prefixIcon: Icon(Icons.search, color: AppColors.muted),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 14,
                   ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppRadius.pill),
-                    borderSide: const BorderSide(color: AppColors.border),
+                    borderSide: BorderSide(color: AppColors.border),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppRadius.pill),
-                    borderSide: const BorderSide(color: AppColors.border),
+                    borderSide: BorderSide(color: AppColors.border),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppRadius.pill),
-                    borderSide: const BorderSide(
+                    borderSide: BorderSide(
                       color: AppColors.green,
                       width: 2,
                     ),
@@ -282,13 +272,19 @@ class _SearchControls extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 10),
-        OutlinedButton.icon(
+        FilledButton.icon(
           onPressed: loading ? null : onUseLocation,
+          style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(48),
+          ),
           icon: locating
-              ? const SizedBox(
+              ? SizedBox(
                   width: 18,
                   height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColors.surface,
+                  ),
                 )
               : const Icon(Icons.my_location, size: 18),
           label: Text(
@@ -316,43 +312,47 @@ class _MapPreviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final caption = places.isEmpty
         ? (queryLabel == null
               ? 'Cari kota atau gunakan GPS untuk melihat pasar sekitar'
               : 'Menampilkan area $queryLabel')
-        : '${places.length} pasar terdekat ditemukan';
+        : '${places.length} pasar tradisional terdekat';
 
     return Container(
-      height: 168,
+      height: 204,
       decoration: BoxDecoration(
-        color: AppColors.soft,
+        color: isDark ? const Color(0xFF152920) : const Color(0xFFE6F5EC),
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: AppColors.border),
-        boxShadow: const [AppColors.cardShadow],
+        boxShadow: [AppColors.cardShadow],
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
         fit: StackFit.expand,
         children: [
-          CustomPaint(painter: _MapGridPainter()),
-          // Pin lokasi visual
+          CustomPaint(painter: _StylizedMapPainter(isDark: isDark)),
+          // Titik pusat pengguna (pulse lime + dot hijau tua).
+          const Align(
+            alignment: Alignment(-0.14, -0.06),
+            child: _UserCenterDot(),
+          ),
+          // Pin lokasi pasar bergaya Stitch (lingkaran forest + titik lime).
           Positioned(
-            left: 52,
-            top: 34,
+            left: 56,
+            top: 38,
             child: _PinBadge(highlighted: places.isNotEmpty),
           ),
-          if (places.length > 1)
-            const Positioned(
-              right: 78,
-              top: 52,
-              child: _PinBadge(highlighted: false),
-            ),
-          if (places.length > 2)
-            const Positioned(
-              left: 158,
-              top: 22,
-              child: _PinBadge(highlighted: false),
-            ),
+          Positioned(
+            right: 68,
+            top: 48,
+            child: _PinBadge(highlighted: places.length > 1),
+          ),
+          Positioned(
+            right: 112,
+            bottom: 58,
+            child: _PinBadge(highlighted: places.length > 2),
+          ),
           if (source != null)
             Positioned(
               top: 12,
@@ -366,41 +366,79 @@ class _MapPreviewCard extends StatelessWidget {
               ),
             ),
           Positioned(
-            left: 12,
-            right: 12,
+            left: 16,
+            right: 16,
             bottom: 12,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.location_on,
-                    color: AppColors.green,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      loading ? 'Memuat lokasi pasar...' : caption,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.ink,
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xD910251C),
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.18),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.location_on_rounded,
+                      color: Color(0xFFD4F45A),
+                      size: 16,
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        loading ? 'Memuat lokasi pasar...' : caption,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _UserCenterDot extends StatelessWidget {
+  const _UserCenterDot();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 28,
+      height: 28,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: const Color(0xFFD4F45A).withValues(alpha: 0.45),
+        shape: BoxShape.circle,
+      ),
+      child: Container(
+        width: 12,
+        height: 12,
+        decoration: BoxDecoration(
+          color: const Color(0xFF0F3D2E),
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white, width: 2),
+        ),
       ),
     );
   }
@@ -414,55 +452,181 @@ class _PinBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(6),
+      width: highlighted ? 30 : 24,
+      height: highlighted ? 30 : 24,
+      alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: highlighted ? AppColors.green : AppColors.surface,
+        color: const Color(0xFF0F3D2E),
         shape: BoxShape.circle,
         border: Border.all(
-          color: highlighted ? AppColors.lime : AppColors.green,
+          color: highlighted
+              ? const Color(0xFFD4F45A)
+              : Colors.white.withValues(alpha: 0.85),
           width: 2,
         ),
-        boxShadow: const [AppColors.cardShadow],
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.2),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
-      child: Icon(
-        Icons.storefront,
-        size: 16,
-        color: highlighted ? AppColors.lime : AppColors.green,
+      child: Container(
+        width: highlighted ? 10 : 8,
+        height: highlighted ? 10 : 8,
+        decoration: const BoxDecoration(
+          color: Color(0xFFD4F45A),
+          shape: BoxShape.circle,
+        ),
       ),
     );
   }
 }
 
-class _MapGridPainter extends CustomPainter {
+/// Peta jalan vektor bergaya pastel (Light) & forest-slate (Dark) sesuai Stitch 13d.
+class _StylizedMapPainter extends CustomPainter {
+  const _StylizedMapPainter({required this.isDark});
+
+  final bool isDark;
+
   @override
   void paint(Canvas canvas, Size size) {
-    final grid = Paint()
-      ..color = AppColors.line.withValues(alpha: 0.45)
-      ..strokeWidth = 1;
-    for (double x = 28; x < size.width; x += 36) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), grid);
-    }
-    for (double y = 24; y < size.height; y += 32) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
-    }
-    final road = Paint()
-      ..color = AppColors.surface.withValues(alpha: 0.85)
-      ..strokeWidth = 8
+    final landColor = isDark
+        ? const Color(0xFF152920)
+        : const Color(0xFFE6F5EC);
+    final parkColor = isDark
+        ? const Color(0xFF1D392C)
+        : const Color(0xFFD5E6D0);
+    final waterColor = isDark
+        ? const Color(0xFF16353D)
+        : const Color(0xFFCDE9EE);
+    final blockColor = isDark
+        ? const Color(0xFF1A3126)
+        : const Color(0xFFDDF0E4);
+    final mainRoadColor = isDark
+        ? const Color(0xFF2D4E3F)
+        : Colors.white;
+    final subRoadColor = isDark
+        ? const Color(0xFF233E32)
+        : Colors.white.withValues(alpha: 0.88);
+
+    // Latar tanah.
+    canvas.drawRect(Offset.zero & size, Paint()..color = landColor);
+
+    // Blok pemukiman halus.
+    final blockPaint = Paint()..color = blockColor;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(
+          size.width * 0.44,
+          size.height * 0.08,
+          size.width * 0.22,
+          size.height * 0.28,
+        ),
+        const Radius.circular(10),
+      ),
+      blockPaint,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(
+          size.width * 0.06,
+          size.height * 0.56,
+          size.width * 0.28,
+          size.height * 0.28,
+        ),
+        const Radius.circular(10),
+      ),
+      blockPaint,
+    );
+
+    // Taman kota.
+    final parkPaint = Paint()..color = parkColor;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(
+          size.width * 0.06,
+          size.height * 0.09,
+          size.width * 0.26,
+          size.height * 0.30,
+        ),
+        const Radius.circular(12),
+      ),
+      parkPaint,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(
+          size.width * 0.68,
+          size.height * 0.54,
+          size.width * 0.26,
+          size.height * 0.34,
+        ),
+        const Radius.circular(12),
+      ),
+      parkPaint,
+    );
+
+    // Aliran sungai organik tipis.
+    final waterPaint = Paint()
+      ..color = waterColor
+      ..strokeWidth = 12
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
-    final path = Path()
-      ..moveTo(-10, size.height * 0.72)
+    final river = Path()
+      ..moveTo(size.width * 0.78, -12)
       ..quadraticBezierTo(
-        size.width * 0.4,
-        size.height * 0.3,
-        size.width + 10,
+        size.width * 0.66,
         size.height * 0.45,
+        size.width * 0.84,
+        size.height + 12,
       );
-    canvas.drawPath(path, road);
+    canvas.drawPath(river, waterPaint);
+
+    // Jalan kolektor sekunder.
+    final subRoad = Paint()
+      ..color = subRoadColor
+      ..strokeWidth = 6
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+    canvas.drawLine(
+      Offset(0, size.height * 0.8),
+      Offset(size.width, size.height * 0.22),
+      subRoad,
+    );
+    canvas.drawLine(
+      Offset(size.width * 0.68, 0),
+      Offset(size.width * 0.58, size.height),
+      subRoad,
+    );
+    canvas.drawLine(
+      Offset(0, size.height * 0.24),
+      Offset(size.width * 0.42, size.height * 0.24),
+      subRoad..strokeWidth = 4.5,
+    );
+
+    // Jalan arteri utama (horizontal + vertikal).
+    final mainRoad = Paint()
+      ..color = mainRoadColor
+      ..strokeWidth = 10
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+    canvas.drawLine(
+      Offset(0, size.height * 0.46),
+      Offset(size.width, size.height * 0.46),
+      mainRoad,
+    );
+    canvas.drawLine(
+      Offset(size.width * 0.40, 0),
+      Offset(size.width * 0.40, size.height),
+      mainRoad,
+    );
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(_StylizedMapPainter oldDelegate) =>
+      oldDelegate.isDark != isDark;
 }
 
 class _ErrorNotice extends StatelessWidget {
@@ -486,12 +650,12 @@ class _ErrorNotice extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.error_outline, color: AppColors.danger, size: 20),
+          Icon(Icons.error_outline, color: AppColors.danger, size: 20),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               full,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: AppColors.danger,
@@ -520,7 +684,7 @@ class _SourceBanner extends StatelessWidget {
       ),
       child: Text(
         result.message,
-        style: const TextStyle(fontSize: 13, color: AppColors.muted),
+        style: TextStyle(fontSize: 13, color: AppColors.muted),
       ),
     );
   }
@@ -538,7 +702,7 @@ class _InitialHintCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Cari pasar bahan segar di sekitarmu',
             style: TextStyle(
               fontSize: 16,
@@ -547,7 +711,7 @@ class _InitialHintCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Ketik nama kota/kabupaten atau gunakan GPS perangkat untuk menemukan pasar tradisional dan toko bahan pangan terdekat.',
             style: TextStyle(fontSize: 14, color: AppColors.muted),
           ),
@@ -560,7 +724,7 @@ class _InitialHintCard extends StatelessWidget {
                 ActionChip(
                   label: Text(
                     city,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: AppColors.green,
@@ -593,104 +757,79 @@ class _MarketPlaceCard extends StatelessWidget {
         ? (isClosest ? 'Terdekat · ${place.distanceLabel}' : place.distanceLabel)
         : (place.region.isNotEmpty ? place.region : 'Pasar');
 
+    final subtitle = place.address.isNotEmpty
+        ? place.address
+        : (place.region.isNotEmpty ? place.region : 'Indonesia');
+
     return TakarCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: AppColors.soft,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Icon(
-                  Icons.storefront_outlined,
-                  color: AppColors.green,
-                  size: 22,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      place.name,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.ink,
-                      ),
-                    ),
-                    if (place.kind.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        place.kind,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppColors.muted,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              StatusPill(
-                label: badgeLabel,
-                tone: isClosest ? StatusPillTone.safe : StatusPillTone.neutral,
-              ),
-            ],
-          ),
-          if (place.address.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Text(
-              place.address,
-              style: const TextStyle(fontSize: 14, color: AppColors.muted),
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: AppColors.soft,
+              borderRadius: BorderRadius.circular(14),
             ),
-          ],
-          if (place.note.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(
-              place.note,
-              style: const TextStyle(fontSize: 13, color: AppColors.muted),
+            child: Icon(
+              Icons.location_on_outlined,
+              color: AppColors.green,
+              size: 22,
             ),
-          ],
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 12),
-            child: Divider(height: 1, color: AppColors.border),
           ),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  place.region.isNotEmpty ? place.region : 'Indonesia',
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  place.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.muted,
+                  style: TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.ink,
                   ),
                 ),
-              ),
-              FilledButton.icon(
-                onPressed: place.mapUri == null ? null : onOpenMap,
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(0, 40),
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                const SizedBox(height: 4),
+                StatusPill(
+                  label: badgeLabel,
+                  tone: isClosest
+                      ? StatusPillTone.safe
+                      : StatusPillTone.neutral,
                 ),
-                icon: const Icon(Icons.map_outlined, size: 16),
-                label: const Text(
-                  'Buka Peta',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                const SizedBox(height: 5),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12.5, color: AppColors.muted),
                 ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          OutlinedButton(
+            onPressed: place.mapUri == null ? null : onOpenMap,
+            style: OutlinedButton.styleFrom(
+              backgroundColor: AppColors.surface,
+              foregroundColor: AppColors.ink,
+              side: BorderSide(color: AppColors.border),
+              minimumSize: const Size(0, 36),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              visualDensity: VisualDensity.compact,
+              shape: const StadiumBorder(),
+              textStyle: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
               ),
-            ],
+            ),
+            child: const Text('Buka Peta'),
           ),
         ],
       ),

@@ -6,6 +6,7 @@ import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
 import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
 import 'package:takarkuy_apk/core/widgets/brand_avatar.dart';
+import 'package:takarkuy_apk/core/widgets/motion.dart';
 import 'package:takarkuy_apk/core/widgets/takar_card.dart';
 
 import '../data/auth_state.dart';
@@ -59,10 +60,10 @@ class SettingsHeader extends StatelessWidget {
     children: [
       Material(
         color: AppColors.surface,
-        shape: const CircleBorder(side: BorderSide(color: AppColors.border)),
+        shape: CircleBorder(side: BorderSide(color: AppColors.border)),
         child: IconButton(
           tooltip: 'Kembali',
-          icon: const Icon(Icons.arrow_back, color: AppColors.ink),
+          icon: Icon(Icons.arrow_back, color: AppColors.ink),
           onPressed: () => Navigator.maybePop(context),
         ),
       ),
@@ -73,7 +74,7 @@ class SettingsHeader extends StatelessWidget {
           children: [
             Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.ink,
                 fontSize: 24,
                 fontWeight: FontWeight.w800,
@@ -83,7 +84,7 @@ class SettingsHeader extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               subtitle,
-              style: const TextStyle(color: AppColors.muted, fontSize: 14),
+              style: TextStyle(color: AppColors.muted, fontSize: 14),
             ),
           ],
         ),
@@ -317,7 +318,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
           key: ValueKey(_generation),
           initialValue: secret ? null : _values[key]?.toString(),
           forceErrorText: _fieldErrors[key],
-          style: const TextStyle(color: AppColors.ink, fontSize: 14),
+          style: TextStyle(color: AppColors.ink, fontSize: 14),
           decoration: InputDecoration(
             labelText: label,
             helperText: helper,
@@ -430,7 +431,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                       displayName,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.ink,
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
@@ -438,7 +439,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                     ),
                     Text(
                       'Avatar: ${avatars[selected]}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.muted,
                         fontSize: 13,
                       ),
@@ -493,7 +494,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
               padding: const EdgeInsets.only(top: 8),
               child: Text(
                 message,
-                style: const TextStyle(color: AppColors.danger, fontSize: 12),
+                style: TextStyle(color: AppColors.danger, fontSize: 12),
               ),
             ),
         ],
@@ -514,7 +515,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
           liveRegion: true,
           child: Text(
             _conflictMessage ?? 'Profil berubah di perangkat lain.',
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.danger,
               fontSize: 14,
               fontWeight: FontWeight.w600,
@@ -526,7 +527,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
           onPressed: _saving ? null : _reload,
           style: FilledButton.styleFrom(
             backgroundColor: AppColors.green,
-            foregroundColor: Colors.white,
+            foregroundColor: AppColors.surface,
           ),
           icon: const Icon(Icons.refresh),
           label: const Text('Muat ulang profil'),
@@ -536,7 +537,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
   );
 
   /// Bar mengambang `• X perubahan · Batal · Simpan` untuk preferensi.
-  Widget? _changeBar() {
+  Widget _changeBar() {
     if (_conflict) {
       return Padding(
         padding: const EdgeInsets.all(16),
@@ -544,55 +545,57 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
       );
     }
     final changes = _changeCount;
-    if (changes == 0) return null;
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      padding: const EdgeInsets.fromLTRB(18, 6, 6, 6),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(color: AppColors.border),
-        boxShadow: const [AppColors.cardShadow],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: const BoxDecoration(
-              color: AppColors.green,
-              shape: BoxShape.circle,
+    return _SlideInBar(
+      visible: changes > 0,
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        padding: const EdgeInsets.fromLTRB(18, 6, 6, 6),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+          border: Border.all(color: AppColors.border),
+          boxShadow: [AppColors.cardShadow],
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(
+                color: AppColors.green,
+                shape: BoxShape.circle,
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Semantics(
-              liveRegion: true,
-              child: Text(
-                '$changes perubahan',
-                style: const TextStyle(
-                  color: AppColors.ink,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
+            const SizedBox(width: 8),
+            Expanded(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  '$changes perubahan',
+                  style: TextStyle(
+                    color: AppColors.ink,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ),
-          ),
-          TextButton(
-            onPressed: _saving ? null : () => setState(() => _load(_profile)),
-            style: TextButton.styleFrom(foregroundColor: AppColors.muted),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: _saving ? null : _save,
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.green,
-              foregroundColor: Colors.white,
-              minimumSize: const Size(96, 48),
+            TextButton(
+              onPressed: _saving ? null : () => setState(() => _load(_profile)),
+              style: TextButton.styleFrom(foregroundColor: AppColors.muted),
+              child: const Text('Batal'),
             ),
-            child: Text(_saving ? 'Menyimpan…' : 'Simpan'),
-          ),
-        ],
+            FilledButton(
+              onPressed: _saving ? null : _save,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.green,
+                foregroundColor: AppColors.surface,
+                minimumSize: const Size(96, 48),
+              ),
+              child: Text(_saving ? 'Menyimpan…' : 'Simpan'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -602,9 +605,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
     final isPreferences = _setting == AccountSetting.preferences;
     final enabled = !_saving && !_conflict;
     return Scaffold(
-      bottomNavigationBar: isPreferences
-          ? SafeArea(child: _changeBar() ?? const SizedBox.shrink())
-          : null,
+      bottomNavigationBar: isPreferences ? SafeArea(child: _changeBar()) : null,
       body: SafeArea(
         child: Form(
           key: _form,
@@ -693,7 +694,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                       onPressed: enabled ? _save : null,
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.green,
-                        foregroundColor: Colors.white,
+                        foregroundColor: AppColors.surface,
                         minimumSize: const Size.fromHeight(52),
                       ),
                       child: Text(
@@ -707,6 +708,75 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                 ],
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Bar yang meluncur naik + memudar saat muncul, lalu turun + hilang dari pohon
+/// (semantik & ketukan) setelah animasi keluar selesai.
+class _SlideInBar extends StatefulWidget {
+  const _SlideInBar({required this.visible, required this.child});
+
+  final bool visible;
+  final Widget child;
+
+  @override
+  State<_SlideInBar> createState() => _SlideInBarState();
+}
+
+class _SlideInBarState extends State<_SlideInBar> {
+  late bool _mounted = widget.visible;
+  late bool _shown = widget.visible;
+
+  /// Isi terakhir yang terlihat, tetap dipakai selama animasi keluar.
+  late Widget _child = widget.child;
+
+  @override
+  void didUpdateWidget(_SlideInBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.visible) _child = widget.child;
+    if (widget.visible == oldWidget.visible) return;
+    if (widget.visible) {
+      // Dipasang dulu di posisi tersembunyi, baru meluncur masuk pada frame berikutnya.
+      _mounted = true;
+      _shown = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.visible) setState(() => _shown = true);
+      });
+    } else {
+      _shown = false;
+    }
+  }
+
+  void _onEnd() {
+    if (!_shown && mounted) setState(() => _mounted = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Gerakan dikurangi: langsung tampil/hilang tanpa animasi.
+    if (TakarMotion.reduced(context)) {
+      return widget.visible ? widget.child : const SizedBox.shrink();
+    }
+    if (!_mounted) return const SizedBox.shrink();
+    final duration = TakarMotion.switcher;
+    return IgnorePointer(
+      ignoring: !_shown,
+      child: ExcludeSemantics(
+        excluding: !_shown,
+        child: AnimatedSlide(
+          offset: _shown ? Offset.zero : const Offset(0, 1),
+          duration: duration,
+          curve: TakarMotion.curve,
+          child: AnimatedOpacity(
+            opacity: _shown ? 1 : 0,
+            duration: duration,
+            curve: TakarMotion.curve,
+            onEnd: _onEnd,
+            child: _child,
           ),
         ),
       ),

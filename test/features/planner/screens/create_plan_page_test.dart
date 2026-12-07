@@ -86,9 +86,9 @@ void main() {
     expect(find.widgetWithText(TextField, '100.000'), findsOneWidget);
     expect(find.text('≈ Rp 16.666 / orang / hari'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Tambah hari'));
+    await tester.tap(find.text('4'));
     await tester.pump();
-    expect(find.text('4'), findsOneWidget);
+    expect(find.text('4 Hari'), findsOneWidget);
     expect(find.text('≈ Rp 12.500 / orang / hari'), findsOneWidget);
   });
 
@@ -136,7 +136,7 @@ void main() {
       };
     await pumpForm(tester, (_) => http.Response('{}', 200), auth: auth);
 
-    expect(find.text('4'), findsOneWidget);
+    expect(find.text('4 Orang'), findsOneWidget);
     expect(selected(tester, 'Tinggi protein'), isTrue);
     expect(selected(tester, 'Seimbang'), isFalse);
     expect(selected(tester, 'Pagi'), isFalse);

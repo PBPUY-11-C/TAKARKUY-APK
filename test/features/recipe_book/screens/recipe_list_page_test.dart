@@ -70,6 +70,10 @@ Map<String, dynamic> _catalogResponse({List<Map<String, dynamic>>? items}) => {
       ],
 };
 
+Finder _heroTag(String code) => find.byWidgetPredicate(
+  (widget) => widget is Hero && widget.tag == 'recipe-photo-$code',
+);
+
 Map<String, dynamic> _detailResponse(String code) => {
   'recipe_code': code,
   'name': code == 'RCP-02' ? 'Omelet Telur Kosan' : 'Asam Padeh Ikan Tongkol',
@@ -165,9 +169,12 @@ void main() {
       expect(find.text('Makan Siang · Rp 26.500'), findsOneWidget);
       expect(find.text('butuh 3 bahan tambahan'), findsOneWidget);
       expect(find.byIcon(Icons.add_circle), findsOneWidget);
+      // Tidak ada hamburger drawer (navigasi memakai FloatingPillNavBar global).
+      expect(find.byIcon(Icons.menu), findsNothing);
       // Harga null tidak berubah menjadi Rp 0.
       expect(find.text('Sarapan · Harga belum tersedia'), findsOneWidget);
-      expect(find.text('Stok belum dicek'), findsOneWidget);
+      expect(find.text('Stok belum dicek'), findsNothing);
+      expect(find.text('Lihat resep →'), findsOneWidget);
       expect(find.text('Makan Malam · Rp 9.000'), findsOneWidget);
       expect(find.text('Semua bahan tersedia'), findsOneWidget);
       expect(find.byIcon(Icons.check_circle), findsOneWidget);
@@ -307,10 +314,25 @@ void main() {
     });
 
     await openRecipeBook(tester, client);
+    // Foto kartu daftar dan foto hero detail memakai tag Hero yang sama.
+    expect(
+      find.descendant(
+        of: find.byType(RecipeGridCard).first,
+        matching: _heroTag('RCP-01'),
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Asam Padeh Ikan Tongkol'));
     await tester.pumpAndSettle();
 
     expect(find.byType(RecipeDetailPage), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(RecipeDetailPage),
+        matching: _heroTag('RCP-01'),
+      ),
+      findsOneWidget,
+    );
     await tester.scrollUntilVisible(
       find.text('Ikan Tongkol Segar'),
       200,
@@ -361,6 +383,15 @@ void main() {
       expect(find.byType(RecipeListPage), findsOneWidget);
       expect(find.byType(RecipeDetailPage), findsOneWidget);
       expect(find.text('Ikan Tongkol Segar'), findsOneWidget);
+      // Daftar & panel detail di rute yang sama: hanya foto detail yang ber-Hero.
+      expect(_heroTag('RCP-01'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(RecipeGridCard),
+          matching: find.byType(Hero),
+        ),
+        findsNothing,
+      );
     },
   );
 
@@ -420,4 +451,46 @@ void main() {
       expect(historyCalls, before + 1);
     },
   );
+
+  testWidgets('ganti chip filter memudar ke daftar baru lalu menetap', (
+    tester,
+  ) async {
+    final client = MockClient((request) async {
+      final path = request.url.path;
+      if (path == '/api/dashboard/recipes/') return _json([]);
+      if (path == '/api/recipes/favorites/') return _json([]);
+      if (path == '/api/recipes/history/') {
+        return _json({
+          'count': 0,
+          'page': 1,
+          'has_next': false,
+          'week_count': 0,
+          'results': [],
+        });
+      }
+      final all = _catalogResponse()['results'] as List<Map<String, dynamic>>;
+      final meal = request.url.queryParameters['meal'];
+      return _json(
+        _catalogResponse(
+          items: [
+            for (final item in all)
+              if (meal == null || item['meal_type'] == meal) item,
+          ],
+        ),
+      );
+    });
+
+    await openRecipeBook(tester, client);
+    expect(find.text('Asam Padeh Ikan Tongkol'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Sarapan'));
+    await tester.pump(const Duration(milliseconds: 60));
+    // Daftar lama masih memudar keluar selama transisi.
+    expect(find.text('Asam Padeh Ikan Tongkol'), findsOneWidget);
+
+    await tester.pumpAndSettle();
+    expect(find.text('Asam Padeh Ikan Tongkol'), findsNothing);
+    expect(find.text('Omelet Telur Kosan'), findsOneWidget);
+    expect(find.byType(RecipeGridCard), findsOneWidget);
+  });
 }

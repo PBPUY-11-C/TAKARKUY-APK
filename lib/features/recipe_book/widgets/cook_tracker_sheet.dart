@@ -106,7 +106,7 @@ class _CookTrackerSheetState extends State<CookTrackerSheet> {
               const SizedBox(height: 4),
               Text(
                 provider.recipeName,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.muted,
                   fontWeight: FontWeight.w600,
                 ),
@@ -124,7 +124,7 @@ class _CookTrackerSheetState extends State<CookTrackerSheet> {
                   ),
                   child: Text(
                     provider.error!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.danger,
                       fontWeight: FontWeight.w600,
                       fontSize: 13,
@@ -221,7 +221,7 @@ class _StepOneSetup extends StatelessWidget {
           ),
           child: Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Jumlah porsi yang dimasak',
                   style: TextStyle(
@@ -239,7 +239,7 @@ class _StepOneSetup extends StatelessWidget {
               ),
               Text(
                 '${provider.servings} porsi',
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w800,
                   color: AppColors.ink,
                 ),
@@ -259,7 +259,7 @@ class _StepOneSetup extends StatelessWidget {
             padding: const EdgeInsets.only(top: 6),
             child: Text(
               provider.validationErrors['servings']!,
-              style: const TextStyle(color: AppColors.danger, fontSize: 12),
+              style: TextStyle(color: AppColors.danger, fontSize: 12),
             ),
           ),
         const SizedBox(height: 8),
@@ -270,7 +270,7 @@ class _StepOneSetup extends StatelessWidget {
             'Izinkan stok tanpa tanggal kedaluwarsa',
             style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
           ),
-          subtitle: const Text(
+          subtitle: Text(
             'Aktifkan bila bahan di Pantry belum memiliki perkiraan kedaluwarsa.',
             style: TextStyle(fontSize: 12, color: AppColors.muted),
           ),
@@ -283,7 +283,7 @@ class _StepOneSetup extends StatelessWidget {
           child: ElevatedButton.icon(
             onPressed: provider.loadingPreview ? null : provider.runPreview,
             icon: provider.loadingPreview
-                ? const SizedBox(
+                ? SizedBox(
                     width: 18,
                     height: 18,
                     child: CircularProgressIndicator(
@@ -319,7 +319,7 @@ class _StepTwoStockCheck extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (preview.batches.isNotEmpty) ...[
-          const Text(
+          Text(
             'Stok Pantry yang Akan Dipotong',
             style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink),
           ),
@@ -329,18 +329,18 @@ class _StepTwoStockCheck extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 4),
               child: Text(
                 '• ${batch.name}: ${formatGrams(batch.quantity)} ${batch.unit} (${formatGrams(batch.grams)} g)',
-                style: const TextStyle(fontSize: 13, color: AppColors.ink),
+                style: TextStyle(fontSize: 13, color: AppColors.ink),
               ),
             ),
           const SizedBox(height: 12),
         ],
         if (preview.manualBatches.isNotEmpty) ...[
-          const Text(
+          Text(
             'Stok Tanpa Konversi Gram',
             style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink),
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'Isi jumlah yang dipakai dan berat per satuannya agar stok ini ikut terpotong.',
             style: TextStyle(fontSize: 12, color: AppColors.muted),
           ),
@@ -352,7 +352,7 @@ class _StepTwoStockCheck extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 6),
               child: Text(
                 provider.validationErrors['manual']!,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.danger,
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
@@ -377,7 +377,7 @@ class _StepTwoStockCheck extends StatelessWidget {
               color: AppColors.soft,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Row(
+            child: Row(
               children: [
                 Icon(
                   Icons.check_circle_outline_rounded,
@@ -406,7 +406,7 @@ class _StepTwoStockCheck extends StatelessWidget {
             children: [
               Text(
                 'Bahan Kurang di Pantry (${missing.length})',
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w800,
                   color: AppColors.warn,
                 ),
@@ -417,7 +417,7 @@ class _StepTwoStockCheck extends StatelessWidget {
               ),
             ],
           ),
-          const Text(
+          Text(
             'Centang bahan yang sudah kamu beli/pakai dari luar stok Pantry agar riwayat masak tetap tercatat akurat:',
             style: TextStyle(fontSize: 12, color: AppColors.muted),
           ),
@@ -433,7 +433,7 @@ class _StepTwoStockCheck extends StatelessWidget {
               controlAffinity: ListTileControlAffinity.leading,
               title: Text(
                 '${item.name ?? item.ingredientCode} (${formatGrams(item.grams)} g)',
-                style: const TextStyle(fontSize: 13, color: AppColors.ink),
+                style: TextStyle(fontSize: 13, color: AppColors.ink),
               ),
               onChanged: (_) =>
                   provider.toggleExternalIngredient(item.ingredientCode),
@@ -443,7 +443,7 @@ class _StepTwoStockCheck extends StatelessWidget {
               padding: const EdgeInsets.only(top: 4),
               child: Text(
                 missingError,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.danger,
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
@@ -499,14 +499,14 @@ class _ManualBatchInput extends StatelessWidget {
         children: [
           Text(
             batch.name,
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w700,
               color: AppColors.ink,
             ),
           ),
           Text(
             'Stok: ${formatGrams(batch.quantity)} ${batch.unit}',
-            style: const TextStyle(fontSize: 12, color: AppColors.muted),
+            style: TextStyle(fontSize: 12, color: AppColors.muted),
           ),
           const SizedBox(height: 8),
           Row(
@@ -540,7 +540,7 @@ class _ManualBatchInput extends StatelessWidget {
               padding: const EdgeInsets.only(top: 6),
               child: Text(
                 error,
-                style: const TextStyle(color: AppColors.danger, fontSize: 12),
+                style: TextStyle(color: AppColors.danger, fontSize: 12),
               ),
             ),
         ],
@@ -580,7 +580,7 @@ class _StepThreeConfirm extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Ringkasan Pencatatan Masak',
                 style: TextStyle(
                   fontWeight: FontWeight.w800,
@@ -592,7 +592,7 @@ class _StepThreeConfirm extends StatelessWidget {
                 '• Porsi dimasak: ${provider.servings} porsi\n'
                 '• Stok Pantry dipotong: ${preview.batches.length} batch bahan\n'
                 '• Bahan luar Pantry: $externalCount bahan',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   height: 1.45,
                   color: AppColors.ink,
@@ -602,7 +602,7 @@ class _StepThreeConfirm extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
-        const Text(
+        Text(
           'Catatan Hasil Masak (Opsional)',
           style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
         ),
@@ -635,7 +635,7 @@ class _StepThreeConfirm extends StatelessWidget {
                 ),
                 onPressed: provider.submitting ? null : onConfirm,
                 icon: provider.submitting
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 16,
                         height: 16,
                         child: CircularProgressIndicator(

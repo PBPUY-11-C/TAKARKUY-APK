@@ -47,13 +47,13 @@ void main() {
 
   testWidgets('ingat saya dapat dicentang dan dibatalkan', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: AkunPage()));
-    expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
     await tester.tap(find.text('Ingat saya'));
     await tester.pumpAndSettle();
-    expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isTrue);
-    await tester.tap(find.byType(Checkbox));
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+    await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();
-    expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
   });
 
   testWidgets('login dan daftar bolak-balik tanpa menumpuk halaman login', (

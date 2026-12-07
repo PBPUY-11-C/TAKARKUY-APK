@@ -40,7 +40,7 @@ class RecipeGridCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppRadius.inset),
               child:
                   imageWidget ??
-                  const ColoredBox(
+                  ColoredBox(
                     color: AppColors.soft,
                     child: Icon(
                       Icons.restaurant_menu,
@@ -59,7 +59,7 @@ class RecipeGridCard extends StatelessWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     color: AppColors.ink,
@@ -70,7 +70,7 @@ class RecipeGridCard extends StatelessWidget {
                   subtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 14, color: AppColors.muted),
+                  style: TextStyle(fontSize: 14, color: AppColors.muted),
                 ),
               ],
             ),

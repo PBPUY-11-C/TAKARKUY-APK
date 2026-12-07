@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/widgets/motion.dart';
 
 /// Tampilan standar data dari API, urutannya: gagal, memuat, kosong, lalu isi.
 /// Saat memuat ulang (`loading` dan `hasData`), isi lama tetap tampil dengan garis progres di atas.
@@ -40,8 +41,20 @@ class AsyncStateView extends StatelessWidget {
       );
     }
     if (loading && !hasData) {
-      return const Center(
-        child: CircularProgressIndicator(semanticsLabel: 'Memuat'),
+      return Semantics(
+        label: 'Memuat',
+        liveRegion: true,
+        child: ExcludeSemantics(
+          child: TakarShimmer(
+            child: ListView.separated(
+              physics: const NeverScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(16),
+              itemCount: 3,
+              separatorBuilder: (_, _) => const SizedBox(height: 12),
+              itemBuilder: (_, _) => const TakarSkeletonCard(),
+            ),
+          ),
+        ),
       );
     }
     if (empty) {

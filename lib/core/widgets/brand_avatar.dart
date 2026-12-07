@@ -34,7 +34,7 @@ class BrandAvatar extends StatelessWidget {
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.soft,
         shape: BoxShape.circle,
       ),

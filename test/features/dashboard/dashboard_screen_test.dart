@@ -7,6 +7,7 @@ import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 
 import 'package:takarkuy_apk/core/api/api_client.dart';
+import 'package:takarkuy_apk/core/widgets/motion.dart';
 import 'package:takarkuy_apk/core/widgets/recipe_grid_card.dart';
 import 'package:takarkuy_apk/features/akun/data/auth_state.dart';
 import 'package:takarkuy_apk/features/dashboard/data/dashboard_models.dart';
@@ -197,6 +198,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(BottomNavigationBar), findsNothing);
+      expect(find.text('DASHBOARD'), findsNothing);
+      expect(find.text('Rencana Aktif'), findsNothing);
+      expect(find.text('Total Masak'), findsNothing);
       expect(find.text('Hai, alfredo 👋'), findsOneWidget);
       expect(find.text('Rencana Hemat Minggu Ini'), findsOneWidget);
       expect(find.textContaining('Rp 50.000'), findsOneWidget);
@@ -210,22 +214,78 @@ void main() {
       expect(find.text('Susu UHT'), findsOneWidget);
 
       await tester.scrollUntilVisible(
-        find.text('Resep dari bahanmu'),
+        find.text('Rekomendasi Masakan'),
         300,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text('Resep dari bahanmu'), findsOneWidget);
+      expect(find.text('Rekomendasi Masakan'), findsOneWidget);
       expect(find.byType(RecipeGridCard), findsNWidgets(2));
       expect(find.text('Semua bahan tersedia'), findsOneWidget);
       expect(find.text('butuh 2 bahan tambahan'), findsOneWidget);
-
-      await tester.scrollUntilVisible(
-        find.text('Sup Bayam Bening'),
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.text('Sup Bayam Bening'), findsOneWidget);
+      expect(find.text('Terakhir Dimasak'), findsNothing);
     });
+
+    testWidgets(
+      'Rekomendasi Masakan menampilkan katalog resep meski pantry kosong',
+      (tester) async {
+        tester.view.physicalSize = const Size(1170, 2532);
+        tester.view.devicePixelRatio = 3.0;
+        addTearDown(tester.view.reset);
+
+        final client = MockClient((request) async {
+          if (request.url.path == '/api/dashboard/summary/') {
+            return _json(_sampleSummary());
+          }
+          if (request.url.path == '/api/pantry/recipes/') {
+            return _json({'recipes': const [], 'servings': 2});
+          }
+          if (request.url.path == '/api/recipes/') {
+            return _json({
+              'count': 2,
+              'page': 1,
+              'has_next': false,
+              'servings': 2,
+              'results': [
+                {
+                  'recipe_code': 'RCP-NASI',
+                  'name': 'Nasi Goreng Telur',
+                  'meal_type': 'sarapan',
+                  'guidance': false,
+                  'cost': 12000,
+                },
+                {
+                  'recipe_code': 'RCP-SOTO',
+                  'name': 'Soto Ayam Bening',
+                  'meal_type': 'makan_siang',
+                  'guidance': false,
+                  'cost': 16000,
+                },
+              ],
+            });
+          }
+          return _json({}, 404);
+        });
+        final api = ApiClient(client: client, baseUrl: 'https://api.test');
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: DashboardScreen(repository: DashboardRepository(api)),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.scrollUntilVisible(
+          find.text('Rekomendasi Masakan'),
+          300,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.text('Rekomendasi Masakan'), findsOneWidget);
+        expect(find.text('Nasi Goreng Telur'), findsOneWidget);
+        expect(find.text('Soto Ayam Bening'), findsOneWidget);
+        expect(find.byType(RecipeGridCard), findsNWidgets(2));
+        expect(find.text('Terakhir Dimasak'), findsNothing);
+      },
+    );
 
     testWidgets('menampilkan banner Lanjutkan Draft saat belum ada rencana aktif', (
       tester,
@@ -278,6 +338,130 @@ void main() {
       await tester.tap(find.byTooltip('Kembali'));
       await tester.pumpAndSettle();
       expect(find.text('Mulai Sekarang →'), findsOneWidget);
+    });
+  });
+
+  group('DashboardScreen motion (Wave 3)', () {
+    Future<void> pumpDashboard(
+      WidgetTester tester, {
+      bool reduced = false,
+    }) async {
+      tester.view.physicalSize = const Size(1170, 2532);
+      tester.view.devicePixelRatio = 3.0;
+      addTearDown(tester.view.reset);
+      final client = MockClient((request) async {
+        if (request.url.path == '/api/dashboard/summary/') {
+          return _json(_sampleSummary());
+        }
+        if (request.url.path == '/api/pantry/recipes/') {
+          return _json(_samplePantryRecipes());
+        }
+        return _json({}, 404);
+      });
+      final api = ApiClient(client: client, baseUrl: 'https://api.test');
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData.fromView(tester.view)
+              .copyWith(disableAnimations: reduced),
+          child: MaterialApp(
+            home: DashboardScreen(repository: DashboardRepository(api)),
+          ),
+        ),
+      );
+      await tester.pump(); // data API selesai, konten mulai masuk
+    }
+
+    Finder staggerOf(Finder child) =>
+        find.ancestor(of: child, matching: find.byType(StaggeredFadeSlide));
+
+    Finder fadeInside(Finder child) => find.descendant(
+      of: staggerOf(child).first,
+      matching: find.byType(Opacity),
+    );
+
+    testWidgets(
+      'banner, aksi cepat, Segera Digunakan, dan kartu resep masuk bertahap',
+      (tester) async {
+        await pumpDashboard(tester);
+        await tester.pump(const Duration(milliseconds: 60));
+
+        expect(
+          staggerOf(find.text('Rencana Hemat Minggu Ini')),
+          findsOneWidget,
+        );
+        expect(staggerOf(find.text('Pindai Struk')), findsOneWidget);
+        final opacity = tester.widget<Opacity>(
+          fadeInside(find.text('Rencana Hemat Minggu Ini')).first,
+        );
+        expect(opacity.opacity, inExclusiveRange(0, 1));
+
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.text('Bayam Segar'),
+          300,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(staggerOf(find.text('Bayam Segar')), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.text('Sup Bayam'),
+          300,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(staggerOf(find.byType(RecipeGridCard)), findsNWidgets(2));
+      },
+    );
+
+    testWidgets('lingkaran aksi cepat memakai TakarTapScale', (tester) async {
+      await pumpDashboard(tester);
+      await tester.pumpAndSettle();
+      for (final icon in [
+        Icons.calendar_month_outlined,
+        Icons.document_scanner_outlined,
+        Icons.menu_book_outlined,
+        Icons.storefront_outlined,
+      ]) {
+        expect(
+          find.ancestor(
+            of: find.byIcon(icon).last, // menu_book juga ada di header
+            matching: find.byType(TakarTapScale),
+          ),
+          findsOneWidget,
+        );
+      }
+    });
+
+    testWidgets(
+      'foto kartu "Rekomendasi Masakan" dibungkus Hero recipe-photo-<kode>',
+      (tester) async {
+        await pumpDashboard(tester);
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.text('Sup Bayam'),
+          300,
+          scrollable: find.byType(Scrollable).first,
+        );
+
+        for (final code in ['RCP-SUP', 'RCP-TUMIS']) {
+          final hero = find.byWidgetPredicate(
+            (w) => w is Hero && w.tag == 'recipe-photo-$code',
+          );
+          expect(hero, findsOneWidget);
+          expect(
+            find.ancestor(of: hero, matching: find.byType(RecipeGridCard)),
+            findsOneWidget,
+          );
+        }
+      },
+    );
+
+    testWidgets('gerakan dikurangi: konten langsung tampil tanpa fade', (
+      tester,
+    ) async {
+      await pumpDashboard(tester, reduced: true);
+      expect(find.text('Rencana Hemat Minggu Ini'), findsOneWidget);
+      expect(staggerOf(find.text('Rencana Hemat Minggu Ini')), findsOneWidget);
+      expect(fadeInside(find.text('Rencana Hemat Minggu Ini')), findsNothing);
+      await tester.pumpAndSettle();
     });
   });
 }

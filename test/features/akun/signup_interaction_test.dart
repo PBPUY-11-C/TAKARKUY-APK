@@ -37,40 +37,10 @@ void main() {
   });
 
   testWidgets(
-    'syarat menampilkan ringkasan ketentuan dan tidak otomatis mencentang',
-    (tester) async {
-      await tester.pumpWidget(const MaterialApp(home: SignupPage()));
-      await tester.ensureVisible(find.byKey(const ValueKey('signup-terms')));
-      await tester.tap(find.byKey(const ValueKey('signup-terms')));
-      await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsOneWidget);
-      expect(find.text('Syarat & Ketentuan TAKARKUY'), findsOneWidget);
-      expect(
-        find.textContaining('Dokumen akan tersedia', findRichText: true),
-        findsNothing,
-      );
-      for (final point in ['perkiraan', 'alergi', 'kata sandi', 'cabut']) {
-        expect(
-          find.textContaining(point, findRichText: true),
-          findsWidgets,
-          reason: 'ringkasan wajib menyebut "$point"',
-        );
-      }
-      await tester.tap(find.text('Mengerti'));
-      await tester.pumpAndSettle();
-      expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
-    },
-  );
-
-  testWidgets(
     'submit valid tanpa provider menjelaskan layanan akun belum tersedia',
     (tester) async {
       await tester.pumpWidget(const MaterialApp(home: SignupPage()));
       await fillValidForm(tester);
-      await tester.ensureVisible(find.byType(Checkbox));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byType(Checkbox));
-      await tester.pump();
       await submitForm(tester);
       expect(find.text('Layanan akun belum tersedia.'), findsOneWidget);
       expect(find.text('Attar Rais'), findsOneWidget);

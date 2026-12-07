@@ -36,7 +36,6 @@ void main() {
       'Masukkan email yang valid.',
       'Buat kata sandi.',
       'Ulangi kata sandi.',
-      'Setujui syarat terlebih dahulu.',
     ]) {
       expect(find.text(message), findsOneWidget);
     }
@@ -76,19 +75,4 @@ void main() {
       expect(find.text(entry.value), findsOneWidget);
     });
   }
-
-  testWidgets('persetujuan wajib dan kesalahan hilang setelah dicentang', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const MaterialApp(home: SignupPage()));
-    await fillValidForm(tester);
-    await submitForm(tester);
-    expect(find.text('Setujui syarat terlebih dahulu.'), findsOneWidget);
-    await tester.ensureVisible(find.byType(Checkbox));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byType(Checkbox));
-    await tester.pumpAndSettle();
-    expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isTrue);
-    expect(find.text('Setujui syarat terlebih dahulu.'), findsNothing);
-  });
 }

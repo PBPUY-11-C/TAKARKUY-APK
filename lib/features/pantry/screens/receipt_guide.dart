@@ -71,7 +71,7 @@ class ReceiptGuidePage extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                     color: AppColors.ink,
@@ -93,7 +93,7 @@ class ReceiptGuidePage extends StatelessWidget {
                 color: AppColors.canvas,
                 alignment: Alignment.center,
                 padding: const EdgeInsets.all(16),
-                child: const Text(
+                child: Text(
                   'Gambar contoh struk belum tersedia',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 13, color: AppColors.muted),
@@ -104,7 +104,7 @@ class ReceiptGuidePage extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             description,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               height: 1.45,
               color: AppColors.muted,

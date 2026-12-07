@@ -18,9 +18,36 @@ class PlanCard extends StatelessWidget {
   final VoidCallback? onSave;
   final bool selected;
 
-  static final _compact = ButtonStyle(
-    minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
-    padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 18)),
+  ButtonStyle get _detailStyle => FilledButton.styleFrom(
+    backgroundColor: AppColors.green,
+    foregroundColor: AppColors.surface,
+    minimumSize: const Size(0, 36),
+    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    visualDensity: VisualDensity.compact,
+    shape: const StadiumBorder(),
+    elevation: 0,
+    textStyle: const TextStyle(
+      fontSize: 13,
+      fontWeight: FontWeight.w700,
+      letterSpacing: 0.1,
+    ),
+  );
+
+  ButtonStyle get _saveStyle => OutlinedButton.styleFrom(
+    backgroundColor: AppColors.surface,
+    foregroundColor: AppColors.ink,
+    side: BorderSide(color: AppColors.border),
+    minimumSize: const Size(0, 36),
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    visualDensity: VisualDensity.compact,
+    shape: const StadiumBorder(),
+    textStyle: const TextStyle(
+      fontSize: 13,
+      fontWeight: FontWeight.w700,
+      letterSpacing: 0.1,
+    ),
   );
 
   @override
@@ -57,10 +84,10 @@ class PlanCard extends StatelessWidget {
                     Text(plan.title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.ink)),
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.ink)),
                     const SizedBox(height: 2),
                     Text('Mulai ${formatShortDate(plan.startsOn)}',
-                        style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+                        style: TextStyle(fontSize: 13, color: AppColors.muted)),
                   ],
                 ),
               ),
@@ -71,7 +98,7 @@ class PlanCard extends StatelessWidget {
               ),
             ],
           ),
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(vertical: 12),
             child: Divider(height: 1, color: AppColors.border),
           ),
@@ -81,7 +108,7 @@ class PlanCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Total Belanja', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                    Text('Total Belanja', style: TextStyle(fontSize: 12, color: AppColors.muted)),
                     Wrap(
                       spacing: 4,
                       crossAxisAlignment: WrapCrossAlignment.end,
@@ -93,20 +120,28 @@ class PlanCard extends StatelessWidget {
                               color: over ? AppColors.danger : AppColors.ink,
                             )),
                         Text('/ ${formatRupiah(plan.budget)}',
-                            style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+                            style: TextStyle(fontSize: 13, color: AppColors.muted)),
                       ],
                     ),
                     if (over)
-                      const Text('Melebihi budget',
+                      Text('Melebihi budget',
                           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.danger)),
                   ],
                 ),
               ),
               if (draft && onSave != null) ...[
-                OutlinedButton(style: _compact, onPressed: onSave, child: const Text('Simpan')),
+                OutlinedButton(
+                  style: _saveStyle,
+                  onPressed: onSave,
+                  child: const Text('Simpan'),
+                ),
                 const SizedBox(width: 8),
               ],
-              FilledButton(style: _compact, onPressed: onTap, child: const Text('Detail')),
+              FilledButton(
+                style: _detailStyle,
+                onPressed: onTap,
+                child: const Text('Detail'),
+              ),
             ],
           ),
         ],

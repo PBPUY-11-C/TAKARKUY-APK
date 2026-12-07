@@ -115,7 +115,7 @@ class _MyRecipesView extends StatelessWidget {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _add(context),
         backgroundColor: AppColors.green,
-        foregroundColor: Colors.white,
+        foregroundColor: AppColors.surface,
         icon: const Icon(Icons.add),
         label: const Text('Tambah resep'),
       ),
@@ -222,9 +222,9 @@ class _EmptyRecipes extends StatelessWidget {
       padding: const EdgeInsets.all(24),
       children: [
         const SizedBox(height: 64),
-        const Icon(Icons.menu_book_outlined, size: 40, color: AppColors.muted),
+        Icon(Icons.menu_book_outlined, size: 40, color: AppColors.muted),
         const SizedBox(height: 12),
-        const Text(
+        Text(
           'Belum ada resep tersimpan.',
           textAlign: TextAlign.center,
           style: TextStyle(color: AppColors.ink),

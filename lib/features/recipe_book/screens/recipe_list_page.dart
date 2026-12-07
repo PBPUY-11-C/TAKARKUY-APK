@@ -8,7 +8,7 @@ import 'package:takarkuy_apk/core/utils/debouncer.dart';
 import 'package:takarkuy_apk/core/utils/format_utils.dart';
 import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
 import 'package:takarkuy_apk/core/widgets/async_state_view.dart';
-import 'package:takarkuy_apk/core/widgets/left_drawer.dart';
+import 'package:takarkuy_apk/core/widgets/motion.dart';
 import 'package:takarkuy_apk/core/widgets/recipe_grid_card.dart';
 import 'package:takarkuy_apk/core/widgets/status_pill.dart';
 
@@ -149,8 +149,8 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      drawer: const LeftDrawer(),
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         title: const Text(
           'Buku Resep',
           style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
@@ -194,7 +194,7 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SizedBox(width: 400, child: listPane),
-              const VerticalDivider(width: 1, color: AppColors.line),
+              VerticalDivider(width: 1, color: AppColors.line),
               Expanded(
                 child: selectedCode == null
                     ? const _EmptyDetailPlaceholder()
@@ -236,13 +236,13 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
             ),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.wifi_off_rounded,
                   size: 18,
                   color: AppColors.warn,
                 ),
                 const SizedBox(width: 8),
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Mode offline: menampilkan katalog resep tersimpan.',
                     style: TextStyle(
@@ -269,7 +269,7 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
                   hintText: 'Cari nama resep atau bahan...',
-                  prefixIcon: const Icon(
+                  prefixIcon: Icon(
                     Icons.search_rounded,
                     color: AppColors.green,
                   ),
@@ -306,6 +306,7 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
                 ChoiceChip(
                   label: Text(label),
                   selected: activeMeal == value,
+                  showCheckmark: false,
                   selectedColor: AppColors.green,
                   backgroundColor: AppColors.surface,
                   side: BorderSide(
@@ -357,8 +358,8 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
               FilterChip(
                 label: const Text('Panduan lengkap'),
                 selected: provider.query.guidanceOnly,
+                showCheckmark: false,
                 selectedColor: AppColors.green,
-                checkmarkColor: AppColors.surface,
                 backgroundColor: AppColors.surface,
                 side: BorderSide(
                   color: provider.query.guidanceOnly
@@ -415,57 +416,66 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
           ),
         const SizedBox(height: 6),
         Expanded(
-          child: AsyncStateView(
-            loading: provider.loading,
-            hasData: recipes.isNotEmpty,
-            error: provider.error,
-            onRetry: provider.loadInitial,
-            empty: recipes.isEmpty,
-            emptyMessage: 'Tidak ada resep yang cocok dengan filter saat ini.',
-            builder: (context) => RefreshIndicator(
-              color: AppColors.green,
-              onRefresh: provider.loadInitial,
-              child: ListView.builder(
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
-                itemCount:
-                    rowCount + (provider.hasNext && !provider.offline ? 1 : 0),
-                itemBuilder: (context, index) {
-                  if (index >= rowCount) {
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Center(
-                        child: provider.loadingMore
-                            ? const CircularProgressIndicator()
-                            : OutlinedButton.icon(
-                                onPressed: provider.loadMore,
-                                icon: const Icon(Icons.expand_more_rounded),
-                                label: Text(
-                                  'Muat lebih banyak (${recipes.length}/${provider.totalCount})',
-                                ),
-                              ),
-                      ),
-                    );
-                  }
-                  // Grid 2 kolom manual: tinggi kartu ikut ukuran teks pengguna, tanpa rasio tetap.
-                  final right = index * 2 + 1;
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: _gridCard(provider, recipes[index * 2]),
+          child: TakarAnimatedSwitcher(
+            child: KeyedSubtree(
+              key: ValueKey(
+                '$activeMeal|${provider.query.favoritesOnly}|${provider.query.guidanceOnly}',
+              ),
+              child: AsyncStateView(
+                loading: provider.loading,
+                hasData: recipes.isNotEmpty,
+                error: provider.error,
+                onRetry: provider.loadInitial,
+                empty: recipes.isEmpty,
+                emptyMessage:
+                    'Tidak ada resep yang cocok dengan filter saat ini.',
+                builder: (context) => RefreshIndicator(
+                  color: AppColors.green,
+                  onRefresh: provider.loadInitial,
+                  child: ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 104),
+                    itemCount:
+                        rowCount +
+                        (provider.hasNext && !provider.offline ? 1 : 0),
+                    itemBuilder: (context, index) {
+                      if (index >= rowCount) {
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Center(
+                            child: provider.loadingMore
+                                ? const CircularProgressIndicator()
+                                : OutlinedButton.icon(
+                                    onPressed: provider.loadMore,
+                                    icon: const Icon(Icons.expand_more_rounded),
+                                    label: Text(
+                                      'Muat lebih banyak (${recipes.length}/${provider.totalCount})',
+                                    ),
+                                  ),
+                          ),
+                        );
+                      }
+                      // Grid 2 kolom manual: tinggi kartu ikut ukuran teks pengguna, tanpa rasio tetap.
+                      final right = index * 2 + 1;
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: _gridCard(provider, recipes[index * 2]),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: right < recipes.length
+                                  ? _gridCard(provider, recipes[right])
+                                  : const SizedBox.shrink(),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: right < recipes.length
-                              ? _gridCard(provider, recipes[right])
-                              : const SizedBox.shrink(),
-                        ),
-                      ],
-                    ),
-                  );
-                },
+                      );
+                    },
+                  ),
+                ),
               ),
             ),
           ),
@@ -479,9 +489,9 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
     // stock_match hanya dikirim server saat filter stok aktif.
     final (label, tone, icon) = stock == null
         ? (
-            'Stok belum dicek',
+            'Lihat resep →',
             StatusPillTone.neutral,
-            Icons.inventory_2_outlined,
+            Icons.menu_book_outlined,
           )
         : stock.complete
         ? ('Semua bahan tersedia', StatusPillTone.safe, Icons.check_circle)
@@ -490,6 +500,12 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
             StatusPillTone.warn,
             Icons.add_circle,
           );
+    final visual = RecipeVisual(
+      recipeName: recipe.name,
+      mealType: recipe.mealType,
+      apiPhoto: recipe.photo,
+      compact: true,
+    );
     final price = recipe.cost == null
         ? 'Harga belum tersedia'
         : formatRupiah(recipe.cost!);
@@ -499,20 +515,19 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
       statusLabel: label,
       statusTone: tone,
       statusIcon: icon,
-      imageWidget: RecipeVisual(
-        recipeName: recipe.name,
-        mealType: recipe.mealType,
-        apiPhoto: recipe.photo,
-        compact: true,
-      ),
+      imageWidget: _isWide
+          ? visual
+          // Hanya di HP: di tablet panel detail berada di rute yang sama, tag Hero tidak boleh kembar.
+          : Hero(tag: 'recipe-photo-${recipe.recipeCode}', child: visual),
       onTap: () => _openRecipe(provider, recipe.recipeCode),
     );
   }
 
-  static final _roundButton = IconButton.styleFrom(
+  ButtonStyle get _roundButton => IconButton.styleFrom(
     backgroundColor: AppColors.surface,
     foregroundColor: AppColors.green,
-    minimumSize: const Size(48, 48),
+    side: BorderSide(color: AppColors.border),
+    minimumSize: const Size(44, 44),
   );
 
   static String _stockLabel(String stock) => switch (stock) {
@@ -541,7 +556,7 @@ class _EmptyDetailPlaceholder extends StatelessWidget {
                 color: AppColors.soft,
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.menu_book_rounded,
                 size: 32,
                 color: AppColors.green,
@@ -554,8 +569,8 @@ class _EmptyDetailPlaceholder extends StatelessWidget {
                   ?.copyWith(color: AppColors.ink, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 6),
-            const Text(
-              'Takaran bahan, rincian gizi, langkah, serta mode memasak akan tampil di sini.',
+            Text(
+              'Takaran bahan, rincian gizi, serta langkah memasak akan tampil di sini.',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.muted),
             ),
@@ -655,7 +670,7 @@ class _AdvancedFilterSheetState extends State<_AdvancedFilterSheet> {
                 ?.copyWith(color: AppColors.ink, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'Kecocokan Stok Pantry',
             style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
           ),
@@ -668,7 +683,12 @@ class _AdvancedFilterSheetState extends State<_AdvancedFilterSheet> {
                 ChoiceChip(
                   label: Text(label),
                   selected: _stock == value,
+                  showCheckmark: false,
                   selectedColor: AppColors.green,
+                  backgroundColor: AppColors.surface,
+                  side: BorderSide(
+                    color: _stock == value ? AppColors.green : AppColors.border,
+                  ),
                   labelStyle: TextStyle(
                     color: _stock == value ? AppColors.surface : AppColors.ink,
                     fontWeight: FontWeight.w600,
@@ -678,12 +698,12 @@ class _AdvancedFilterSheetState extends State<_AdvancedFilterSheet> {
             ],
           ),
           const SizedBox(height: 18),
-          const Text(
+          Text(
             'Batas Estimasi Harga (Rp)',
             style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'Resep tanpa data harga lengkap tidak ikut dibandingkan saat filter harga aktif.',
             style: TextStyle(fontSize: 12, color: AppColors.muted),
           ),

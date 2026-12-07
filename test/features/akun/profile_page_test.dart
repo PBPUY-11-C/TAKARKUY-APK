@@ -111,7 +111,6 @@ void main() {
     expect(find.text('PREFERENSI MAKANANMU'), findsOneWidget);
     for (final text in [
       'Target Gizi',
-      'Alergi & Hindari',
       'Seimbang',
       'Sarapan',
       'Siang',
@@ -122,8 +121,10 @@ void main() {
     ]) {
       expect(find.text(text), findsOneWidget, reason: text);
     }
+    expect(find.text('Alergi & Hindari'), findsNothing);
     // Label baris kartu + label statistik.
     expect(find.text('Waktu Makan'), findsNWidgets(2));
+    expect(find.text('Alergi'), findsNWidgets(2));
   });
 
   testWidgets('Dapur & Lokasi membuka Resep Saya dan Pasar Terdekat', (

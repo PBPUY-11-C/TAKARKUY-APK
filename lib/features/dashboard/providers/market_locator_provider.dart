@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 
@@ -65,7 +67,12 @@ class MarketLocatorProvider extends ChangeNotifier {
     lastQueryLabel = 'Lokasi saya';
     _notify();
     try {
-      final coords = await _locateDevice();
+      final coords = await _locateDevice().timeout(
+        const Duration(seconds: 10),
+        onTimeout: () => throw const LocationAccessException(
+          'Lokasi perangkat terlalu lama merespons. Pastikan izin lokasi browser/GPS aktif, atau cari berdasarkan nama kota.',
+        ),
+      );
       locating = false;
       _notify();
       result = await _repo.searchByCoordinates(
@@ -74,6 +81,9 @@ class MarketLocatorProvider extends ChangeNotifier {
       );
     } on LocationAccessException catch (e) {
       error = e.message;
+    } on TimeoutException {
+      error =
+          'Lokasi perangkat terlalu lama merespons. Pastikan izin lokasi browser/GPS aktif, atau cari berdasarkan nama kota.';
     } on ApiException catch (e) {
       error = e.message;
       retryAfter = e.retryAfter;
@@ -88,15 +98,26 @@ class MarketLocatorProvider extends ChangeNotifier {
   }
 
   static Future<({double lat, double lon})> _defaultLocateDevice() async {
-    final enabled = await Geolocator.isLocationServiceEnabled();
+    final enabled = await Geolocator.isLocationServiceEnabled().timeout(
+      const Duration(seconds: 4),
+      onTimeout: () => true,
+    );
     if (!enabled) {
       throw const LocationAccessException(
         'Layanan lokasi (GPS) belum aktif. Nyalakan GPS atau cari berdasarkan nama kota.',
       );
     }
-    var permission = await Geolocator.checkPermission();
+    var permission = await Geolocator.checkPermission().timeout(
+      const Duration(seconds: 4),
+      onTimeout: () => LocationPermission.denied,
+    );
     if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
+      permission = await Geolocator.requestPermission().timeout(
+        const Duration(seconds: 8),
+        onTimeout: () => throw const LocationAccessException(
+          'Permintaan izin lokasi belum dijawab. Izinkan akses lokasi di browser/HP atau ketik nama kota.',
+        ),
+      );
     }
     if (permission == LocationPermission.denied) {
       throw const LocationAccessException(
@@ -108,13 +129,25 @@ class MarketLocatorProvider extends ChangeNotifier {
         'Izin lokasi diblokir permanen di pengaturan perangkat. Gunakan pencarian nama kota.',
       );
     }
-    final pos = await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.low,
-        timeLimit: Duration(seconds: 12),
-      ),
-    );
-    return (lat: pos.latitude, lon: pos.longitude);
+    try {
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.low,
+          timeLimit: Duration(seconds: 8),
+        ),
+      ).timeout(const Duration(seconds: 9));
+      return (lat: pos.latitude, lon: pos.longitude);
+    } on TimeoutException {
+      if (!kIsWeb) {
+        final last = await Geolocator.getLastKnownPosition();
+        if (last != null) {
+          return (lat: last.latitude, lon: last.longitude);
+        }
+      }
+      throw const LocationAccessException(
+        'Sinyal lokasi belum ditemukan. Pastikan GPS aktif atau cari berdasarkan nama kota (mis. Depok).',
+      );
+    }
   }
 
   void _notify() {

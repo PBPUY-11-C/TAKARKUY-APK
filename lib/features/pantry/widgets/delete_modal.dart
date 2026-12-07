@@ -25,7 +25,7 @@ Future<bool?> showDeleteItemSheet(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
+            Text(
               'Hapus bahan dari Pantry?',
               style: TextStyle(
                 fontSize: 20,
@@ -36,14 +36,14 @@ Future<bool?> showDeleteItemSheet(
             const SizedBox(height: 8),
             Text(
               itemName,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
                 color: AppColors.ink,
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Bahan akan diarsipkan dari daftar stok aktif. Kamu masih bisa membatalkannya sebentar lewat tombol Batal.',
               style: TextStyle(
                 fontSize: 14,
