@@ -61,8 +61,8 @@ void main() {
     expect(find.text('Rp 120.000'), findsNWidgets(2));
     expect(find.text('/ Rp 150.000'), findsNWidgets(2));
     expect(find.text('Detail'), findsNWidgets(2));
-    // Tombol Simpan hanya untuk draft.
-    expect(_inCard('Simpan'), findsOneWidget);
+    // Tombol Simpan tidak lagi muncul di kartu draft (simpan dilakukan di halaman Detail).
+    expect(_inCard('Simpan'), findsNothing);
   });
 
   testWidgets('pill filter menyaring rencana Tersimpan dan Draft', (tester) async {
@@ -81,21 +81,6 @@ void main() {
     await tester.tap(find.widgetWithText(ChoiceChip, 'Semua'));
     await tester.pumpAndSettle();
     expect(find.byType(PlanCard), findsNWidgets(2));
-  });
-
-  testWidgets('tombol Simpan di kartu draft membuka lembar simpan rencana', (tester) async {
-    final harness = _Harness()
-      ..reply = (request) => http.Response(
-            jsonEncode(request.url.path == '/api/planner/plans/' ? [summaryJson, _saved] : detailJson),
-            200,
-          );
-    await harness.pump(tester);
-
-    await tester.tap(_inCard('Simpan'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Simpan rencana'), findsOneWidget);
-    expect(find.widgetWithText(TextField, 'Rencana Makan Saya'), findsOneWidget);
   });
 
   testWidgets('daftar kosong mengajak membuat rencana', (tester) async {

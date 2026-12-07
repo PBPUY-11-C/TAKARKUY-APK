@@ -12,7 +12,6 @@ import 'package:takarkuy_apk/core/widgets/motion.dart';
 
 import 'data/plan_models.dart';
 import 'data/planner_repository.dart';
-import 'providers/plan_detail_provider.dart';
 import 'providers/planner_provider.dart';
 import 'screens/create_plan_page.dart';
 import 'screens/plan_detail_page.dart';
@@ -116,25 +115,6 @@ class _PlannerViewState extends State<_PlannerView> {
       actionLabel: 'Batal',
       onAction: () => planner.undoDelete(plan.id),
     );
-  }
-
-  /// Tombol "Simpan" di kartu draft: memuat detailnya lalu membuka lembar simpan yang sama dengan halaman hasil.
-  Future<void> _save(PlannerProvider planner, PlanSummary plan) async {
-    final detail = PlanDetailProvider(
-      PlannerRepository(context.read<ApiClient?>() ?? ApiClient()),
-      planId: plan.id,
-    );
-    await detail.load();
-    if (!mounted) return;
-    if (detail.plan == null) {
-      showAppSnackBar(context, detail.error ?? 'Rencana gagal dimuat.', error: true);
-      return;
-    }
-    if (await showPlanSaveSheet(context, detail) && mounted) {
-      // Draft yang disimpan mendapat id baru dari server.
-      if (_selected == plan.id) setState(() => _selected = detail.planId);
-      await planner.load();
-    }
   }
 
   @override
@@ -333,7 +313,6 @@ class _PlannerViewState extends State<_PlannerView> {
                         plan: plan,
                         selected: _wide && plan.id == _selected,
                         onTap: () => _open(planner, plan.id),
-                        onSave: () => _save(planner, plan),
                       ),
                     ),
                   );
