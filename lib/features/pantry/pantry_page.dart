@@ -285,78 +285,12 @@ class _PantryViewState extends State<_PantryView> {
                 ),
               ),
               const SizedBox(height: 14),
-              _countRow(items.length),
-              const SizedBox(height: 12),
               // Kunci = filter aktif: ganti filter memicu transisi, hapus/ubah item tidak.
               TakarAnimatedSwitcher(
                 child: Column(
                   key: ValueKey(pantry.filter),
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (pantry.items.isEmpty)
-                      TakarCard(
-                        child: Column(
-                          children: [
-                            Icon(
-                              Icons.kitchen_outlined,
-                              size: 36,
-                              color: AppColors.muted,
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              'Stok masih kosong. Pindai struk atau tekan "Input Manual" untuk mulai.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 14,
-                                color: AppColors.muted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      )
-                    else if (items.isEmpty)
-                      TakarCard(
-                        child: Text(
-                          'Tidak ada bahan yang cocok dengan filter ini.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: AppColors.muted,
-                          ),
-                        ),
-                      )
-                    else
-                      for (final (i, it) in items.indexed) ...[
-                        Dismissible(
-                          key: ValueKey(it.id),
-                          direction: DismissDirection.endToStart,
-                          background: _swipeDeleteBackground(),
-                          onDismissed: (_) => _deleteWithUndo(pantry, it),
-                          child: StaggeredFadeSlide(
-                            index: i,
-                            child: PantryCard(
-                              name: it.name,
-                              quantity: it.shortQuantityLabel,
-                              expiry: it.expiryLabel(pantry.today),
-                              expiryTone: _toneFor(it, pantry.today),
-                              category: it.category,
-                              location: it.location,
-                              expiryDate:
-                                  it.expiryDateLabel ??
-                                  'Tanggal belum diketahui',
-                              expanded: _expandedId == it.id,
-                              onToggle: () => setState(
-                                () => _expandedId = _expandedId == it.id
-                                    ? null
-                                    : it.id,
-                              ),
-                              onEdit: () => _edit(it),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                      ],
-                  ],
+                  children: _buildLocationSections(pantry, items),
                 ),
               ),
             ],
@@ -457,19 +391,121 @@ class _PantryViewState extends State<_PantryView> {
     ),
   );
 
-  Widget _countRow(int n) => Text.rich(
-    TextSpan(
-      style: TextStyle(fontSize: 13, color: AppColors.muted),
-      children: [
-        TextSpan(
-          text: '$n',
-          style: TextStyle(
-            fontWeight: FontWeight.w700,
-            color: AppColors.ink,
+  String _locationBucket(String rawLocation) {
+    final lower = rawLocation.toLowerCase();
+    if (lower.contains('freezer')) return 'freezer';
+    if (lower.contains('kulkas') || lower.contains('chiller')) return 'kulkas';
+    return 'rak';
+  }
+
+  List<Widget> _buildLocationSections(
+    PantryProvider pantry,
+    List<PantryItem> items,
+  ) {
+    final grouped = <String, List<PantryItem>>{
+      'kulkas': [],
+      'freezer': [],
+      'rak': [],
+    };
+    for (final it in items) {
+      grouped[_locationBucket(it.location)]!.add(it);
+    }
+
+    const sections = [
+      (key: 'kulkas', title: 'Kulkas', icon: Icons.kitchen_outlined),
+      (key: 'freezer', title: 'Freezer', icon: Icons.ac_unit_rounded),
+      (key: 'rak', title: 'Rak', icon: Icons.inventory_2_outlined),
+    ];
+
+    var cardIndex = 0;
+    final widgets = <Widget>[];
+    for (var s = 0; s < sections.length; s++) {
+      final section = sections[s];
+      final bucket = grouped[section.key]!;
+      if (s > 0) widgets.add(const SizedBox(height: 16));
+      widgets.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Row(
+            children: [
+              Icon(section.icon, size: 22, color: AppColors.green),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '${section.title} (${bucket.length})',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.ink,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-        const TextSpan(text: ' bahan · Ketuk kartu untuk tanggal kedaluwarsa'),
-      ],
-    ),
-  );
+      );
+      if (bucket.isEmpty) {
+        widgets.add(
+          TakarCard(
+            padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.inbox_outlined,
+                  size: 30,
+                  color: AppColors.muted.withValues(alpha: 0.65),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Belum ada stok di sini',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      } else {
+        for (var j = 0; j < bucket.length; j++) {
+          final it = bucket[j];
+          final idx = cardIndex++;
+          widgets.add(
+            Dismissible(
+              key: ValueKey(it.id),
+              direction: DismissDirection.endToStart,
+              background: _swipeDeleteBackground(),
+              onDismissed: (_) => _deleteWithUndo(pantry, it),
+              child: StaggeredFadeSlide(
+                index: idx,
+                child: PantryCard(
+                  name: it.name,
+                  quantity: it.shortQuantityLabel,
+                  expiry: it.expiryLabel(pantry.today),
+                  expiryTone: _toneFor(it, pantry.today),
+                  category: it.category,
+                  location: it.location,
+                  expiryDate: it.expiryDateLabel ?? 'Tanggal belum diketahui',
+                  expanded: _expandedId == it.id,
+                  onToggle: () => setState(
+                    () => _expandedId = _expandedId == it.id ? null : it.id,
+                  ),
+                  onEdit: () => _edit(it),
+                ),
+              ),
+            ),
+          );
+          if (j < bucket.length - 1) {
+            widgets.add(const SizedBox(height: 10));
+          }
+        }
+      }
+    }
+    return widgets;
+  }
 }

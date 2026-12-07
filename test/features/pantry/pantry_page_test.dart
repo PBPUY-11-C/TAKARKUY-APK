@@ -193,13 +193,19 @@ void main() {
     testWidgets('tombol urut berganti ke Nama A–Z lalu kembali', (tester) async {
       await openPage(tester);
 
+      expect(find.text('Kulkas (3)'), findsOneWidget);
+      expect(find.text('Freezer (0)'), findsOneWidget);
+      expect(find.text('Rak (1)'), findsOneWidget);
+      expect(find.text('Belum ada stok di sini'), findsOneWidget);
+
       await tester.tap(find.textContaining('Urutkan:'));
       await tester.pump();
       expect(find.text('Urutkan: Nama A–Z'), findsOneWidget);
 
-      final bihun = tester.getTopLeft(find.text('Bihun')).dy;
+      // Di dalam bagian Kulkas, Daging Ayam di atas Jagung Manis saat urut A–Z.
       final dagingAyam = tester.getTopLeft(find.text('Daging Ayam')).dy;
-      expect(bihun, lessThan(dagingAyam));
+      final jagungManis = tester.getTopLeft(find.text('Jagung Manis')).dy;
+      expect(dagingAyam, lessThan(jagungManis));
     });
   });
 
