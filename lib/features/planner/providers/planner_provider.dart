@@ -48,20 +48,23 @@ class PlannerProvider extends ChangeNotifier {
     ];
   }
 
-  Future<void> load() async {
-    loading = true;
-    error = null;
-    _notify();
+  Future<void> load({bool silent = false}) async {
+    if (!silent || _plans.isEmpty) {
+      loading = true;
+      error = null;
+      _notify();
+    }
     try {
       _plans = await _repo.list();
       offline = false;
+      error = null;
       await _writeCache();
     } on ApiException catch (e) {
       final cached = e.code == 'network' ? await _readCache() : null;
       if (cached != null) {
         _plans = cached;
         offline = true;
-      } else {
+      } else if (!silent || _plans.isEmpty) {
         error = e.message;
       }
     }

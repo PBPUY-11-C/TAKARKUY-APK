@@ -56,7 +56,24 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
   final _searchController = TextEditingController();
   final _debouncer = Debouncer(delay: const Duration(milliseconds: 350));
   bool _isWide = false;
+  bool? _wasVisible;
   String? _selectedCode;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = TickerMode.valuesOf(context).enabled;
+    if (_wasVisible == false && visible) {
+      final provider = context.read<RecipeBookProvider>();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          provider.loadRecipes();
+          provider.loadFavorites();
+        }
+      });
+    }
+    _wasVisible = visible;
+  }
 
   @override
   void dispose() {
@@ -302,30 +319,28 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16),
             children: [
-              for (final (label, value) in _mealOptions) ...[
-                ChoiceChip(
-                  label: Text(label),
-                  selected: activeMeal == value,
-                  showCheckmark: false,
-                  selectedColor: AppColors.green,
-                  backgroundColor: AppColors.surface,
-                  side: BorderSide(
-                    color: activeMeal == value
-                        ? AppColors.green
-                        : AppColors.border,
-                  ),
-                  labelStyle: TextStyle(
-                    color: activeMeal == value
-                        ? AppColors.surface
-                        : AppColors.ink,
-                    fontWeight: activeMeal == value
-                        ? FontWeight.w700
-                        : FontWeight.w500,
-                  ),
-                  onSelected: (_) => provider.setMealFilter(value),
+              ChoiceChip(
+                label: const Text('Semua Waktu'),
+                selected: activeMeal == 'semua',
+                showCheckmark: false,
+                selectedColor: AppColors.green,
+                backgroundColor: AppColors.surface,
+                side: BorderSide(
+                  color: activeMeal == 'semua'
+                      ? AppColors.green
+                      : AppColors.border,
                 ),
-                const SizedBox(width: 8),
-              ],
+                labelStyle: TextStyle(
+                  color: activeMeal == 'semua'
+                      ? AppColors.surface
+                      : AppColors.ink,
+                  fontWeight: activeMeal == 'semua'
+                      ? FontWeight.w700
+                      : FontWeight.w500,
+                ),
+                onSelected: (_) => provider.setMealFilter('semua'),
+              ),
+              const SizedBox(width: 8),
               FilterChip(
                 avatar: Icon(
                   provider.query.favoritesOnly
@@ -354,26 +369,30 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
                 ),
                 onSelected: provider.setFavoritesOnly,
               ),
-              const SizedBox(width: 8),
-              FilterChip(
-                label: const Text('Panduan lengkap'),
-                selected: provider.query.guidanceOnly,
-                showCheckmark: false,
-                selectedColor: AppColors.green,
-                backgroundColor: AppColors.surface,
-                side: BorderSide(
-                  color: provider.query.guidanceOnly
-                      ? AppColors.green
-                      : AppColors.border,
+              for (final (label, value) in _mealOptions.skip(1)) ...[
+                const SizedBox(width: 8),
+                ChoiceChip(
+                  label: Text(label),
+                  selected: activeMeal == value,
+                  showCheckmark: false,
+                  selectedColor: AppColors.green,
+                  backgroundColor: AppColors.surface,
+                  side: BorderSide(
+                    color: activeMeal == value
+                        ? AppColors.green
+                        : AppColors.border,
+                  ),
+                  labelStyle: TextStyle(
+                    color: activeMeal == value
+                        ? AppColors.surface
+                        : AppColors.ink,
+                    fontWeight: activeMeal == value
+                        ? FontWeight.w700
+                        : FontWeight.w500,
+                  ),
+                  onSelected: (_) => provider.setMealFilter(value),
                 ),
-                labelStyle: TextStyle(
-                  color: provider.query.guidanceOnly
-                      ? AppColors.surface
-                      : AppColors.ink,
-                  fontWeight: FontWeight.w600,
-                ),
-                onSelected: provider.setGuidanceOnly,
-              ),
+              ],
             ],
           ),
         ),
@@ -600,12 +619,9 @@ class _AdvancedFilterSheetState extends State<_AdvancedFilterSheet> {
   static const _stockChoices = <(String, String?)>[
     ('Semua resep', null),
     ('Paling cocok stok', 'best'),
-    ('Stok Pantry lengkap', 'complete'),
-    ('Bahan segera kedaluwarsa', 'soon'),
+    ('Bahan segera habis', 'soon'),
   ];
 
-  // Preset sama dengan PRICE_LIMITS web; nominal sendiri tetap boleh (Rp 1.000–10.000.000).
-  static const _presetPrices = [10000, 15000, 25000, 50000];
   static const _minPrice = 1000;
   static const _maxPrice = 10000000;
 
@@ -697,37 +713,22 @@ class _AdvancedFilterSheetState extends State<_AdvancedFilterSheet> {
                 ),
             ],
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 20),
           Text(
             'Batas Estimasi Harga (Rp)',
             style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           Text(
-            'Resep tanpa data harga lengkap tidak ikut dibandingkan saat filter harga aktif.',
-            style: TextStyle(fontSize: 12, color: AppColors.muted),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final preset in _presetPrices)
-                ActionChip(
-                  label: Text(formatRupiah(preset)),
-                  backgroundColor: AppColors.soft,
-                  onPressed: () => setState(() {
-                    _priceController.text = '$preset';
-                    _priceError = null;
-                  }),
-                ),
-            ],
+            'Kosongkan jika tanpa batas harga.',
+            style: TextStyle(fontSize: 12.5, color: AppColors.muted),
           ),
           const SizedBox(height: 10),
           TextField(
             controller: _priceController,
             keyboardType: TextInputType.number,
             decoration: InputDecoration(
-              hintText: 'Contoh: 25000 (kosongkan untuk tanpa batas)',
+              hintText: 'Contoh: 25000',
               errorText: _priceError,
               prefixText: 'Rp ',
             ),
@@ -735,7 +736,7 @@ class _AdvancedFilterSheetState extends State<_AdvancedFilterSheet> {
               if (_priceError != null) setState(() => _priceError = null);
             },
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 24),
           Row(
             children: [
               Expanded(

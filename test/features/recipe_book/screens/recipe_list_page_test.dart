@@ -224,36 +224,22 @@ void main() {
       await tester.tap(find.byTooltip('Filter stok & harga'));
       await tester.pumpAndSettle();
 
-      for (final label in [
-        'Rp 10.000',
-        'Rp 15.000',
-        'Rp 25.000',
-        'Rp 50.000',
-      ]) {
-        expect(find.widgetWithText(ActionChip, label), findsOneWidget);
-      }
-      expect(find.widgetWithText(ActionChip, 'Rp 40.000'), findsNothing);
+      expect(find.text('Stok Pantry lengkap'), findsNothing);
+      expect(find.byType(ActionChip), findsNothing);
 
-      await tester.tap(find.widgetWithText(ActionChip, 'Rp 50.000'));
+      final priceField = find.byType(TextField).last;
+      await tester.enterText(priceField, '500');
       await tester.ensureVisible(find.text('Terapkan'));
-    await tester.tap(find.text('Terapkan'));
-      await tester.pumpAndSettle();
-      expect(maxPrices.last, '50000');
-
-      await tester.tap(find.byTooltip('Filter stok & harga'));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.widgetWithText(TextField, '50000'), '500');
-      await tester.ensureVisible(find.text('Terapkan'));
-    await tester.tap(find.text('Terapkan'));
+      await tester.tap(find.text('Terapkan'));
       await tester.pumpAndSettle();
       expect(
         find.text('Masukkan batas harga minimal Rp 1.000.'),
         findsOneWidget,
       );
 
-      await tester.enterText(find.widgetWithText(TextField, '500'), '12500');
+      await tester.enterText(priceField, '12500');
       await tester.ensureVisible(find.text('Terapkan'));
-    await tester.tap(find.text('Terapkan'));
+      await tester.tap(find.text('Terapkan'));
       await tester.pumpAndSettle();
       expect(maxPrices.last, '12500');
     },
@@ -483,6 +469,8 @@ void main() {
     await openRecipeBook(tester, client);
     expect(find.text('Asam Padeh Ikan Tongkol'), findsOneWidget);
 
+    await tester.drag(find.byType(ListView).first, const Offset(-120, 0));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ChoiceChip, 'Sarapan'));
     await tester.pump(const Duration(milliseconds: 60));
     // Daftar lama masih memudar keluar selama transisi.

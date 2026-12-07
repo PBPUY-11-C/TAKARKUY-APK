@@ -686,6 +686,7 @@ class _ShoppingTab extends StatefulWidget {
 
 class _ShoppingTabState extends State<_ShoppingTab> {
   final Set<String> _checked = {};
+  final Set<String> _collapsed = {};
 
   String _grams(num quantity) =>
       quantity % 1 == 0 ? '${quantity.toInt()} g' : '${quantity.toStringAsFixed(1)} g';
@@ -701,53 +702,110 @@ class _ShoppingTabState extends State<_ShoppingTab> {
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
       children: [
         for (final group in plan.shoppingGroups) ...[
-          TakarCard(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
+          Builder(
+            builder: (context) {
+              final isCollapsed = _collapsed.contains(group.name);
+              return TakarCard(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  12,
+                  12,
+                  isCollapsed ? 12 : 10,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(
-                      child: Text(
-                        group.name,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.ink,
+                    InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => setState(() {
+                        if (!_collapsed.remove(group.name)) {
+                          _collapsed.add(group.name);
+                        }
+                      }),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                group.name,
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.ink,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              '${group.items.length} bahan · ${formatRupiah(group.total)}',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.muted,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Icon(
+                              isCollapsed
+                                  ? Icons.keyboard_arrow_down_rounded
+                                  : Icons.keyboard_arrow_up_rounded,
+                              size: 22,
+                              color: AppColors.muted,
+                            ),
+                          ],
                         ),
                       ),
                     ),
-                    Text(
-                      '${group.items.length} bahan · ${formatRupiah(group.total)}',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.muted,
-                      ),
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 200),
+                      curve: Curves.easeOutCubic,
+                      alignment: Alignment.topCenter,
+                      child: isCollapsed
+                          ? const SizedBox.shrink()
+                          : Padding(
+                              padding: const EdgeInsets.only(top: 8, right: 4),
+                              child: Column(
+                                children: [
+                                  for (
+                                    var i = 0;
+                                    i < group.items.length;
+                                    i++
+                                  ) ...[
+                                    if (i > 0)
+                                      Divider(
+                                        height: 1,
+                                        color: AppColors.border,
+                                      ),
+                                    _ShoppingChecklistRow(
+                                      item: group.items[i],
+                                      quantityText: _grams(
+                                        group.items[i].quantity,
+                                      ),
+                                      checked:
+                                          group.items[i].netCost == 0 ||
+                                          _checked.contains(
+                                            '${group.name}:${group.items[i].name}',
+                                          ),
+                                      inPantry: group.items[i].netCost == 0,
+                                      onToggle: () {
+                                        final key =
+                                            '${group.name}:${group.items[i].name}';
+                                        setState(() {
+                                          if (!_checked.remove(key)) {
+                                            _checked.add(key);
+                                          }
+                                        });
+                                      },
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                for (var i = 0; i < group.items.length; i++) ...[
-                  if (i > 0) Divider(height: 1, color: AppColors.border),
-                  _ShoppingChecklistRow(
-                    item: group.items[i],
-                    quantityText: _grams(group.items[i].quantity),
-                    checked:
-                        group.items[i].netCost == 0 ||
-                        _checked.contains('${group.name}:${group.items[i].name}'),
-                    inPantry: group.items[i].netCost == 0,
-                    onToggle: () {
-                      final key = '${group.name}:${group.items[i].name}';
-                      setState(() {
-                        if (!_checked.remove(key)) _checked.add(key);
-                      });
-                    },
-                  ),
-                ],
-              ],
-            ),
+              );
+            },
           ),
           const SizedBox(height: 12),
         ],

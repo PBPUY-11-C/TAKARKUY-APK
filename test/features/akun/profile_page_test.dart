@@ -90,7 +90,8 @@ void main() {
     expect(avatar.avatarKey, 'chef');
     expect(find.bySemanticsLabel('Akun terverifikasi'), findsOneWidget);
     expect(find.text('Attar Rais'), findsOneWidget);
-    expect(find.text('@attarrais · attar@example.com'), findsOneWidget);
+    expect(find.text('@attarrais'), findsOneWidget);
+    expect(find.textContaining('attar@example.com'), findsNothing);
     for (final (value, label) in [
       ('2', 'Porsi'),
       ('3', 'Waktu Makan'),

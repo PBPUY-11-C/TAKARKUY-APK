@@ -8,7 +8,6 @@ import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:takarkuy_apk/core/api/api_client.dart';
-import 'package:takarkuy_apk/core/theme/app_colors.dart';
 import 'package:takarkuy_apk/core/theme/app_theme.dart';
 import 'package:takarkuy_apk/features/recipe_book/screens/recipe_detail_page.dart';
 
@@ -87,7 +86,7 @@ void main() {
   });
 
   testWidgets(
-    'pill porsi lime memperbarui takaran, Estimasi Biaya di bar bawah, dan gizi',
+    'input porsi memperbarui takaran, Estimasi Biaya di bar bawah, dan menampilkan gizi per 1 porsi',
     (tester) async {
       final requestedServings = <String?>[];
       final client = MockClient((request) async {
@@ -107,14 +106,10 @@ void main() {
       expect(find.text('Rp 26.000'), findsOneWidget);
       expect(find.text('Mode Masak'), findsNothing);
       expect(find.text('Sudah Masak'), findsOneWidget);
+      expect(find.textContaining('Foto:'), findsNothing);
 
-      // Porsi aktif: latar lime, teks hijau (bukan putih).
-      final active = tester.widget<Text>(find.text('2 Porsi'));
-      expect(active.style?.color, AppColors.green);
-      final activeBox = tester.widget<Ink>(
-        find.ancestor(of: find.text('2 Porsi'), matching: find.byType(Ink)),
-      );
-      expect((activeBox.decoration! as BoxDecoration).color, AppColors.lime);
+      final servingsField = find.byKey(const ValueKey('recipe-servings-input'));
+      expect(servingsField, findsOneWidget);
 
       await tester.scrollUntilVisible(
         find.text('500 g'),
@@ -124,10 +119,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Kurang 100 g di Pantry'), findsOneWidget);
 
-      await tester.ensureVisible(find.text('3 Porsi'));
+      await tester.ensureVisible(servingsField);
       await tester.pumpAndSettle();
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('3 Porsi'));
+      await tester.enterText(servingsField, '3');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
 
       expect(requestedServings.last, '3');
@@ -140,13 +135,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('750 g'), findsOneWidget);
 
-      await tester.ensureVisible(find.text('Total (3)'));
-      await tester.pumpAndSettle();
-      await tester.pumpAndSettle();
+      // Gizi hanya menampilkan per 1 porsi tanpa toggle Total.
+      expect(find.text('Per 1 porsi'), findsOneWidget);
+      expect(find.textContaining('Total ('), findsNothing);
       expect(find.textContaining('300.0 kkal'), findsOneWidget);
-      await tester.tap(find.text('Total (3)'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('900.0 kkal'), findsOneWidget);
     },
   );
 

@@ -300,11 +300,6 @@ class _DetailBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final visual = resolveRecipeVisual(
-      recipeName: detail.name,
-      mealType: detail.mealType,
-      apiPhoto: detail.photo,
-    );
     final calories = detail.nutrition.calories;
     final missing = detail.missingIngredientCount;
 
@@ -360,13 +355,6 @@ class _DetailBody extends StatelessWidget {
               ),
           ],
         ),
-        if (visual.creditLabel != null) ...[
-          const SizedBox(height: 8),
-          Text(
-            visual.creditLabel!,
-            style: TextStyle(fontSize: 12, color: AppColors.muted),
-          ),
-        ],
         if (detail.unknownExpiry) ...[
           const SizedBox(height: 12),
           _Notice(
@@ -377,16 +365,7 @@ class _DetailBody extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 18),
-        Text(
-          'Jumlah Porsi',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: AppColors.ink,
-          ),
-        ),
-        const SizedBox(height: 10),
-        _ServingsSelector(
+        _ServingsInput(
           selected: detail.servings,
           changing: provider.changingServings,
           onSelected: provider.updateServings,
@@ -447,9 +426,9 @@ class _Notice extends StatelessWidget {
   }
 }
 
-/// Pill porsi 1–10; porsi aktif berlatar lime dengan teks hijau tua.
-class _ServingsSelector extends StatelessWidget {
-  const _ServingsSelector({
+/// Input angka jumlah porsi (1–10) yang langsung bisa diketik pengguna.
+class _ServingsInput extends StatefulWidget {
+  const _ServingsInput({
     required this.selected,
     required this.changing,
     required this.onSelected,
@@ -460,52 +439,133 @@ class _ServingsSelector extends StatelessWidget {
   final ValueChanged<int> onSelected;
 
   @override
+  State<_ServingsInput> createState() => _ServingsInputState();
+}
+
+class _ServingsInputState extends State<_ServingsInput> {
+  late final TextEditingController _controller = TextEditingController(
+    text: '${widget.selected}',
+  );
+  String? _error;
+
+  @override
+  void didUpdateWidget(covariant _ServingsInput oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selected != widget.selected &&
+        _controller.text.trim() != '${widget.selected}') {
+      _controller.text = '${widget.selected}';
+      _error = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _apply(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) {
+      setState(() => _error = 'Isi 1–10 porsi');
+      return;
+    }
+    final parsed = int.tryParse(trimmed);
+    if (parsed == null || parsed < 1 || parsed > 10) {
+      setState(() => _error = 'Masukkan angka 1 sampai 10');
+      return;
+    }
+    setState(() => _error = null);
+    if (parsed != widget.selected) {
+      widget.onSelected(parsed);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(
-          height: 48,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: 10,
-            separatorBuilder: (_, _) => const SizedBox(width: 8),
-            itemBuilder: (context, index) {
-              final servings = index + 1;
-              final active = servings == selected;
-              return Semantics(
-                selected: active,
-                button: true,
-                child: InkWell(
-                  customBorder: const StadiumBorder(),
-                  onTap: changing || active ? null : () => onSelected(servings),
-                  child: Ink(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    decoration: BoxDecoration(
-                      color: active ? AppColors.lime : AppColors.surface,
-                      borderRadius: BorderRadius.circular(AppRadius.pill),
-                      border: Border.all(
-                        color: active ? AppColors.lime : AppColors.line,
-                      ),
-                    ),
-                    child: Center(
-                      child: Text(
-                        '$servings Porsi',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: active
-                              ? FontWeight.w800
-                              : FontWeight.w600,
-                          color: active ? AppColors.green : AppColors.ink,
-                        ),
-                      ),
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Jumlah Porsi',
+                    style: TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
                     ),
                   ),
+                  Text(
+                    'Ketik 1–10 porsi untuk menyesuaikan takaran',
+                    style: TextStyle(fontSize: 12, color: AppColors.muted),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            SizedBox(
+              width: 124,
+              child: TextField(
+                key: const ValueKey('recipe-servings-input'),
+                controller: _controller,
+                enabled: !widget.changing,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.done,
+                textAlign: TextAlign.center,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(2),
+                ],
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.ink,
                 ),
-              );
-            },
-          ),
+                decoration: InputDecoration(
+                  isDense: true,
+                  suffixText: 'porsi',
+                  suffixStyle: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.muted,
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                ),
+                onChanged: (value) {
+                  final parsed = int.tryParse(value.trim());
+                  if (parsed != null && parsed >= 1 && parsed <= 10) {
+                    setState(() => _error = null);
+                    if (parsed != widget.selected) {
+                      widget.onSelected(parsed);
+                    }
+                  }
+                },
+                onSubmitted: _apply,
+              ),
+            ),
+          ],
         ),
-        if (changing) ...[
+        if (_error != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            _error!,
+            textAlign: TextAlign.right,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.danger,
+            ),
+          ),
+        ],
+        if (widget.changing) ...[
           const SizedBox(height: 8),
           const LinearProgressIndicator(minHeight: 3),
         ],

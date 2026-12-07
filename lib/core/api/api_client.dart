@@ -68,7 +68,17 @@ class ApiClient {
     required String filename,
     String? contentType,
     Map<String, String> fields = const {},
+    Duration? requestTimeout,
   }) {
+    MediaType? mediaType;
+    final trimmedType = contentType?.trim();
+    if (trimmedType != null && trimmedType.isNotEmpty) {
+      try {
+        mediaType = MediaType.parse(trimmedType);
+      } on FormatException {
+        mediaType = null;
+      }
+    }
     final request = http.MultipartRequest('POST', Uri.parse('$_baseUrl$path'))
       ..headers.addAll(_headers())
       ..fields.addAll(fields)
@@ -77,12 +87,15 @@ class ApiClient {
           fieldName,
           bytes,
           filename: filename,
-          contentType: contentType == null
-              ? null
-              : MediaType.parse(contentType),
+          contentType: mediaType,
         ),
       );
-    return _execute(path, request);
+    // Upload multipart (seperti OCR struk via AI) butuh batas waktu lebih longgar.
+    return _execute(
+      path,
+      request,
+      requestTimeout: requestTimeout ?? const Duration(seconds: 60),
+    );
   }
 
   Future<dynamic> _send(
@@ -108,13 +121,17 @@ class ApiClient {
     };
   }
 
-  Future<dynamic> _execute(String path, http.BaseRequest request) async {
+  Future<dynamic> _execute(
+    String path,
+    http.BaseRequest request, {
+    Duration? requestTimeout,
+  }) async {
     final http.Response response;
     try {
       response = await _client
           .send(request)
           .then(http.Response.fromStream)
-          .timeout(timeout);
+          .timeout(requestTimeout ?? timeout);
     } on TimeoutException {
       throw const ApiException(
         'Server terlalu lama menjawab. Periksa koneksi lalu coba lagi.',

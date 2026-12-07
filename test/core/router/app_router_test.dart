@@ -204,7 +204,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Attar Rais'), findsOneWidget);
-    expect(find.text('@attarrais · attar@example.com'), findsOneWidget);
+    expect(find.text('@attarrais'), findsOneWidget);
+    expect(find.textContaining('attar@example.com'), findsNothing);
     expect(find.text('PREFERENSI MAKANANMU'), findsOneWidget);
     expect(find.text('DAPUR & LOKASI'), findsOneWidget);
     expect(find.byTooltip('Pengaturan'), findsOneWidget);

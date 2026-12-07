@@ -197,7 +197,7 @@ class _DashboardViewState extends State<_DashboardView> {
                       const SizedBox(height: 22),
                       _SectionTitleRow(
                         title: 'Rekomendasi Masakan',
-                        actionLabel: 'lihat semua',
+                        actionLabel: 'Lihat semua',
                         underlineAction: true,
                         onAction: () => _goTab(context, AppRoutes.resep),
                       ),
@@ -1113,7 +1113,7 @@ class _UrgentStockSection extends StatelessWidget {
           final batch = batches[index];
           final days = batch.daysLeft;
           final (label, tone) = days == null
-              ? ('Belum tahu', StatusPillTone.neutral)
+              ? ('Tanpa tanggal', StatusPillTone.neutral)
               : days < 0
               ? ('Kedaluwarsa', StatusPillTone.danger)
               : days == 0

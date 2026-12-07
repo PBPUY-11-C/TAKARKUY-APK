@@ -72,13 +72,16 @@ class PantryProvider extends ChangeNotifier {
     _notify();
   }
 
-  Future<void> load() async {
-    loading = true;
-    error = null;
-    _notify();
+  Future<void> load({bool silent = false}) async {
+    if (!silent || _items.isEmpty) {
+      loading = true;
+      error = null;
+      _notify();
+    }
     try {
       _items = await _repo.list();
       offline = false;
+      error = null;
       await _writeCache();
     } on ApiException catch (e) {
       // Hanya jatuh ke cache bila masalahnya koneksi; error server tetap ditampilkan.
@@ -86,7 +89,7 @@ class PantryProvider extends ChangeNotifier {
       if (cached != null) {
         _items = cached;
         offline = true;
-      } else {
+      } else if (!silent || _items.isEmpty) {
         error = e.message;
       }
     } finally {

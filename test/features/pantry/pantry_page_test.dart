@@ -159,7 +159,7 @@ Future<void> openPage(
 
 void main() {
   group('tampilan awal & filter pill', () {
-    testWidgets('menampilkan tombol Pindai Struk, Input Manual, Ide Menu, dan filter pill', (
+    testWidgets('menampilkan tombol Pindai Struk, Input Manual, Urutkan, dan 3 filter pill', (
       tester,
     ) async {
       await openPage(tester);
@@ -167,11 +167,13 @@ void main() {
       expect(find.text('Stok Dapur'), findsOneWidget);
       expect(find.text('Pindai Struk'), findsOneWidget);
       expect(find.text('Input Manual'), findsOneWidget);
-      expect(find.text('Ide Menu →'), findsOneWidget);
+      expect(find.text('Ide Menu →'), findsNothing);
+      expect(find.text('Riwayat'), findsNothing);
       expect(find.text('Semua (4)'), findsOneWidget);
       expect(find.text('Segera Habis (1)'), findsOneWidget);
       expect(find.text('Kedaluwarsa (1)'), findsOneWidget);
-      expect(find.text('Belum Tahu (1)'), findsOneWidget);
+      expect(find.text('Belum Tahu (1)'), findsNothing);
+      expect(find.text('Urutkan: Tanggal Kedaluwarsa'), findsOneWidget);
     });
 
     testWidgets('filter pill Segera Habis benar-benar menyaring daftar', (
@@ -188,42 +190,22 @@ void main() {
       expect(find.text('Susu Basi'), findsNothing);
     });
 
-    testWidgets('tombol urut berganti ke Nama A-Z lalu kembali', (tester) async {
+    testWidgets('tombol urut berganti ke Nama A–Z lalu kembali', (tester) async {
       await openPage(tester);
 
-      await tester.tap(find.textContaining('Urut:'));
+      expect(find.text('Kulkas (3)'), findsOneWidget);
+      expect(find.text('Freezer (0)'), findsOneWidget);
+      expect(find.text('Rak (1)'), findsOneWidget);
+      expect(find.text('Belum ada stok di sini'), findsOneWidget);
+
+      await tester.tap(find.textContaining('Urutkan:'));
       await tester.pump();
-      expect(find.text('Urut: Nama A-Z'), findsOneWidget);
+      expect(find.text('Urutkan: Nama A–Z'), findsOneWidget);
 
-      final bihun = tester.getTopLeft(find.text('Bihun')).dy;
+      // Di dalam bagian Kulkas, Daging Ayam di atas Jagung Manis saat urut A–Z.
       final dagingAyam = tester.getTopLeft(find.text('Daging Ayam')).dy;
-      expect(bihun, lessThan(dagingAyam));
-    });
-  });
-
-  group('fitur baru: Riwayat Stok & Ide Menu', () {
-    testWidgets('tombol Riwayat membuka sheet pergerakan stok', (tester) async {
-      await openPage(tester);
-
-      await tester.tap(find.text('Riwayat').first);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Riwayat Stok'), findsOneWidget);
-      expect(find.text('Masuk'), findsOneWidget);
-      expect(find.text('0 → 620'), findsOneWidget);
-    });
-
-    testWidgets('tombol Ide Menu membuka sheet rekomendasi resep dari stok', (
-      tester,
-    ) async {
-      await openPage(tester);
-
-      await tester.tap(find.text('Ide Menu →'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Ide Menu dari Stok'), findsOneWidget);
-      expect(find.text('Sup Ayam Jagung'), findsOneWidget);
-      expect(find.text('Semua bahan tersedia'), findsOneWidget);
+      final jagungManis = tester.getTopLeft(find.text('Jagung Manis')).dy;
+      expect(dagingAyam, lessThan(jagungManis));
     });
   });
 

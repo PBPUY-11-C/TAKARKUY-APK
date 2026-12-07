@@ -3,9 +3,9 @@ import 'package:takarkuy_apk/core/theme/app_colors.dart';
 
 import '../data/recipe_models.dart';
 
-/// Kartu visualisasi 4 makro gizi (Kalori, Protein, Karbohidrat, Lemak) dengan
-/// toggle tampilan Per Porsi vs Total, serta bar progres beranimasi `TweenAnimationBuilder`.
-class RecipeNutritionPanel extends StatefulWidget {
+/// Kartu visualisasi 4 makro gizi (Kalori, Protein, Karbohidrat, Lemak) per 1 porsi
+/// dengan bar progres beranimasi `TweenAnimationBuilder`.
+class RecipeNutritionPanel extends StatelessWidget {
   const RecipeNutritionPanel({
     super.key,
     required this.nutrition,
@@ -15,29 +15,20 @@ class RecipeNutritionPanel extends StatefulWidget {
   final RecipeNutrition nutrition;
   final int servings;
 
-  @override
-  State<RecipeNutritionPanel> createState() => _RecipeNutritionPanelState();
-}
-
-class _RecipeNutritionPanelState extends State<RecipeNutritionPanel> {
-  bool _perServing = true;
-
   // Acuan Angka Kecukupan Gizi (AKG) harian dewasa rata-rata Indonesia.
   static const _dailyCalories = 2150.0;
   static const _dailyProtein = 60.0;
   static const _dailyCarbs = 325.0;
   static const _dailyFat = 67.0;
 
-  double? _displayValue(double? total) {
+  double? _perServingValue(double? total) {
     if (total == null) return null;
-    final divisor = _perServing && widget.servings > 0 ? widget.servings : 1;
+    final divisor = servings > 0 ? servings : 1;
     return total / divisor;
   }
 
   @override
   Widget build(BuildContext context) {
-    final nutrition = widget.nutrition;
-
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -48,44 +39,34 @@ class _RecipeNutritionPanelState extends State<RecipeNutritionPanel> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          Row(
             children: [
-              Text(
-                'Estimasi Kandungan Gizi',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: AppColors.ink,
-                  fontWeight: FontWeight.w800,
+              Expanded(
+                child: Text(
+                  'Estimasi Gizi',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
-              SegmentedButton<bool>(
-                showSelectedIcon: false,
-                style: ButtonStyle(
-                  visualDensity: VisualDensity.compact,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  textStyle: WidgetStatePropertyAll(
-                    Theme.of(context).textTheme.labelMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.soft,
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+                child: Text(
+                  'Per 1 porsi',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.green,
                   ),
                 ),
-                segments: [
-                  const ButtonSegment<bool>(
-                    value: true,
-                    label: Text('Per porsi'),
-                  ),
-                  ButtonSegment<bool>(
-                    value: false,
-                    label: Text('Total (${widget.servings})'),
-                  ),
-                ],
-                selected: {_perServing},
-                onSelectionChanged: (selection) {
-                  setState(() => _perServing = selection.first);
-                },
               ),
             ],
           ),
@@ -99,7 +80,7 @@ class _RecipeNutritionPanelState extends State<RecipeNutritionPanel> {
             _MacroBarRow(
               label: 'Energi',
               unit: 'kkal',
-              value: _displayValue(nutrition.calories),
+              value: _perServingValue(nutrition.calories),
               dailyTarget: _dailyCalories,
               barColor: AppColors.green,
             ),
@@ -107,7 +88,7 @@ class _RecipeNutritionPanelState extends State<RecipeNutritionPanel> {
             _MacroBarRow(
               label: 'Protein',
               unit: 'g',
-              value: _displayValue(nutrition.protein),
+              value: _perServingValue(nutrition.protein),
               dailyTarget: _dailyProtein,
               barColor: AppColors.greenMid,
             ),
@@ -115,7 +96,7 @@ class _RecipeNutritionPanelState extends State<RecipeNutritionPanel> {
             _MacroBarRow(
               label: 'Karbohidrat',
               unit: 'g',
-              value: _displayValue(nutrition.carbs),
+              value: _perServingValue(nutrition.carbs),
               dailyTarget: _dailyCarbs,
               barColor: AppColors.green,
             ),
@@ -123,7 +104,7 @@ class _RecipeNutritionPanelState extends State<RecipeNutritionPanel> {
             _MacroBarRow(
               label: 'Lemak',
               unit: 'g',
-              value: _displayValue(nutrition.fat),
+              value: _perServingValue(nutrition.fat),
               dailyTarget: _dailyFat,
               barColor: AppColors.warn,
             ),
