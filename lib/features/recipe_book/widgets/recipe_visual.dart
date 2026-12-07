@@ -305,6 +305,8 @@ class RecipeVisual extends StatelessWidget {
         Image.network(
           resolved.imageUrl!,
           fit: BoxFit.cover,
+          cacheWidth: compact ? 480 : 1200,
+          filterQuality: FilterQuality.medium,
           errorBuilder: (_, _, _) => artwork,
         ),
         if (!compact && resolved.isIllustrative)
