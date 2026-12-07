@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import 'package:takarkuy_apk/core/api/api_client.dart';
-import 'package:takarkuy_apk/core/router/app_navigation.dart';
 import 'package:takarkuy_apk/core/router/app_router.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
 import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
@@ -18,9 +17,7 @@ import 'providers/pantry_provider.dart';
 import 'screens/edit_item.dart';
 import 'screens/input_manual.dart';
 import 'screens/scan_receipt.dart';
-import 'widgets/movements_sheet.dart';
 import 'widgets/pantry_card.dart';
-import 'widgets/pantry_recipes_sheet.dart';
 import 'widgets/search_modal.dart';
 
 // Model & enum pindah ke data/pantry_models.dart; export ini menjaga import lama tetap jalan.
@@ -59,7 +56,27 @@ class _PantryView extends StatefulWidget {
 }
 
 class _PantryViewState extends State<_PantryView> {
+  static const _visibleFilters = [
+    StockFilter.all,
+    StockFilter.expiringSoon,
+    StockFilter.expired,
+  ];
+
   String? _expandedId;
+  bool? _wasVisible;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = TickerMode.valuesOf(context).enabled;
+    if (_wasVisible == false && visible) {
+      final pantry = context.read<PantryProvider>();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) pantry.load(silent: true);
+      });
+    }
+    _wasVisible = visible;
+  }
 
   void _showActionError(PantryProvider pantry) {
     final message = pantry.actionError;
@@ -177,22 +194,6 @@ class _PantryViewState extends State<_PantryView> {
     if (ok && mounted) showAppSnackBar(context, 'Bahan ditambahkan');
   }
 
-  void _openMovements(PantryProvider pantry, PantryItem item) {
-    showPantryMovementsSheet(
-      context,
-      itemName: item.name,
-      loadMovements: () => pantry.loadMovements(item.id),
-    );
-  }
-
-  void _openRecipeIdeas(PantryProvider pantry) {
-    showPantryRecipesSheet(
-      context,
-      loadRecipes: (servings) => pantry.loadRecipeMatches(servings: servings),
-      onSelectRecipe: (code) => openRoute(context, AppRoutes.resepDetail(code)),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final pantry = context.watch<PantryProvider>();
@@ -266,46 +267,22 @@ class _PantryViewState extends State<_PantryView> {
               const SizedBox(height: 12),
               _filterPills(pantry),
               const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: pantry.toggleSort,
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 42),
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                      ),
-                      icon: const Icon(Icons.swap_vert, size: 18),
-                      label: Text(
-                        'Urut: ${pantry.sort.label}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
+              OutlinedButton.icon(
+                onPressed: pantry.toggleSort,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 42),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                ),
+                icon: const Icon(Icons.swap_vert, size: 18),
+                label: Text(
+                  'Urutkan: ${pantry.sort.label}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
                   ),
-                  const SizedBox(width: 10),
-                  FilledButton.tonalIcon(
-                    onPressed: () => _openRecipeIdeas(pantry),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.soft,
-                      foregroundColor: AppColors.green,
-                      minimumSize: const Size(0, 42),
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                    ),
-                    icon: const Icon(Icons.auto_awesome_outlined, size: 18),
-                    label: const Text(
-                      'Ide Menu →',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
               const SizedBox(height: 14),
               _countRow(items.length),
@@ -374,7 +351,6 @@ class _PantryViewState extends State<_PantryView> {
                                     : it.id,
                               ),
                               onEdit: () => _edit(it),
-                              onMovements: () => _openMovements(pantry, it),
                             ),
                           ),
                         ),
@@ -428,7 +404,6 @@ class _PantryViewState extends State<_PantryView> {
         items: pantry.items,
         today: pantry.today,
         onEdit: _edit,
-        onMovements: (it) => _openMovements(pantry, it),
       ),
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: 16, vertical: 13),
@@ -452,11 +427,11 @@ class _PantryViewState extends State<_PantryView> {
     scrollDirection: Axis.horizontal,
     child: Row(
       children: [
-        for (var i = 0; i < StockFilter.values.length; i++) ...[
+        for (var i = 0; i < _visibleFilters.length; i++) ...[
           if (i > 0) const SizedBox(width: 8),
           Builder(
             builder: (_) {
-              final f = StockFilter.values[i];
+              final f = _visibleFilters[i];
               final selected = pantry.filter == f;
               final count = pantry.countFor(f);
               return ChoiceChip(

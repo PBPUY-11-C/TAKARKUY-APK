@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 
 import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/features/recipe_book/data/recipe_models.dart';
+import 'package:takarkuy_apk/features/recipe_book/widgets/recipe_visual.dart';
 
 import '../data/dashboard_models.dart';
 
@@ -37,7 +40,8 @@ class DashboardProvider extends ChangeNotifier {
         suggestions = const [];
       }
       try {
-        recommendedRecipes = await _repo.fetchRecommendedRecipes(servings: 2);
+        final rawRecipes = await _repo.fetchRecommendedRecipes(servings: 2);
+        recommendedRecipes = _pickRandomUnique(rawRecipes);
       } on ApiException {
         recommendedRecipes = const [];
       }
@@ -49,6 +53,38 @@ class DashboardProvider extends ChangeNotifier {
       loading = false;
       _notify();
     }
+  }
+
+  static List<RecipeSummary> _pickRandomUnique(List<RecipeSummary> source) {
+    final seenCodes = <String>{};
+    final seenNames = <String>{};
+    final withPhoto = <RecipeSummary>[];
+    final withoutPhoto = <RecipeSummary>[];
+
+    for (final item in source) {
+      final codeKey = item.recipeCode.trim().toLowerCase();
+      final nameKey = item.name.trim().toLowerCase();
+      if (codeKey.isEmpty ||
+          !seenCodes.add(codeKey) ||
+          !seenNames.add(nameKey)) {
+        continue;
+      }
+      final visual = resolveRecipeVisual(
+        recipeName: item.name,
+        mealType: item.mealType,
+        apiPhoto: item.photo,
+      );
+      if (visual.hasPhoto) {
+        withPhoto.add(item);
+      } else {
+        withoutPhoto.add(item);
+      }
+    }
+
+    final rng = math.Random();
+    withPhoto.shuffle(rng);
+    withoutPhoto.shuffle(rng);
+    return [...withPhoto, ...withoutPhoto];
   }
 
   void _notify() {

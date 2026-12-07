@@ -148,8 +148,8 @@ enum StockFilter {
 }
 
 enum StockSort {
-  expiry('Segera kedaluwarsa'),
-  name('Nama A-Z');
+  expiry('Tanggal Kedaluwarsa'),
+  name('Nama A–Z');
 
   const StockSort(this.label);
   final String label;

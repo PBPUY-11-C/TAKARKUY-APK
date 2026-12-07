@@ -164,25 +164,69 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
       widget.repository ??
       PantryRepository(context.read<ApiClient?>() ?? ApiClient());
 
-  String _mimeForFilename(String filename) {
+  String _mimeForBytes(List<int> bytes, String filename) {
+    if (bytes.length >= 8 &&
+        bytes[0] == 0x89 &&
+        bytes[1] == 0x50 &&
+        bytes[2] == 0x4E &&
+        bytes[3] == 0x47) {
+      return 'image/png';
+    }
+    if (bytes.length >= 12 &&
+        bytes[0] == 0x52 &&
+        bytes[1] == 0x49 &&
+        bytes[2] == 0x46 &&
+        bytes[3] == 0x46 &&
+        bytes[8] == 0x57 &&
+        bytes[9] == 0x45 &&
+        bytes[10] == 0x42 &&
+        bytes[11] == 0x50) {
+      return 'image/webp';
+    }
+    if (bytes.length >= 3 &&
+        bytes[0] == 0xFF &&
+        bytes[1] == 0xD8 &&
+        bytes[2] == 0xFF) {
+      return 'image/jpeg';
+    }
     final lower = filename.toLowerCase();
     if (lower.endsWith('.png')) return 'image/png';
     if (lower.endsWith('.webp')) return 'image/webp';
     return 'image/jpeg';
   }
 
+  String _safeFilename(String rawName, String mime) {
+    final trimmed = rawName.trim();
+    if (trimmed.isNotEmpty && trimmed.contains('.')) return trimmed;
+    final ext = switch (mime) {
+      'image/png' => '.png',
+      'image/webp' => '.webp',
+      _ => '.jpg',
+    };
+    return trimmed.isEmpty ? 'struk$ext' : '$trimmed$ext';
+  }
+
   Future<PickedReceiptPhoto?> _defaultPickPhoto(ImageSource source) async {
     try {
       final picked = await _imagePicker.pickImage(
         source: source,
-        imageQuality: 90,
+        imageQuality: 85,
+        maxWidth: 1600,
       );
       if (picked == null) return null;
       final bytes = await picked.readAsBytes();
+      final rawMime = picked.mimeType?.trim();
+      final mime =
+          (rawMime != null &&
+              (rawMime == 'image/jpeg' ||
+                  rawMime == 'image/png' ||
+                  rawMime == 'image/webp'))
+          ? rawMime
+          : _mimeForBytes(bytes, picked.name);
       return (
         bytes: bytes,
-        filename: picked.name.isEmpty ? 'struk.jpg' : picked.name,
-        contentType: picked.mimeType ?? _mimeForFilename(picked.name),
+        filename: _safeFilename(picked.name, mime),
+        contentType: mime,
       );
     } on Object {
       return null;
@@ -213,10 +257,11 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
       try {
         final file = await controller.takePicture();
         final bytes = await file.readAsBytes();
+        final mime = _mimeForBytes(bytes, file.name);
         await _processPhoto((
           bytes: bytes,
-          filename: file.name.isEmpty ? 'struk.jpg' : file.name,
-          contentType: _mimeForFilename(file.name),
+          filename: _safeFilename(file.name, mime),
+          contentType: mime,
         ));
         return;
       } on Object {
@@ -279,6 +324,13 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
     } on ApiException catch (e) {
       if (!mounted) return;
       showAppSnackBar(context, e.message, error: true);
+    } on Object {
+      if (!mounted) return;
+      showAppSnackBar(
+        context,
+        'Gagal memindai struk. Pastikan format foto JPG, PNG, atau WebP lalu coba lagi.',
+        error: true,
+      );
     } finally {
       if (mounted) setState(() => _scanning = false);
     }
@@ -390,6 +442,13 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
     } on ApiException catch (e) {
       if (!mounted) return;
       showAppSnackBar(context, e.message, error: true);
+    } on Object {
+      if (!mounted) return;
+      showAppSnackBar(
+        context,
+        'Gagal memindai struk. Pastikan format foto JPG, PNG, atau WebP lalu coba lagi.',
+        error: true,
+      );
     } finally {
       if (mounted) setState(() => _saving = false);
     }

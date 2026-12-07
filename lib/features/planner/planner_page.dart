@@ -49,9 +49,23 @@ class _PlannerViewState extends State<_PlannerView> {
 
   final _debouncer = Debouncer();
   bool _wide = false;
+  bool? _wasVisible;
 
   /// Rencana yang terbuka di panel kanan saat tampilan lebar.
   String? _selected;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = TickerMode.valuesOf(context).enabled;
+    if (_wasVisible == false && visible) {
+      final planner = context.read<PlannerProvider>();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) planner.load(silent: true);
+      });
+    }
+    _wasVisible = visible;
+  }
 
   @override
   void dispose() {

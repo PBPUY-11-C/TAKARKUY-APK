@@ -24,12 +24,27 @@ class AccountProfilePage extends StatefulWidget {
 }
 
 class _AccountProfilePageState extends State<AccountProfilePage> {
+  bool? _wasVisible;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) context.read<AuthState>().loadProfile();
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = TickerMode.valuesOf(context).enabled;
+    if (_wasVisible == false && visible) {
+      final auth = context.read<AuthState>();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && auth.isAuthenticated) auth.loadProfile();
+      });
+    }
+    _wasVisible = visible;
   }
 
   Future<void> _logout() async {
@@ -154,7 +169,6 @@ class _ProfileSummary extends StatelessWidget {
     final preferences = profile['preferences'] as Map? ?? const {};
     List list(String key) => preferences[key] as List? ?? const [];
     final username = profile['username']?.toString() ?? '';
-    final email = profile['email']?.toString() ?? '';
     final name = profile['full_name']?.toString().trim() ?? '';
     final avoided = [
       for (final item in list('avoided_ingredients'))
@@ -217,15 +231,14 @@ class _ProfileSummary extends StatelessWidget {
               fontWeight: FontWeight.w800,
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            [
-              if (username.isNotEmpty) '@$username',
-              if (email.isNotEmpty) email,
-            ].join(' · '),
-            textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.muted, fontSize: 14),
-          ),
+          if (username.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              '@$username',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.muted, fontSize: 14),
+            ),
+          ],
           const SizedBox(height: 20),
           TakarCard(
             padding: const EdgeInsets.symmetric(vertical: 14),

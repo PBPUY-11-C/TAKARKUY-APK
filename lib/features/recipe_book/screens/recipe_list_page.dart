@@ -56,7 +56,24 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
   final _searchController = TextEditingController();
   final _debouncer = Debouncer(delay: const Duration(milliseconds: 350));
   bool _isWide = false;
+  bool? _wasVisible;
   String? _selectedCode;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = TickerMode.valuesOf(context).enabled;
+    if (_wasVisible == false && visible) {
+      final provider = context.read<RecipeBookProvider>();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          provider.loadRecipes();
+          provider.loadFavorites();
+        }
+      });
+    }
+    _wasVisible = visible;
+  }
 
   @override
   void dispose() {
