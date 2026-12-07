@@ -56,7 +56,7 @@ class _DashboardViewState extends State<_DashboardView> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final visible = TickerMode.of(context);
+    final visible = TickerMode.valuesOf(context).enabled;
     if (_wasVisible == false && visible) {
       final provider = context.read<DashboardProvider>();
       WidgetsBinding.instance.addPostFrameCallback((_) {
