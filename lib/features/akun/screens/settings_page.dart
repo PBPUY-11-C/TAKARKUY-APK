@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import 'package:takarkuy_apk/core/theme/app_appearance.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/widgets/takar_aurora_background.dart';
 import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
 import 'package:takarkuy_apk/core/widgets/takar_card.dart';
 
@@ -43,7 +44,9 @@ class SettingsPage extends StatelessWidget {
       ),
       (Icons.lock_outline, AccountSetting.password, 'Keamanan Akun'),
     ];
-    return Scaffold(
+    return TakarAuroraBackground(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
@@ -122,6 +125,7 @@ class SettingsPage extends StatelessWidget {
           ],
         ),
       ),
+    ),
     );
   }
 }

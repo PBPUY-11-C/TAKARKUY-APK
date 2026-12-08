@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/widgets/takar_aurora_background.dart';
 import 'package:takarkuy_apk/core/widgets/takar_card.dart';
 import 'package:takarkuy_apk/features/akun/data/auth_state.dart';
 
@@ -89,8 +90,9 @@ class _CreatePlanViewState extends State<_CreatePlanView> {
   @override
   Widget build(BuildContext context) {
     final form = context.watch<CreatePlanProvider>();
-    return Scaffold(
-      backgroundColor: AppColors.canvas,
+    return TakarAuroraBackground(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         titleSpacing: 8,
         title: const Text('Buat Rencana'),
@@ -341,6 +343,7 @@ class _CreatePlanViewState extends State<_CreatePlanView> {
           ),
         ),
       ),
+    ),
     );
   }
 }

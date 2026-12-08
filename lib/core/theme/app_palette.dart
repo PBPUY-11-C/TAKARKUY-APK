@@ -27,6 +27,9 @@ class AppPalette {
     required this.nutritionRings,
     required this.nutritionRingTracks,
     required this.cardShadow,
+    required this.auroraTopRight,
+    required this.auroraTopLeft,
+    required this.auroraBottom,
   });
 
   final Brightness brightness;
@@ -52,6 +55,9 @@ class AppPalette {
   final List<Color> nutritionRings;
   final List<Color> nutritionRingTracks;
   final BoxShadow cardShadow;
+  final Color auroraTopRight;
+  final Color auroraTopLeft;
+  final Color auroraBottom;
 
   static const light = AppPalette(
     brightness: Brightness.light,
@@ -92,6 +98,9 @@ class AppPalette {
       blurRadius: 18,
       offset: Offset(0, 6),
     ),
+    auroraTopRight: Color(0xFFBEEBD2),
+    auroraTopLeft: Color(0xFFE0F79A),
+    auroraBottom: Color(0xFFD2F0E5),
   );
 
   /// Mode gelap: `green` menjadi mint terang (teks/ikon/tombol) dan `surface` gelap
@@ -134,5 +143,8 @@ class AppPalette {
       blurRadius: 18,
       offset: Offset(0, 6),
     ),
+    auroraTopRight: Color(0xFF174A37),
+    auroraTopLeft: Color(0xFF2D4314),
+    auroraBottom: Color(0xFF11352D),
   );
 }

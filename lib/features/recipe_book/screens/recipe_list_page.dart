@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/router/app_router.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/widgets/takar_aurora_background.dart';
 import 'package:takarkuy_apk/core/theme/app_theme.dart';
 import 'package:takarkuy_apk/core/utils/debouncer.dart';
 import 'package:takarkuy_apk/core/utils/format_utils.dart';
@@ -167,8 +168,9 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
     final hasExtraFilter =
         provider.query.stock != null || provider.query.maxPrice != null;
 
-    return Scaffold(
-      backgroundColor: AppColors.canvas,
+    return TakarAuroraBackground(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         automaticallyImplyLeading: false,
         title: const Text(
@@ -238,6 +240,7 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
           );
         },
       ),
+    ),
     );
   }
 

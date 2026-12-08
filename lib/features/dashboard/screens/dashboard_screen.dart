@@ -8,6 +8,7 @@ import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/router/app_navigation.dart';
 import 'package:takarkuy_apk/core/router/app_router.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/widgets/takar_aurora_background.dart';
 import 'package:takarkuy_apk/core/utils/format_utils.dart';
 import 'package:takarkuy_apk/core/widgets/async_state_view.dart';
 import 'package:takarkuy_apk/core/widgets/brand_avatar.dart';
@@ -123,7 +124,9 @@ class _DashboardViewState extends State<_DashboardView> {
     final firstName = rawName.split(RegExp(r'\s+')).first;
     final avatarKey = auth?.profile?['avatar'] as String?;
 
-    return Scaffold(
+    return TakarAuroraBackground(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: AsyncStateView(
           loading: dashboard.loading,
@@ -222,6 +225,7 @@ class _DashboardViewState extends State<_DashboardView> {
           },
         ),
       ),
+    ),
     );
   }
 }

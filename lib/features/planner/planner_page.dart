@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/router/app_router.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/widgets/takar_aurora_background.dart';
 import 'package:takarkuy_apk/core/theme/app_theme.dart';
 import 'package:takarkuy_apk/core/utils/debouncer.dart';
 import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
@@ -130,8 +131,9 @@ class _PlannerViewState extends State<_PlannerView> {
       });
     }
     final plans = planner.visiblePlans;
-    return Scaffold(
-      backgroundColor: AppColors.canvas,
+    return TakarAuroraBackground(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         bottom: false,
         child: LayoutBuilder(
@@ -172,6 +174,7 @@ class _PlannerViewState extends State<_PlannerView> {
           },
         ),
       ),
+    ),
     );
   }
 

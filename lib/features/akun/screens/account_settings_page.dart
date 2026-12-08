@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/widgets/takar_aurora_background.dart';
 import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
 import 'package:takarkuy_apk/core/widgets/brand_avatar.dart';
 import 'package:takarkuy_apk/core/widgets/motion.dart';
@@ -604,7 +605,9 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
   Widget build(BuildContext context) {
     final isPreferences = _setting == AccountSetting.preferences;
     final enabled = !_saving && !_conflict;
-    return Scaffold(
+    return TakarAuroraBackground(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
       bottomNavigationBar: isPreferences ? SafeArea(child: _changeBar()) : null,
       body: SafeArea(
         child: Form(
@@ -711,6 +714,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
           ),
         ),
       ),
+    ),
     );
   }
 }

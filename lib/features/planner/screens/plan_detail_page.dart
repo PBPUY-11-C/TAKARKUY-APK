@@ -5,6 +5,7 @@ import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/router/app_navigation.dart';
 import 'package:takarkuy_apk/core/router/app_router.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/widgets/takar_aurora_background.dart';
 import 'package:takarkuy_apk/core/theme/app_theme.dart';
 import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
 import 'package:takarkuy_apk/core/widgets/async_state_view.dart';
@@ -213,8 +214,9 @@ class _PlanDetailScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final detail = context.watch<PlanDetailProvider>();
     final plan = detail.plan;
-    return Scaffold(
-      backgroundColor: AppColors.canvas,
+    return TakarAuroraBackground(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         titleSpacing: 8,
         leadingWidth: 62,
@@ -343,6 +345,7 @@ class _PlanDetailScaffold extends StatelessWidget {
                 ),
               ),
             ),
+    ),
     );
   }
 }
