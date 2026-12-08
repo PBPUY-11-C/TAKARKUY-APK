@@ -74,7 +74,7 @@ void main() {
       expect(requests.single.url.queryParameters, {'region': 'Depok'});
       expect(find.text('Pasar Kemiri Muka'), findsOneWidget);
       expect(find.text('OpenStreetMap'), findsOneWidget);
-      expect(find.text('Terdekat · 1.2 km'), findsOneWidget);
+      expect(find.text('Terdekat - 1.2 km'), findsOneWidget);
 
       await tester.drag(find.byType(ListView), const Offset(0, -300));
       await tester.pumpAndSettle();

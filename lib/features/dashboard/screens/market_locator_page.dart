@@ -754,7 +754,7 @@ class _MarketPlaceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final badgeLabel = place.distanceLabel.isNotEmpty
-        ? (isClosest ? 'Terdekat · ${place.distanceLabel}' : place.distanceLabel)
+        ? (isClosest ? 'Terdekat - ${place.distanceLabel}' : place.distanceLabel)
         : (place.region.isNotEmpty ? place.region : 'Pasar');
 
     final subtitle = place.address.isNotEmpty

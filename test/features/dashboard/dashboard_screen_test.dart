@@ -321,7 +321,7 @@ void main() {
     ) async {
       await tester.pumpWidget(const TakarKuyApp());
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Mulai Sekarang →'));
+      await tester.tap(find.text('Mulai Sekarang'));
       await tester.pumpAndSettle();
       expect(find.text('Masak hemat mulai dari dapurmu'), findsOneWidget);
 
@@ -337,7 +337,7 @@ void main() {
 
       await tester.tap(find.byTooltip('Kembali'));
       await tester.pumpAndSettle();
-      expect(find.text('Mulai Sekarang →'), findsOneWidget);
+      expect(find.text('Mulai Sekarang'), findsOneWidget);
     });
   });
 

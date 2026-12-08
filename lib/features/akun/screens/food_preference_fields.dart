@@ -46,8 +46,8 @@ String preferenceSubtitle(Map? preferences) {
     preferences?['targets'] as List? ?? const [],
   );
   final allergens = (preferences?['allergens'] as List? ?? const []).length;
-  return '${targets.isEmpty ? 'Belum diatur' : joinNames(targets)} · '
-      '${preferences?['servings'] ?? 1} Orang · $allergens Alergi';
+  return '${targets.isEmpty ? 'Belum diatur' : joinNames(targets)} - '
+      '${preferences?['servings'] ?? 1} Orang - $allergens Alergi';
 }
 
 /// Isian preferensi makanan: pratinjau langsung, kartu pilihan, alergi, dan bahan dihindari.
@@ -118,7 +118,7 @@ class _FoodPreferenceFieldsState extends State<FoodPreferenceFields> {
       if (meals.isNotEmpty) meals.join(', '),
       avoid.isEmpty ? 'Tanpa pantangan' : 'Bebas ${joinNames(avoid)}',
       'Halal',
-    ].join(' · ');
+    ].join(' - ');
   }
 
   Widget _section(

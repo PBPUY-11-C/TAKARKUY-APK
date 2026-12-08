@@ -101,11 +101,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Bar bawah lengket: Estimasi Biaya kiri, satu tombol pill lebar Sudah Masak kanan (tanpa Mode Masak).
+      // Bar bawah lengket: menampilkan Estimasi Biaya (tanpa Mode Masak maupun Sudah Masak).
       expect(find.text('Estimasi Biaya'), findsOneWidget);
       expect(find.text('Rp 26.000'), findsOneWidget);
       expect(find.text('Mode Masak'), findsNothing);
-      expect(find.text('Sudah Masak'), findsOneWidget);
+      expect(find.text('Sudah Masak'), findsNothing);
       expect(find.textContaining('Foto:'), findsNothing);
 
       final servingsField = find.byKey(const ValueKey('recipe-servings-input'));

@@ -172,7 +172,7 @@ void main() {
         }
         expect(
           find.text(
-            'Menu Tinggi Protein · 4 Orang · Sarapan, Siang · Bebas Telur & Tempe · Halal',
+            'Menu Tinggi Protein - 4 Orang - Sarapan, Siang - Bebas Telur & Tempe - Halal',
           ),
           findsOneWidget,
         );
@@ -254,7 +254,7 @@ void main() {
       expect(find.byType(AccountSettingsPage), findsOneWidget);
       expect(find.text('Muat ulang profil'), findsNothing);
       expect(find.textContaining('perubahan'), findsNothing);
-      expect(find.textContaining('Rendah Kalori ·'), findsOneWidget);
+      expect(find.textContaining('Rendah Kalori -'), findsOneWidget);
 
       await tapText(tester, 'Malam');
       await tapText(tester, 'Simpan');
@@ -377,7 +377,7 @@ void main() {
     expect(find.text('Pilih minimal satu waktu makan.'), findsOneWidget);
     // Pilihan terakhir tetap aktif sehingga tidak ada perubahan untuk disimpan.
     expect(find.textContaining('perubahan'), findsNothing);
-    expect(find.textContaining('Seimbang ·'), findsOneWidget);
+    expect(find.textContaining('Seimbang -'), findsOneWidget);
     expect(requests, isEmpty);
   });
 

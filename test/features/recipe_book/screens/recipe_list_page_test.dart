@@ -166,16 +166,16 @@ void main() {
 
       expect(find.byType(RecipeGridCard), findsNWidgets(3));
       expect(find.text('Asam Padeh Ikan Tongkol'), findsOneWidget);
-      expect(find.text('Makan Siang · Rp 26.500'), findsOneWidget);
+      expect(find.text('Makan Siang - Rp 26.500'), findsOneWidget);
       expect(find.text('butuh 3 bahan tambahan'), findsOneWidget);
       expect(find.byIcon(Icons.add_circle), findsOneWidget);
       // Tidak ada hamburger drawer (navigasi memakai FloatingPillNavBar global).
       expect(find.byIcon(Icons.menu), findsNothing);
       // Harga null tidak berubah menjadi Rp 0.
-      expect(find.text('Sarapan · Harga belum tersedia'), findsOneWidget);
+      expect(find.text('Sarapan - Harga belum tersedia'), findsOneWidget);
       expect(find.text('Stok belum dicek'), findsNothing);
-      expect(find.text('Lihat resep →'), findsOneWidget);
-      expect(find.text('Makan Malam · Rp 9.000'), findsOneWidget);
+      expect(find.text('Lihat resep'), findsOneWidget);
+      expect(find.text('Makan Malam - Rp 9.000'), findsOneWidget);
       expect(find.text('Semua bahan tersedia'), findsOneWidget);
       expect(find.byIcon(Icons.check_circle), findsOneWidget);
 
@@ -303,7 +303,7 @@ void main() {
     // Foto kartu daftar dan foto hero detail memakai tag Hero yang sama.
     expect(
       find.descendant(
-        of: find.byType(RecipeGridCard).first,
+        of: find.byType(RecipeGridCard),
         matching: _heroTag('RCP-01'),
       ),
       findsOneWidget,
@@ -382,13 +382,12 @@ void main() {
   );
 
   testWidgets(
-    'Tablet: Sudah Masak di panel kanan memuat ulang riwayat di daftar',
+    'Tablet: panel kanan menampilkan Estimasi Biaya tanpa tombol Sudah Masak',
     (tester) async {
       final view =
           TestWidgetsFlutterBinding.instance.platformDispatcher.views.first;
       view.physicalSize = const Size(2400, 1600);
       view.devicePixelRatio = 2;
-      var historyCalls = 0;
 
       final client = MockClient((request) async {
         final path = request.url.path;
@@ -397,23 +396,12 @@ void main() {
           return _json(_detailResponse('RCP-01'));
         }
         if (path == '/api/recipes/favorites/') return _json([]);
-        if (path == '/api/recipes/cook/preview/') {
-          return _json({'name': 'Asam Padeh Ikan Tongkol', 'complete': true});
-        }
-        if (path == '/api/recipes/cook/') {
-          return _json({
-            'history_id': 5,
-            'name': 'Asam Padeh Ikan Tongkol',
-            'consumed': [],
-          }, 201);
-        }
         if (path == '/api/recipes/history/') {
-          historyCalls++;
           return _json({
-            'count': historyCalls - 1,
+            'count': 0,
             'page': 1,
             'has_next': false,
-            'week_count': historyCalls - 1,
+            'week_count': 0,
             'results': [],
           });
         }
@@ -423,18 +411,9 @@ void main() {
       await openRecipeBook(tester, client);
       await tester.tap(find.text('Asam Padeh Ikan Tongkol'));
       await tester.pumpAndSettle();
-      final before = historyCalls;
 
-      await tester.tap(find.text('Sudah Masak'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Periksa Pemakaian Stok'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Lanjut Konfirmasi'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Konfirmasi Masak'));
-      await tester.pumpAndSettle();
-
-      expect(historyCalls, before + 1);
+      expect(find.text('Estimasi Biaya'), findsOneWidget);
+      expect(find.text('Sudah Masak'), findsNothing);
     },
   );
 

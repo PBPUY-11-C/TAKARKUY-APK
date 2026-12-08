@@ -38,13 +38,13 @@ void main() {
   final today = DateTime(2026, 11, 23);
 
   group('PantryCard (order-card style)', () {
-    testWidgets('menampilkan ringkasan: nama, kategori/lokasi, pill status, jumlah, Ubah', (
+    testWidgets('menampilkan ringkasan: nama, pill status, jumlah, Ubah tanpa subjudul kategori/lokasi', (
       tester,
     ) async {
       await tester.pumpWidget(cardHost(onMovements: () {}));
 
       expect(find.text('Daging Ayam'), findsOneWidget);
-      expect(find.text('Daging & Seafood · Kulkas'), findsOneWidget);
+      expect(find.text('Daging & Seafood · Kulkas'), findsNothing);
       expect(find.text('1 hari lagi'), findsOneWidget);
       expect(find.text('620 gram (g)'), findsOneWidget);
       expect(find.text('Riwayat'), findsOneWidget);

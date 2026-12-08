@@ -159,7 +159,7 @@ Future<void> openPage(
 
 void main() {
   group('tampilan awal & filter pill', () {
-    testWidgets('menampilkan tombol Pindai Struk, Input Manual, Urutkan, dan 3 filter pill', (
+    testWidgets('menampilkan tombol Pindai Struk, Input Manual, Urutkan, dan 2 filter pill', (
       tester,
     ) async {
       await openPage(tester);
@@ -170,24 +170,26 @@ void main() {
       expect(find.text('Ide Menu →'), findsNothing);
       expect(find.text('Riwayat'), findsNothing);
       expect(find.text('Semua (4)'), findsOneWidget);
-      expect(find.text('Segera Habis (1)'), findsOneWidget);
+      expect(find.text('Segera Habis (1)'), findsNothing);
       expect(find.text('Kedaluwarsa (1)'), findsOneWidget);
       expect(find.text('Belum Tahu (1)'), findsNothing);
       expect(find.text('Urutkan: Tanggal Kedaluwarsa'), findsOneWidget);
+      expect(find.text('Buang'), findsOneWidget);
     });
 
-    testWidgets('filter pill Segera Habis benar-benar menyaring daftar', (
+    testWidgets('filter pill Kedaluwarsa benar-benar menyaring daftar', (
       tester,
     ) async {
       await openPage(tester);
 
-      await tester.tap(find.text('Segera Habis (1)'));
+      await tester.tap(find.text('Kedaluwarsa (1)'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Daging Ayam'), findsOneWidget);
+      expect(find.text('Susu Basi'), findsOneWidget);
+      expect(find.text('Buang'), findsOneWidget);
+      expect(find.text('Daging Ayam'), findsNothing);
       expect(find.text('Jagung Manis'), findsNothing);
       expect(find.text('Bihun'), findsNothing);
-      expect(find.text('Susu Basi'), findsNothing);
     });
 
     testWidgets('tombol urut berganti ke Nama A–Z lalu kembali', (tester) async {
@@ -251,7 +253,7 @@ void main() {
 
   group('motion (Wave 3)', () {
     const allList = ValueKey(StockFilter.all);
-    const soonList = ValueKey(StockFilter.expiringSoon);
+    const expiredList = ValueKey(StockFilter.expired);
 
     testWidgets('setiap PantryCard dibungkus StaggeredFadeSlide', (
       tester,
@@ -269,26 +271,26 @@ void main() {
     testWidgets('ganti filter memudar silang lalu tenang', (tester) async {
       await openPage(tester);
 
-      await tester.tap(find.text('Segera Habis (1)'));
+      await tester.tap(find.text('Kedaluwarsa (1)'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 80));
       expect(find.byKey(allList), findsOneWidget); // daftar lama sedang keluar
-      expect(find.byKey(soonList), findsOneWidget);
+      expect(find.byKey(expiredList), findsOneWidget);
 
       await tester.pumpAndSettle();
       expect(find.byKey(allList), findsNothing);
-      expect(find.byKey(soonList), findsOneWidget);
+      expect(find.byKey(expiredList), findsOneWidget);
       expect(find.text('Jagung Manis'), findsNothing);
     });
 
     testWidgets('gerakan dikurangi: filter langsung berganti', (tester) async {
       await openPage(tester, reduced: true);
 
-      await tester.tap(find.text('Segera Habis (1)'));
+      await tester.tap(find.text('Kedaluwarsa (1)'));
       await tester.pump();
       await tester.pump();
       expect(find.byKey(allList), findsNothing);
-      expect(find.byKey(soonList), findsOneWidget);
+      expect(find.byKey(expiredList), findsOneWidget);
       expect(
         find.descendant(
           of: find.byType(StaggeredFadeSlide),

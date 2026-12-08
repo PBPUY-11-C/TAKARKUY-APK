@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -179,21 +181,23 @@ class _DashboardViewState extends State<_DashboardView> {
                               _pushSub(context, AppRoutes.markets),
                         ),
                       ),
-                      const SizedBox(height: 22),
-                      _SectionTitleRow(
-                        title: 'Segera Digunakan',
-                        actionLabel: 'Pantry →',
-                        onAction: () => _goTab(context, AppRoutes.pantry),
-                      ),
-                      const SizedBox(height: 10),
-                      StaggeredFadeSlide(
-                        index: 2,
-                        child: _UrgentStockSection(
-                          batches: data.stockGroups.urgent,
-                          onOpenPantry: () =>
-                              _goTab(context, AppRoutes.pantry),
+                      if (data.stockGroups.urgent.isNotEmpty) ...[
+                        const SizedBox(height: 22),
+                        _SectionTitleRow(
+                          title: 'Segera Digunakan',
+                          actionLabel: 'Pantry',
+                          onAction: () => _goTab(context, AppRoutes.pantry),
                         ),
-                      ),
+                        const SizedBox(height: 10),
+                        StaggeredFadeSlide(
+                          index: 2,
+                          child: _UrgentStockSection(
+                            batches: data.stockGroups.urgent,
+                            onOpenPantry: () =>
+                                _goTab(context, AppRoutes.pantry),
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 22),
                       _SectionTitleRow(
                         title: 'Rekomendasi Masakan',
@@ -240,12 +244,7 @@ class _DashboardHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dateText = today == null
-        ? 'Hari ini'
-        : _formatIndoShortDate(today!);
-    final planNote = activePlanCount > 0
-        ? '$activePlanCount rencana aktif'
-        : 'Belum ada rencana aktif';
+    final dateText = _formatIndoFullDate(today ?? DateTime.now());
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -269,11 +268,11 @@ class _DashboardHeader extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                '$dateText · $planNote',
+                dateText,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 12.5,
                   fontWeight: FontWeight.w600,
                   color: AppColors.muted,
                 ),
@@ -600,7 +599,7 @@ class _ActivePlanHeroContent extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      '${meal.label} · ${meal.name}',
+                      '${meal.label} - ${meal.name}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -656,7 +655,7 @@ class _ActivePlanHeroContent extends StatelessWidget {
                 elevation: 0,
               ),
               child: const Text(
-                'Lihat Jadwal →',
+                'Lihat Jadwal',
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
               ),
             ),
@@ -726,7 +725,7 @@ class _DraftHeroContent extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 18),
           ),
           child: const Text(
-            'Buka & Simpan →',
+            'Buka & Simpan',
             style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
           ),
         ),
@@ -818,7 +817,7 @@ class _UpcomingPlanHeroContent extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      '${meal.label} · ${meal.name}',
+                      '${meal.label} - ${meal.name}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -843,7 +842,7 @@ class _UpcomingPlanHeroContent extends StatelessWidget {
             elevation: 0,
           ),
           child: const Text(
-            'Lihat Jadwal →',
+            'Lihat Jadwal',
             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
           ),
         ),
@@ -1192,149 +1191,231 @@ class _RecommendedRecipeGridSection extends StatelessWidget {
       for (final item in suggestions) item.recipeCode: item,
     };
 
+    final cards = <Widget>[];
+    final seenHeroCodes = <String>{};
+
     if (recipes.isNotEmpty) {
-      // Utamakan resep yang memiliki foto masakan agar beranda tampak hidup.
-      final withPhoto = <RecipeSummary>[];
-      final withoutPhoto = <RecipeSummary>[];
-      for (final item in recipes) {
-        final visual = resolveRecipeVisual(
+      final visible = recipes.take(12).toList();
+      for (var index = 0; index < visible.length; index++) {
+        final item = visible[index];
+        final pantryMatch = suggestionMap[item.recipeCode];
+        final stockMatch = item.stockMatch;
+        final isComplete =
+            (stockMatch?.complete == true) || (pantryMatch?.complete == true);
+        final missingCount = stockMatch != null
+            ? stockMatch.missingIngredients.length
+            : (pantryMatch?.missingIngredients ?? 0);
+
+        final (statusLabel, statusTone, statusIcon) = isComplete
+            ? ('Semua bahan tersedia', StatusPillTone.safe, Icons.check_circle)
+            : missingCount > 0
+            ? (
+                'butuh $missingCount bahan tambahan',
+                StatusPillTone.warn,
+                Icons.add_circle,
+              )
+            : (
+                'Lihat resep',
+                StatusPillTone.neutral,
+                Icons.restaurant_menu_rounded,
+              );
+
+        final subtitle = item.cost != null
+            ? '${item.mealLabel} - ${formatRupiah(item.cost!)}'
+            : item.mealLabel;
+        final photo = RecipeVisual(
           recipeName: item.name,
           mealType: item.mealType,
           apiPhoto: item.photo,
+          compact: true,
         );
-        if (visual.hasPhoto) {
-          withPhoto.add(item);
-        } else {
-          withoutPhoto.add(item);
-        }
-      }
-      final visible = [...withPhoto, ...withoutPhoto].take(6).toList();
+        final addHero = seenHeroCodes.add(item.recipeCode);
 
-      return GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        itemCount: visible.length,
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          mainAxisExtent: 256,
-        ),
-        itemBuilder: (context, index) {
-          final item = visible[index];
-          final pantryMatch = suggestionMap[item.recipeCode];
-          final stockMatch = item.stockMatch;
-          final isComplete =
-              (stockMatch?.complete == true) || (pantryMatch?.complete == true);
-          final missingCount = stockMatch != null
-              ? stockMatch.missingIngredients.length
-              : (pantryMatch?.missingIngredients ?? 0);
-
-          final (statusLabel, statusTone, statusIcon) = isComplete
-              ? (
-                  'Semua bahan tersedia',
-                  StatusPillTone.safe,
-                  Icons.check_circle,
-                )
-              : missingCount > 0
-              ? (
-                  'butuh $missingCount bahan tambahan',
-                  StatusPillTone.warn,
-                  Icons.add_circle,
-                )
-              : (
-                  'Lihat resep →',
-                  StatusPillTone.neutral,
-                  Icons.restaurant_menu_rounded,
-                );
-
-          final subtitle = item.cost != null
-              ? '${item.mealLabel} · ${formatRupiah(item.cost!)}'
-              : item.mealLabel;
-          final photo = RecipeVisual(
-            recipeName: item.name,
-            mealType: item.mealType,
-            apiPhoto: item.photo,
-            compact: true,
-          );
-          final firstOfCode =
-              visible.indexWhere((r) => r.recipeCode == item.recipeCode) ==
-              index;
-
-          return StaggeredFadeSlide(
-            index: index,
+        cards.add(
+          StaggeredFadeSlide(
+            index: index % 4,
             child: RecipeGridCard(
               title: item.name,
               subtitle: subtitle,
               statusLabel: statusLabel,
               statusTone: statusTone,
               statusIcon: statusIcon,
-              imageWidget: firstOfCode
+              imageWidget: addHero
                   ? Hero(tag: 'recipe-photo-${item.recipeCode}', child: photo)
                   : photo,
               onTap: () => onOpenRecipe(item.recipeCode),
             ),
-          );
-        },
-      );
-    }
-
-    if (suggestions.isNotEmpty) {
-      final visible = suggestions.take(6).toList();
-      return GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        itemCount: visible.length,
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          mainAxisExtent: 256,
-        ),
-        itemBuilder: (context, index) {
-          final item = visible[index];
-          final isComplete = item.complete;
-          final statusLabel = isComplete
-              ? 'Semua bahan tersedia'
-              : 'butuh ${item.missingIngredients} bahan tambahan';
-          final photo = RecipeVisual(recipeName: item.name, compact: true);
-          final firstOfCode =
-              visible.indexWhere((s) => s.recipeCode == item.recipeCode) ==
-              index;
-          return StaggeredFadeSlide(
-            index: index,
+          ),
+        );
+      }
+    } else if (suggestions.isNotEmpty) {
+      final visible = suggestions.take(12).toList();
+      for (var index = 0; index < visible.length; index++) {
+        final item = visible[index];
+        final isComplete = item.complete;
+        final statusLabel = isComplete
+            ? 'Semua bahan tersedia'
+            : 'butuh ${item.missingIngredients} bahan tambahan';
+        final photo = RecipeVisual(recipeName: item.name, compact: true);
+        final addHero = seenHeroCodes.add(item.recipeCode);
+        cards.add(
+          StaggeredFadeSlide(
+            index: index % 4,
             child: RecipeGridCard(
               title: item.name,
               subtitle:
-                  'Cocok ${item.coveragePercent}% · ${item.maxServings} porsi',
+                  'Cocok ${item.coveragePercent}% - ${item.maxServings} porsi',
               statusLabel: statusLabel,
               statusTone: isComplete
                   ? StatusPillTone.safe
                   : StatusPillTone.warn,
               statusIcon: isComplete ? Icons.check_circle : Icons.add_circle,
-              imageWidget: firstOfCode
+              imageWidget: addHero
                   ? Hero(tag: 'recipe-photo-${item.recipeCode}', child: photo)
                   : photo,
               onTap: () => onOpenRecipe(item.recipeCode),
             ),
-          );
-        },
+          ),
+        );
+      }
+    }
+
+    if (cards.isEmpty) {
+      return TakarCard(
+        onTap: onBrowseRecipes,
+        child: Row(
+          children: [
+            Icon(Icons.restaurant_menu, color: AppColors.green, size: 24),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Jelajahi katalog resep Nusantara untuk inspirasi masakan hari ini.',
+                style: TextStyle(fontSize: 14, color: AppColors.muted),
+              ),
+            ),
+          ],
+        ),
       );
     }
 
-    return TakarCard(
-      onTap: onBrowseRecipes,
-      child: Row(
-        children: [
-          Icon(Icons.restaurant_menu, color: AppColors.green, size: 24),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              'Jelajahi katalog resep Nusantara untuk inspirasi masakan hari ini.',
-              style: TextStyle(fontSize: 14, color: AppColors.muted),
-            ),
-          ),
-        ],
+    if (cards.length <= 2) {
+      return _AutoRotatingRecipeRow(cards: cards, reverseInitial: false);
+    }
+
+    final split = (cards.length + 1) ~/ 2;
+    final row1 = cards.sublist(0, split);
+    final row2 = cards.sublist(split);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _AutoRotatingRecipeRow(cards: row1, reverseInitial: false),
+        const SizedBox(height: 12),
+        _AutoRotatingRecipeRow(cards: row2, reverseInitial: true),
+      ],
+    );
+  }
+}
+
+/// Baris kartu resep yang bergulir otomatis secara halus (marquee/carousel)
+/// dan berhenti sementara saat disentuh pengguna atau saat mode kurangi gerakan aktif.
+class _AutoRotatingRecipeRow extends StatefulWidget {
+  const _AutoRotatingRecipeRow({
+    required this.cards,
+    required this.reverseInitial,
+  });
+
+  final List<Widget> cards;
+  final bool reverseInitial;
+
+  @override
+  State<_AutoRotatingRecipeRow> createState() => _AutoRotatingRecipeRowState();
+}
+
+class _AutoRotatingRecipeRowState extends State<_AutoRotatingRecipeRow> {
+  final _controller = ScrollController();
+  Timer? _timer;
+  bool _userDragging = false;
+  bool _goingForward = true;
+
+  static const _cardWidth = 176.0;
+  static const _gap = 12.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _goingForward = !widget.reverseInitial;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (widget.reverseInitial && _controller.hasClients) {
+        final max = _controller.position.maxScrollExtent;
+        if (max > 0) _controller.jumpTo(max);
+      }
+      _startAutoScroll();
+    });
+  }
+
+  void _startAutoScroll() {
+    if (widget.cards.length <= 2) return;
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(milliseconds: 2800), (_) {
+      if (!mounted || _userDragging || !_controller.hasClients) return;
+      if (TakarMotion.reduced(context)) return;
+      final max = _controller.position.maxScrollExtent;
+      if (max <= 0) return;
+      const step = _cardWidth + _gap;
+      final current = _controller.offset;
+      double target;
+      if (_goingForward) {
+        target = current + step;
+        if (target >= max) {
+          target = max;
+          _goingForward = false;
+        }
+      } else {
+        target = current - step;
+        if (target <= 0) {
+          target = 0;
+          _goingForward = true;
+        }
+      }
+      _controller.animateTo(
+        target,
+        duration: const Duration(milliseconds: 700),
+        curve: Curves.easeInOutCubic,
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 256,
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (notification) {
+          if (notification is ScrollStartNotification &&
+              notification.dragDetails != null) {
+            _userDragging = true;
+          } else if (notification is ScrollEndNotification) {
+            _userDragging = false;
+          }
+          return false;
+        },
+        child: ListView.separated(
+          controller: _controller,
+          scrollDirection: Axis.horizontal,
+          itemCount: widget.cards.length,
+          separatorBuilder: (_, _) => const SizedBox(width: _gap),
+          itemBuilder: (_, index) =>
+              SizedBox(width: _cardWidth, child: widget.cards[index]),
+        ),
       ),
     );
   }
@@ -1606,6 +1687,24 @@ IconData _mealTimeIcon(String label) {
   }
   return Icons.restaurant_menu_rounded;
 }
+
+const _indoMonthsFull = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+];
+
+String _formatIndoFullDate(DateTime date) =>
+    '${_indoDaysFull[date.weekday - 1]}, ${date.day} ${_indoMonthsFull[date.month - 1]} ${date.year}';
 
 String _formatIndoShortDate(DateTime date) =>
     '${_indoDaysFull[date.weekday - 1]}, ${date.day} ${_indoMonths[date.month - 1]}';

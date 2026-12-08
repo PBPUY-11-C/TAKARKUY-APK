@@ -46,7 +46,7 @@ void main() {
       ),
     );
 
-    for (final label in ['Beranda', 'Planner', 'Pantry', 'Resep', 'Akun']) {
+    for (final label in ['Home', 'Planner', 'Pantry', 'Resep', 'Akun']) {
       expect(find.text(label), findsOneWidget);
     }
     final active = tester.widget<AnimatedContainer>(
@@ -60,7 +60,7 @@ void main() {
         greaterThanOrEqualTo(48));
 
     await tester.tap(find.text('Akun'));
-    await tester.tap(find.text('Beranda'));
+    await tester.tap(find.text('Home'));
     expect(tapped, [4, 0]);
   });
 

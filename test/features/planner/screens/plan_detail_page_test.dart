@@ -72,7 +72,7 @@ void main() {
     expect(find.text('Sisa Rp 30.000'), findsOneWidget);
     expect(find.text('Kamis, 26 Nov 2026'), findsOneWidget);
     expect(find.text('Nasi Goreng Telur Pakcoy'), findsOneWidget);
-    expect(find.text('Rp 6.300 · 345 kkal/porsi'), findsOneWidget);
+    expect(find.text('Rp 6.300 - 345 kkal/porsi'), findsOneWidget);
   });
 
   testWidgets('mengetuk kartu menu membuka detail resepnya', (tester) async {

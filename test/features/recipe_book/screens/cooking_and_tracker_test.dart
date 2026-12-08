@@ -11,6 +11,7 @@ import 'package:takarkuy_apk/core/theme/app_theme.dart';
 import 'package:takarkuy_apk/features/recipe_book/data/recipe_models.dart';
 import 'package:takarkuy_apk/features/recipe_book/screens/cooking_mode_page.dart';
 import 'package:takarkuy_apk/features/recipe_book/screens/recipe_detail_page.dart';
+import 'package:takarkuy_apk/features/recipe_book/widgets/cook_tracker_sheet.dart';
 import 'package:takarkuy_apk/features/recipe_book/widgets/cooking_timer_ring.dart';
 
 http.Response _json(Object body, [int status = 200]) => http.Response(
@@ -91,7 +92,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Mode Masak'), findsNothing);
-      expect(find.text('Sudah Masak'), findsOneWidget);
+      expect(find.text('Sudah Masak'), findsNothing);
 
       var finished = false;
       final detail = RecipeDetail.fromJson(_sampleDetail());
@@ -172,16 +173,27 @@ void main() {
         return _json(_sampleDetail());
       });
 
+      final detail = RecipeDetail.fromJson(_sampleDetail());
+      CookResult? result;
       await tester.pumpWidget(
         _wrapWithApi(
           client,
-          const RecipeDetailPage(recipeCode: 'RCP-MDL-0790'),
+          Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () async {
+                  result = await showCookTrackerSheet(context, detail: detail);
+                },
+                child: const Text('Buka Catat Masak'),
+              ),
+            ),
+          ),
         ),
       );
       await tester.pumpAndSettle();
 
-      // Buka lembar Sudah Masak.
-      await tester.tap(find.text('Sudah Masak'));
+      // Buka lembar Sudah Masak langsung.
+      await tester.tap(find.text('Buka Catat Masak'));
       await tester.pumpAndSettle();
 
       // Langkah 1 -> Langkah 2: Periksa Pemakaian Stok.
@@ -212,10 +224,7 @@ void main() {
       expect(submittedCook!['external_ingredients'], [
         {'ingredient_code': 'ING-IKAN', 'grams': '500.0'},
       ]);
-      expect(
-        find.textContaining('Berhasil mencatat Sudah Masak'),
-        findsOneWidget,
-      );
+      expect(result?.name, 'Asam Padeh Ikan Tongkol');
     },
   );
 
@@ -250,14 +259,22 @@ void main() {
         return _json(_sampleDetail());
       });
 
+      final detail = RecipeDetail.fromJson(_sampleDetail());
       await tester.pumpWidget(
         _wrapWithApi(
           client,
-          const RecipeDetailPage(recipeCode: 'RCP-MDL-0790'),
+          Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () => showCookTrackerSheet(context, detail: detail),
+                child: const Text('Buka Catat Masak'),
+              ),
+            ),
+          ),
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Sudah Masak'));
+      await tester.tap(find.text('Buka Catat Masak'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Periksa Pemakaian Stok'));
       await tester.pumpAndSettle();

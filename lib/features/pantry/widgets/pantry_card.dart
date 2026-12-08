@@ -5,8 +5,8 @@ import 'package:takarkuy_apk/core/widgets/status_pill.dart';
 import 'package:takarkuy_apk/core/widgets/takar_card.dart';
 
 /// Kartu stok gaya order-card sesuai `DESIGN_SYSTEM.md`:
-/// ikon lokasi simpan kiri, nama + kategori/lokasi tengah, `StatusPill` kanan atas,
-/// divider halus, jumlah + satuan kiri bawah, tombol pill `Riwayat` & `Ubah` kanan bawah.
+/// ikon lokasi simpan kiri, nama bahan, `StatusPill` kanan atas,
+/// divider halus, jumlah + satuan kiri bawah, tombol `Ubah` (atau `Buang` jika kedaluwarsa) kanan bawah.
 class PantryCard extends StatelessWidget {
   const PantryCard({
     super.key,
@@ -17,9 +17,11 @@ class PantryCard extends StatelessWidget {
     required this.location,
     required this.expiryDate,
     this.expiryTone = StatusPillTone.neutral,
+    this.isExpired = false,
     this.expanded = false,
     this.onToggle,
     required this.onEdit,
+    this.onDiscard,
     this.onMovements,
   });
 
@@ -30,9 +32,11 @@ class PantryCard extends StatelessWidget {
   final String location;
   final String expiryDate;
   final StatusPillTone expiryTone;
+  final bool isExpired;
   final bool expanded;
   final VoidCallback? onToggle;
   final VoidCallback onEdit;
+  final VoidCallback? onDiscard;
   final VoidCallback? onMovements;
 
   IconData _locationIcon() {
@@ -46,18 +50,13 @@ class PantryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final metaParts = [
-      if (category.trim().isNotEmpty) category.trim(),
-      if (location.trim().isNotEmpty) location.trim(),
-    ];
-
     return TakarCard(
       onTap: onToggle,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
                 width: 44,
@@ -75,39 +74,22 @@ class PantryCard extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 flex: 3,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.ink,
-                      ),
-                    ),
-                    if (metaParts.isNotEmpty) ...[
-                      const SizedBox(height: 3),
-                      Text(
-                        metaParts.join(' · '),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: AppColors.muted,
-                        ),
-                      ),
-                    ],
-                  ],
+                child: Text(
+                  name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
               Flexible(
                 flex: 2,
                 child: Align(
-                  alignment: Alignment.topRight,
+                  alignment: Alignment.centerRight,
                   child: StatusPill(label: expiry, tone: expiryTone),
                 ),
               ),
@@ -184,17 +166,32 @@ class PantryCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
               ],
-              FilledButton(
-                onPressed: onEdit,
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(0, 38),
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+              if (isExpired)
+                FilledButton(
+                  onPressed: onDiscard ?? onEdit,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.danger,
+                    foregroundColor: AppColors.surface,
+                    minimumSize: const Size(0, 38),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                  ),
+                  child: const Text(
+                    'Buang',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                  ),
+                )
+              else
+                FilledButton(
+                  onPressed: onEdit,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 38),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                  ),
+                  child: const Text(
+                    'Ubah',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                  ),
                 ),
-                child: const Text(
-                  'Ubah',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-                ),
-              ),
             ],
           ),
         ],

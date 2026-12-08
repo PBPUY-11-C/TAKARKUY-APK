@@ -16,7 +16,7 @@ class FloatingPillNavBar extends StatelessWidget {
   final ValueChanged<int> onTap;
 
   static const items = [
-    (label: 'Beranda', icon: Icons.home_outlined, activeIcon: Icons.home),
+    (label: 'Home', icon: Icons.home_outlined, activeIcon: Icons.home),
     (
       label: 'Planner',
       icon: Icons.calendar_month_outlined,

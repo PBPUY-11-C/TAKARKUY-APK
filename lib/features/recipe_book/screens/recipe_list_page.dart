@@ -464,10 +464,10 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
                             child: provider.loadingMore
                                 ? const CircularProgressIndicator()
                                 : OutlinedButton.icon(
-                                    onPressed: provider.loadMore,
+                                    onPressed: provider.loadAllRemaining,
                                     icon: const Icon(Icons.expand_more_rounded),
                                     label: Text(
-                                      'Muat lebih banyak (${recipes.length}/${provider.totalCount})',
+                                      'Muat semua (${recipes.length}/${provider.totalCount})',
                                     ),
                                   ),
                           ),
@@ -508,7 +508,7 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
     // stock_match hanya dikirim server saat filter stok aktif.
     final (label, tone, icon) = stock == null
         ? (
-            'Lihat resep →',
+            'Lihat resep',
             StatusPillTone.neutral,
             Icons.menu_book_outlined,
           )
@@ -530,7 +530,7 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
         : formatRupiah(recipe.cost!);
     return RecipeGridCard(
       title: recipe.name,
-      subtitle: '${recipe.mealLabel} · $price',
+      subtitle: '${recipe.mealLabel} - $price',
       statusLabel: label,
       statusTone: tone,
       statusIcon: icon,

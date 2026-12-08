@@ -174,7 +174,7 @@ class _PantryRecipesContentState extends State<_PantryRecipesContent> {
                   return RecipeGridCard(
                     title: recipe.name,
                     subtitle:
-                        'Cocok ${recipe.coveragePercent}% · maks ${recipe.maxServings} porsi',
+                        'Cocok ${recipe.coveragePercent}% - maks ${recipe.maxServings} porsi',
                     statusLabel: complete
                         ? 'Semua bahan tersedia'
                         : 'butuh ${recipe.missingIngredients} bahan tambahan',

@@ -236,7 +236,7 @@ class _MenuPageState extends State<MenuPage>
                                               fontWeight: FontWeight.w700,
                                             ),
                                           ),
-                                          child: const Text('Mulai Sekarang →'),
+                                          child: const Text('Mulai Sekarang'),
                                         ),
                                       ),
                                     ),

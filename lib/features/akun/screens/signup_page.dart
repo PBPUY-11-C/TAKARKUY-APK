@@ -108,11 +108,14 @@ class _SignupPageState extends State<SignupPage> {
       _serverErrors = auth.fieldErrors;
     });
     if (_hasErrors) revealAuthError(_errorSummaryKey);
-    showAppSnackBar(
-      context,
-      auth.error ?? 'Pendaftaran gagal. Coba lagi.',
-      error: true,
-    );
+    // Tampilkan toast hanya jika tidak ada error spesifik di bawah kolom isian (hindari error ganda).
+    if (auth.fieldErrors.isEmpty) {
+      showAppSnackBar(
+        context,
+        auth.error ?? 'Pendaftaran gagal. Coba lagi.',
+        error: true,
+      );
+    }
   }
 
   void _goToLogin() {

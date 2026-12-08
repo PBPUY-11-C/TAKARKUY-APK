@@ -58,7 +58,6 @@ class _PantryView extends StatefulWidget {
 class _PantryViewState extends State<_PantryView> {
   static const _visibleFilters = [
     StockFilter.all,
-    StockFilter.expiringSoon,
     StockFilter.expired,
   ];
 
@@ -338,6 +337,7 @@ class _PantryViewState extends State<_PantryView> {
         items: pantry.items,
         today: pantry.today,
         onEdit: _edit,
+        onDiscard: (it) => _deleteWithUndo(pantry, it),
       ),
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: 16, vertical: 13),
@@ -488,6 +488,7 @@ class _PantryViewState extends State<_PantryView> {
                   quantity: it.shortQuantityLabel,
                   expiry: it.expiryLabel(pantry.today),
                   expiryTone: _toneFor(it, pantry.today),
+                  isExpired: it.effectiveExpiryStatus(pantry.today) == 'expired',
                   category: it.category,
                   location: it.location,
                   expiryDate: it.expiryDateLabel ?? 'Tanggal belum diketahui',
@@ -496,6 +497,7 @@ class _PantryViewState extends State<_PantryView> {
                     () => _expandedId = _expandedId == it.id ? null : it.id,
                   ),
                   onEdit: () => _edit(it),
+                  onDiscard: () => _deleteWithUndo(pantry, it),
                 ),
               ),
             ),

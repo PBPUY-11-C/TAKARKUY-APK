@@ -88,7 +88,7 @@ void main() {
     expect(find.text('Akun'), findsOneWidget);
     final avatar = tester.widget<BrandAvatar>(find.byType(BrandAvatar));
     expect(avatar.avatarKey, 'chef');
-    expect(find.bySemanticsLabel('Akun terverifikasi'), findsOneWidget);
+    expect(find.bySemanticsLabel('Ubah avatar profil'), findsOneWidget);
     expect(find.text('Attar Rais'), findsOneWidget);
     expect(find.text('@attarrais'), findsOneWidget);
     expect(find.textContaining('attar@example.com'), findsNothing);
@@ -179,7 +179,7 @@ void main() {
     expect(find.text('Ubah Profil'), findsOneWidget);
     expect(find.text('Nama, username, email & avatar'), findsOneWidget);
     expect(find.text('Preferensi Makanan & Alergi'), findsOneWidget);
-    expect(find.text('Seimbang · 2 Orang · 2 Alergi'), findsOneWidget);
+    expect(find.text('Seimbang - 2 Orang - 2 Alergi'), findsOneWidget);
     expect(find.text('Ganti Kata Sandi'), findsOneWidget);
     expect(find.byTooltip('Kembali'), findsOneWidget);
 

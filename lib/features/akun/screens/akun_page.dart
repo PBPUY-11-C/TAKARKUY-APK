@@ -175,49 +175,47 @@ class _AkunPageState extends State<AkunPage> {
                             onSubmitted: (_) => _submit(),
                             autofillHints: const [AutofillHints.password],
                           ),
-                          const SizedBox(height: 10),
-                          InkWell(
-                            onTap: () =>
-                                setState(() => _rememberMe = !_rememberMe),
-                            borderRadius: BorderRadius.circular(AppRadius.pill),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 4),
-                              child: Row(
-                                children: [
-                                  Transform.scale(
-                                    scale: 0.85,
-                                    alignment: Alignment.centerLeft,
-                                    child: Switch(
-                                      value: _rememberMe,
-                                      onChanged: (value) =>
-                                          setState(() => _rememberMe = value),
-                                      activeTrackColor: AppColors.green,
-                                      activeThumbColor: AppColors.surface,
-                                      inactiveTrackColor: AppColors.border,
-                                      inactiveThumbColor: AppColors.surface,
-                                      trackOutlineColor:
-                                          const WidgetStatePropertyAll(
-                                            Colors.transparent,
+                                const SizedBox(height: 10),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 4,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Transform.scale(
+                                        scale: 0.85,
+                                        alignment: Alignment.centerLeft,
+                                        child: Switch(
+                                          value: _rememberMe,
+                                          onChanged: (value) => setState(
+                                            () => _rememberMe = value,
                                           ),
-                                      materialTapTargetSize:
-                                          MaterialTapTargetSize.shrinkWrap,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Text(
-                                      'Ingat saya',
-                                      style: TextStyle(
-                                        color: AppColors.ink,
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w500,
+                                          activeTrackColor: AppColors.green,
+                                          activeThumbColor: AppColors.surface,
+                                          inactiveTrackColor: AppColors.border,
+                                          inactiveThumbColor: AppColors.surface,
+                                          trackOutlineColor:
+                                              const WidgetStatePropertyAll(
+                                                Colors.transparent,
+                                              ),
+                                          materialTapTargetSize:
+                                              MaterialTapTargetSize.shrinkWrap,
+                                        ),
                                       ),
-                                    ),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          'Ingat saya',
+                                          style: TextStyle(
+                                            color: AppColors.ink,
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ],
-                              ),
-                            ),
-                          ),
+                                ),
                           const SizedBox(height: 16),
                                 AuthCtaButton(
                                   label: 'Masuk',

@@ -254,7 +254,7 @@ class _InputManualPageState extends State<InputManualPage> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               Text(
-                                '* Wajib diisi · Tanpa struk',
+                                '* Wajib diisi - Tanpa struk',
                                 style: TextStyle(
                                   fontSize: 13,
                                   color: AppColors.muted,

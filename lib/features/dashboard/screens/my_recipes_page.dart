@@ -176,14 +176,14 @@ class _RecipeCard extends StatelessWidget {
       '${recipe.daftarBahan.length} bahan',
       '${recipe.daftarLangkah.length} langkah',
       if (recipe.estimasiHarga != null) formatRupiah(recipe.estimasiHarga!),
-    ].join(' · ');
+    ].join(' - ');
     return TakarCard(
       onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '${recipe.waktuMakanLabel} · ${recipe.porsi} porsi',
+            '${recipe.waktuMakanLabel} - ${recipe.porsi} porsi',
             style: textTheme.bodySmall?.copyWith(color: AppColors.muted),
           ),
           const SizedBox(height: 4),
@@ -197,7 +197,7 @@ class _RecipeCard extends StatelessWidget {
           Text(meta, style: textTheme.bodySmall?.copyWith(color: AppColors.muted)),
           const SizedBox(height: 8),
           Text(
-            'Lihat →',
+            'Lihat',
             style: textTheme.labelLarge?.copyWith(
               color: AppColors.greenMid,
               fontWeight: FontWeight.w700,
@@ -256,7 +256,7 @@ class _RecipeDetail extends StatelessWidget {
       recipe.waktuMakanLabel,
       '${recipe.porsi} porsi',
       if (recipe.estimasiHarga != null) formatRupiah(recipe.estimasiHarga!),
-    ].join(' · ');
+    ].join(' - ');
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
       child: Column(

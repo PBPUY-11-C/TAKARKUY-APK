@@ -146,7 +146,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(PlanDetailPage), findsOneWidget);
-    expect(harness.requests.last.url.path, '/api/planner/plans/${summaryJson['id']}/');
+    expect(
+      harness.requests.map((r) => r.url.path),
+      contains('/api/planner/plans/${summaryJson['id']}/'),
+    );
   });
 
   group('tablet (lebar 1194)', () {
