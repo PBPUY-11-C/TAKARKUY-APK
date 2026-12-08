@@ -214,14 +214,14 @@ void main() {
       expect(find.text('Susu UHT'), findsOneWidget);
 
       await tester.scrollUntilVisible(
-        find.text('Rekomendasi Masakan'),
+        find.text('Rekomendasi Resep'),
         300,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text('Rekomendasi Masakan'), findsOneWidget);
+      expect(find.text('Rekomendasi Resep'), findsOneWidget);
       expect(find.byType(RecipeGridCard), findsNWidgets(2));
       expect(find.text('Semua bahan tersedia'), findsOneWidget);
-      expect(find.text('butuh 2 bahan tambahan'), findsOneWidget);
+      expect(find.text('Kurang 2 bahan'), findsOneWidget);
       expect(find.text('Terakhir Dimasak'), findsNothing);
     });
 
@@ -275,11 +275,11 @@ void main() {
         await tester.pumpAndSettle();
 
         await tester.scrollUntilVisible(
-          find.text('Rekomendasi Masakan'),
+          find.text('Rekomendasi Resep'),
           300,
           scrollable: find.byType(Scrollable).first,
         );
-        expect(find.text('Rekomendasi Masakan'), findsOneWidget);
+        expect(find.text('Rekomendasi Resep'), findsOneWidget);
         expect(find.text('Nasi Goreng Telur'), findsOneWidget);
         expect(find.text('Soto Ayam Bening'), findsOneWidget);
         expect(find.byType(RecipeGridCard), findsNWidgets(2));

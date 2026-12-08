@@ -3,8 +3,8 @@ import 'package:takarkuy_apk/core/api/api_client.dart';
 /// Pilihan waktu makan Resep Saya: kode yang dikirim ke API dan label yang tampil.
 const myRecipeMealTimes = {
   'pagi': 'Sarapan',
-  'siang': 'Makan siang',
-  'malam': 'Makan malam',
+  'siang': 'Makan Siang',
+  'malam': 'Makan Malam',
 };
 
 /// Satu resep pribadi, dibaca dari JSON `/api/dashboard/recipes/`.

@@ -11,7 +11,7 @@ void main() {
     await tester.pumpWidget(_wrap(AsyncStateView(loading: true, builder: (_) => const Text('isi'))));
 
     expect(find.byType(TakarSkeletonCard), findsWidgets);
-    expect(find.bySemanticsLabel('Memuat'), findsOneWidget);
+    expect(find.bySemanticsLabel('Memuat…'), findsOneWidget);
     expect(find.text('isi'), findsNothing);
   });
 
@@ -24,7 +24,7 @@ void main() {
     )));
 
     expect(find.text('Tidak bisa terhubung ke server.'), findsOneWidget);
-    await tester.tap(find.text('Coba lagi'));
+    await tester.tap(find.text('Coba Lagi'));
     expect(retried, 1);
   });
 

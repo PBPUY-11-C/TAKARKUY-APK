@@ -109,7 +109,7 @@ void main() {
         ),
       );
 
-      await tester.tap(find.text('Gunakan Lokasi Saya'));
+      await tester.tap(find.text('Pakai Lokasiku'));
       await tester.pumpAndSettle();
 
       expect(requests.single.url.queryParameters, {
@@ -180,7 +180,7 @@ void main() {
         ),
       );
 
-      await tester.tap(find.text('Gunakan Lokasi Saya'));
+      await tester.tap(find.text('Pakai Lokasiku'));
       await tester.pumpAndSettle();
 
       expect(find.text('Izin lokasi ditolak.'), findsOneWidget);

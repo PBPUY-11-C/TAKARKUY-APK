@@ -184,7 +184,7 @@ class _DashboardViewState extends State<_DashboardView> {
                       if (data.stockGroups.urgent.isNotEmpty) ...[
                         const SizedBox(height: 22),
                         _SectionTitleRow(
-                          title: 'Segera Digunakan',
+                          title: 'Hampir Kedaluwarsa',
                           actionLabel: 'Pantry',
                           onAction: () => _goTab(context, AppRoutes.pantry),
                         ),
@@ -200,8 +200,8 @@ class _DashboardViewState extends State<_DashboardView> {
                       ],
                       const SizedBox(height: 22),
                       _SectionTitleRow(
-                        title: 'Rekomendasi Masakan',
-                        actionLabel: 'Lihat semua',
+                        title: 'Rekomendasi Resep',
+                        actionLabel: 'Lihat Semua',
                         underlineAction: true,
                         onAction: () => _goTab(context, AppRoutes.resep),
                       ),
@@ -353,7 +353,7 @@ class _SearchBarPill extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Cari resep atau bahan...',
+                  'Cari resep atau bahan…',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 14, color: AppColors.muted),
@@ -872,7 +872,7 @@ class _EmptyPlanHeroContent extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppRadius.pill),
           ),
           child: const Text(
-            'Budget Meal Planner',
+            'Rencana Makan Hemat',
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w800,
@@ -935,7 +935,7 @@ class _QuickActionRow extends StatelessWidget {
     final actions = [
       (
         icon: Icons.calendar_month_outlined,
-        label: 'Buat Plan',
+        label: 'Buat Rencana',
         bg: isDark ? const Color(0xFF1B3529) : const Color(0xFFE6F5EC),
         fg: isDark ? const Color(0xFF9FE3B9) : const Color(0xFF0F3D2E),
         onTap: onCreatePlan,
@@ -949,7 +949,7 @@ class _QuickActionRow extends StatelessWidget {
       ),
       (
         icon: Icons.menu_book_outlined,
-        label: 'Resep Saya',
+        label: 'Resepku',
         bg: isDark ? const Color(0xFF382414) : const Color(0xFFFDF0E6),
         fg: isDark ? const Color(0xFFF7B277) : const Color(0xFFAF5613),
         onTap: onMyRecipes,
@@ -1210,12 +1210,12 @@ class _RecommendedRecipeGridSection extends StatelessWidget {
             ? ('Semua bahan tersedia', StatusPillTone.safe, Icons.check_circle)
             : missingCount > 0
             ? (
-                'butuh $missingCount bahan tambahan',
+                'Kurang $missingCount bahan',
                 StatusPillTone.warn,
                 Icons.add_circle,
               )
             : (
-                'Lihat resep',
+                'Lihat Resep',
                 StatusPillTone.neutral,
                 Icons.restaurant_menu_rounded,
               );
@@ -1255,7 +1255,7 @@ class _RecommendedRecipeGridSection extends StatelessWidget {
         final isComplete = item.complete;
         final statusLabel = isComplete
             ? 'Semua bahan tersedia'
-            : 'butuh ${item.missingIngredients} bahan tambahan';
+            : 'Kurang ${item.missingIngredients} bahan';
         final photo = RecipeVisual(recipeName: item.name, compact: true);
         final addHero = seenHeroCodes.add(item.recipeCode);
         cards.add(
@@ -1264,7 +1264,7 @@ class _RecommendedRecipeGridSection extends StatelessWidget {
             child: RecipeGridCard(
               title: item.name,
               subtitle:
-                  'Cocok ${item.coveragePercent}% - ${item.maxServings} porsi',
+                  'Cocok ${item.coveragePercent}% - maks. ${item.maxServings} porsi',
               statusLabel: statusLabel,
               statusTone: isComplete
                   ? StatusPillTone.safe

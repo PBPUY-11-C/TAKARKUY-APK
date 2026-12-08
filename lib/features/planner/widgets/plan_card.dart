@@ -124,7 +124,7 @@ class PlanCard extends StatelessWidget {
                       ],
                     ),
                     if (over)
-                      Text('Melebihi budget',
+                      Text('Melebihi Budget',
                           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.danger)),
                   ],
                 ),

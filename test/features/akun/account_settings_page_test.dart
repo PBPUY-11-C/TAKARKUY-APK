@@ -128,7 +128,7 @@ void main() {
             tester.widget<EditableText>(editors.at(i)).obscureText,
             isTrue,
           );
-          await tester.tap(find.byTooltip('Lihat ${labels[i]}'));
+          await tester.tap(find.byTooltip('Tampilkan ${labels[i]}'));
           await tester.pump();
           for (var j = 0; j < labels.length; j++) {
             expect(
@@ -141,7 +141,7 @@ void main() {
         }
         // Aturan sandi cukup satu baris hint, tanpa deretan chip.
         expect(
-          find.text('Minimal 8 karakter dengan huruf besar, angka & simbol.'),
+          find.text('Minimal 8 karakter, dengan huruf kapital, angka & simbol.'),
           findsOneWidget,
         );
         expect(find.text('Kapital'), findsNothing);
@@ -149,8 +149,8 @@ void main() {
         await tester.enterText(field('old_password'), 'sandi-lama');
         await tester.enterText(field('new_password1'), 'lemah');
         await tester.enterText(field('new_password2'), 'beda');
-        await tapText(tester, 'Perbarui Sandi');
-        expect(find.text('Gunakan minimal 8 karakter.'), findsOneWidget);
+        await tapText(tester, 'Simpan Kata Sandi');
+        expect(find.text('Minimal 8 karakter.'), findsOneWidget);
         expect(find.text('Kata sandi belum cocok.'), findsOneWidget);
         expect(sent, isNull);
         await tester.enterText(field('new_password1'), 'TestBaru34!');
@@ -162,7 +162,7 @@ void main() {
         expect(find.text('PRATINJAU REKOMENDASI'), findsOneWidget);
         // Tanpa perubahan, bar simpan belum muncul.
         expect(find.textContaining('perubahan'), findsNothing);
-        for (final label in ['Tinggi Protein', 'Siang', 'Telur']) {
+        for (final label in ['Tinggi Protein', 'Makan Siang', 'Telur']) {
           await tapText(tester, label);
         }
         for (var i = 0; i < 2; i++) {
@@ -172,7 +172,7 @@ void main() {
         }
         expect(
           find.text(
-            'Menu Tinggi Protein - 4 Orang - Sarapan, Siang - Bebas Telur & Tempe - Halal',
+            'Menu Tinggi Protein - 4 orang - Sarapan, Makan Siang - Bebas Telur & Tempe - Halal',
           ),
           findsOneWidget,
         );
@@ -193,7 +193,7 @@ void main() {
       }
       await tapText(tester, switch (setting) {
         AccountSetting.preferences => 'Simpan',
-        AccountSetting.password => 'Perbarui Sandi',
+        AccountSetting.password => 'Simpan Kata Sandi',
         AccountSetting.account => 'Simpan Profil',
       });
       expect(sent?.url.path, '/api/auth/${setting.endpoint}/');
@@ -233,30 +233,30 @@ void main() {
         if (conflict) {
           conflict = false;
           return json({
-            'error': 'Profil berubah di perangkat lain. Muat ulang sebelum menyimpan.',
+            'error': 'Profilmu baru saja diubah dari perangkat lain. Muat ulang sebelum menyimpan.',
           }, 409);
         }
         return json(profileWith(version: 5));
       });
-      await tapText(tester, 'Siang');
+      await tapText(tester, 'Makan Siang');
       await tapText(tester, 'Simpan');
       expect(
         find.text(
-          'Profil berubah di perangkat lain. Muat ulang sebelum menyimpan.',
+          'Profilmu baru saja diubah dari perangkat lain. Muat ulang sebelum menyimpan.',
         ),
         findsOneWidget,
       );
 
-      await tapText(tester, 'Muat ulang profil');
+      await tapText(tester, 'Muat Ulang Profil');
       expect(requests.last.method, 'GET');
       expect(requests.last.url.path, '/api/auth/profile/');
       // Halaman tetap terbuka, form memakai profil terbaru dan perubahan lama dibuang.
       expect(find.byType(AccountSettingsPage), findsOneWidget);
-      expect(find.text('Muat ulang profil'), findsNothing);
+      expect(find.text('Muat Ulang Profil'), findsNothing);
       expect(find.textContaining('perubahan'), findsNothing);
       expect(find.textContaining('Rendah Kalori -'), findsOneWidget);
 
-      await tapText(tester, 'Malam');
+      await tapText(tester, 'Makan Malam');
       await tapText(tester, 'Simpan');
       final post = requests.lastWhere((request) => request.method == 'POST');
       final body = jsonDecode(post.body) as Map<String, dynamic>;
@@ -275,10 +275,10 @@ void main() {
       if (request.method == 'GET') {
         return json({...profileWith(version: 7), 'full_name': 'Nama Baru'});
       }
-      return json({'error': 'Profil berubah di perangkat lain.'}, 409);
+      return json({'error': 'Profilmu baru saja diubah dari perangkat lain.'}, 409);
     });
     await tapText(tester, 'Simpan Profil');
-    await tapText(tester, 'Muat ulang profil');
+    await tapText(tester, 'Muat Ulang Profil');
     expect(find.byType(AccountSettingsPage), findsOneWidget);
     expect(inField('full_name', 'Nama Baru'), findsOneWidget);
     await tapText(tester, 'Simpan Profil');
@@ -333,7 +333,7 @@ void main() {
     ]) {
       await tester.enterText(find.byKey(ValueKey('account-$key')), value);
     }
-    await tapText(tester, 'Perbarui Sandi');
+    await tapText(tester, 'Simpan Kata Sandi');
     expect(inField('old_password', 'Kata sandi lama salah.'), findsOneWidget);
   });
 
@@ -352,7 +352,7 @@ void main() {
         },
       }, 400),
     );
-    await tapText(tester, 'Siang');
+    await tapText(tester, 'Makan Siang');
     await tapText(tester, 'Simpan');
     expect(
       find.descendant(
@@ -426,7 +426,7 @@ void main() {
       (_) async => json({}),
       profile: profileWith(choices: const []),
     );
-    expect(find.text('Katalog bahan belum tersedia.'), findsOneWidget);
+    expect(find.text('Daftar bahan belum bisa dimuat.'), findsOneWidget);
     expect(find.byKey(const ValueKey('avoided-search')), findsNothing);
   });
 
@@ -441,8 +441,8 @@ void main() {
     final slide = find.byType(AnimatedSlide);
     expect(slide, findsNothing);
 
-    await tester.ensureVisible(find.text('Siang'));
-    await tester.tap(find.text('Siang'));
+    await tester.ensureVisible(find.text('Makan Siang'));
+    await tester.tap(find.text('Makan Siang'));
     await tester.pump();
     // Frame pertama: terpasang tersembunyi di bawah, belum bisa diketuk.
     expect(tester.widget<AnimatedSlide>(slide).offset, const Offset(0, 1));

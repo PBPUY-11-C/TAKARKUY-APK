@@ -44,7 +44,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Panduan Foto Struk'), findsOneWidget);
-      expect(find.text('Dapat Dipindai'), findsOneWidget);
+      expect(find.text('Bisa Dipindai'), findsOneWidget);
     });
   });
 
@@ -115,7 +115,7 @@ void main() {
 
       expect(scanReq, isNotNull);
       expect(scanReq!.url.path, '/api/pantry/receipt/scan/');
-      expect(find.text('Periksa Hasil Struk'), findsOneWidget);
+      expect(find.text('Cek Hasil Pindai'), findsOneWidget);
       expect(find.text('struk.png'), findsOneWidget);
       expect(find.text('1 bahan'), findsOneWidget);
       expect(find.text('ikat'), findsOneWidget);

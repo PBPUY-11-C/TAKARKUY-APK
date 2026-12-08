@@ -222,7 +222,7 @@ void main() {
       oddTypes.get('/api/x/'),
       throwsA(
         isA<ApiException>()
-            .having((e) => e.message, 'message', 'Permintaan gagal (429). Coba lagi.')
+            .having((e) => e.message, 'message', 'Ada yang nggak beres (kode 429). Coba lagi, ya.')
             .having((e) => e.code, 'code', 'http_429')
             .having((e) => e.retryAfter, 'retryAfter', 12),
       ),

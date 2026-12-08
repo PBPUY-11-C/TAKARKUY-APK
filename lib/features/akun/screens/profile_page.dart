@@ -52,8 +52,8 @@ class _AccountProfilePageState extends State<AccountProfilePage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Keluar akun?'),
-        content: const Text('Kamu yakin ingin keluar?'),
+        title: const Text('Keluar dari akun?'),
+        content: const Text('Kamu yakin mau keluar?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -434,7 +434,7 @@ class _ProfileSummary extends StatelessWidget {
                 _menu(
                   context,
                   Icons.menu_book_outlined,
-                  'Resep Saya',
+                  'Resepku',
                   AppRoutes.myRecipes,
                 ),
                 Divider(height: 1, indent: 72, color: AppColors.border),

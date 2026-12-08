@@ -42,7 +42,7 @@ void main() {
       await tester.pumpWidget(const MaterialApp(home: SignupPage()));
       await fillValidForm(tester);
       await submitForm(tester);
-      expect(find.text('Layanan akun belum tersedia.'), findsOneWidget);
+      expect(find.text('Fitur akun lagi nggak bisa dipakai. Coba lagi nanti, ya.'), findsOneWidget);
       expect(find.text('Attar Rais'), findsOneWidget);
     },
   );
@@ -52,7 +52,7 @@ void main() {
     await fillField(tester, 'confirmation', 'Berbeda42!');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
-    expect(find.text('Isi nama lengkapmu.'), findsOneWidget);
+    expect(find.text('Nama lengkap wajib diisi.'), findsOneWidget);
   });
 
   testWidgets('tautan Masuk dari layar mandiri membuka login', (tester) async {

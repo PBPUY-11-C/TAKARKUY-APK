@@ -8,11 +8,11 @@ class LeftDrawer extends StatelessWidget {
   const LeftDrawer({super.key});
 
   static const _modules = <(IconData, String, String)>[
-    (Icons.calendar_month_outlined, 'Smart Meal Planner', AppRoutes.planner),
-    (Icons.kitchen_outlined, 'Smart Pantry', AppRoutes.pantry),
-    (Icons.person_outline, 'Akun & Preferensi', AppRoutes.account),
-    (Icons.menu_book_outlined, 'Buku Resep & Masak', AppRoutes.resep),
-    (Icons.dashboard_outlined, 'Dashboard & Market', AppRoutes.dashboard),
+    (Icons.calendar_month_outlined, 'Planner', AppRoutes.planner),
+    (Icons.kitchen_outlined, 'Pantry', AppRoutes.pantry),
+    (Icons.person_outline, 'Akun', AppRoutes.account),
+    (Icons.menu_book_outlined, 'Resep', AppRoutes.resep),
+    (Icons.dashboard_outlined, 'Home', AppRoutes.dashboard),
   ];
 
   @override
@@ -29,7 +29,7 @@ class LeftDrawer extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  'TAKARKUY Mobile',
+                  'TAKARKUY',
                   style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
@@ -38,7 +38,7 @@ class LeftDrawer extends StatelessWidget {
                 ),
                 SizedBox(height: 8),
                 Text(
-                  'Tata Kelola Anggaran & Resep, Kuy!',
+                  'Atur Budget & Resep, Kuy!',
                   style: TextStyle(
                     fontSize: 13,
                     color: AppColors.surface.withValues(alpha: 0.85),
@@ -49,7 +49,7 @@ class LeftDrawer extends StatelessWidget {
           ),
           ListTile(
             leading: const Icon(Icons.home_outlined),
-            title: const Text('Halaman Utama'),
+            title: const Text('Home'),
             onTap: () {
               Scaffold.of(context).closeDrawer();
               context.go(AppRoutes.home);

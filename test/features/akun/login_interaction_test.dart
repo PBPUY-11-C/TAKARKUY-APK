@@ -50,7 +50,7 @@ void main() {
   ) async {
     await tester.pumpWidget(const MaterialApp(home: AkunPage()));
     expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
-    await tester.tap(find.text('Ingat saya'));
+    await tester.tap(find.text('Ingat aku'));
     await tester.pumpAndSettle();
     expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
     await tester.tap(find.byType(Switch));

@@ -27,7 +27,7 @@ void main() {
 
     expect(find.byType(MenuPage), findsOneWidget);
     expect(find.text(MenuPage.headline), findsOneWidget);
-    expect(find.text('TATA KELOLA ANGGARAN & RESEP'), findsOneWidget);
+    expect(find.text('ATUR BUDGET & RESEP, KUY!'), findsOneWidget);
     expect(find.bySemanticsLabel('TAKARKUY'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Mulai Sekarang'), findsOneWidget);
     expect(find.byType(SvgPicture), findsWidgets);

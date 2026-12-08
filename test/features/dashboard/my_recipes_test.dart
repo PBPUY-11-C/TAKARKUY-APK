@@ -145,8 +145,8 @@ void main() {
       await tester.enterText(find.byType(TextFormField).at(0), 'Soto Ayam');
       await tester.enterText(find.byType(TextFormField).at(3), 'Ayam');
       await tester.enterText(find.byType(TextFormField).at(4), 'Rebus');
-      await tester.ensureVisible(find.text('Simpan resep'));
-      await tester.tap(find.text('Simpan resep'));
+      await tester.ensureVisible(find.text('Simpan Resep'));
+      await tester.tap(find.text('Simpan Resep'));
       await tester.pumpAndSettle();
 
       expect(find.text('Nama resep sudah dipakai.'), findsOneWidget);

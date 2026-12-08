@@ -102,7 +102,7 @@ class PlanDetailProvider extends ChangeNotifier {
     final current = plan;
     final clean = title.split(RegExp(r'\s+')).where((word) => word.isNotEmpty).join(' ');
     saveError = clean.isEmpty
-        ? 'Isi judul rencana.'
+        ? 'Judul rencana wajib diisi.'
         : clean.length > maxTitle
             ? 'Judul maksimal $maxTitle karakter.'
             : null;

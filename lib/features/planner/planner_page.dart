@@ -112,7 +112,7 @@ class _PlannerViewState extends State<_PlannerView> {
     showAppSnackBar(
       context,
       'Rencana dihapus.',
-      actionLabel: 'Batal',
+      actionLabel: 'Urungkan',
       onAction: () => planner.undoDelete(plan.id),
     );
   }
@@ -147,7 +147,7 @@ class _PlannerViewState extends State<_PlannerView> {
                   child: selected == null
                       ? Center(
                           child: Text(
-                            'Pilih rencana untuk melihat hasilnya.',
+                            'Pilih rencana untuk lihat detailnya.',
                             style: TextStyle(fontSize: 15, color: AppColors.muted),
                           ),
                         )
@@ -200,7 +200,7 @@ class _PlannerViewState extends State<_PlannerView> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Jadwal masak & belanja sesuai anggaranmu.',
+                          'Jadwal masak & belanja sesuai budget-mu.',
                           style: TextStyle(fontSize: 13.5, color: AppColors.muted),
                         ),
                       ],
@@ -256,7 +256,7 @@ class _PlannerViewState extends State<_PlannerView> {
               TextField(
                 onChanged: (query) => _debouncer.run(() => planner.search(query)),
                 decoration: const InputDecoration(
-                  hintText: 'Cari judul rencana',
+                  hintText: 'Cari rencana…',
                   prefixIcon: Icon(Icons.search),
                 ),
               ),
@@ -274,7 +274,7 @@ class _PlannerViewState extends State<_PlannerView> {
                       SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'Offline: menampilkan daftar terakhir yang tersimpan di HP.',
+                          'Kamu lagi offline. Ini daftar terakhir yang tersimpan.',
                           style: TextStyle(color: AppColors.warn, fontSize: 13),
                         ),
                       ),
@@ -292,7 +292,7 @@ class _PlannerViewState extends State<_PlannerView> {
             error: planner.error,
             onRetry: planner.load,
             empty: plans.isEmpty,
-            emptyMessage: planner.plans.isEmpty ? 'Belum ada rencana tersimpan.' : 'Tidak ada rencana yang cocok.',
+            emptyMessage: planner.plans.isEmpty ? 'Belum ada rencana tersimpan.' : 'Nggak ada rencana yang cocok.',
             builder: (context) => RefreshIndicator(
               onRefresh: planner.load,
               child: ListView.separated(

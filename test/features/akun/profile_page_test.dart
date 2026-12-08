@@ -114,8 +114,8 @@ void main() {
       'Target Gizi',
       'Seimbang',
       'Sarapan',
-      'Siang',
-      'Malam',
+      'Makan Siang',
+      'Makan Malam',
       'Telur',
       'Susu',
       'Jeroan',
@@ -133,8 +133,8 @@ void main() {
   ) async {
     await pumpProfile(tester, []);
     expect(find.text('DAPUR & LOKASI'), findsOneWidget);
-    await tester.ensureVisible(find.text('Resep Saya'));
-    await tester.tap(find.text('Resep Saya'));
+    await tester.ensureVisible(find.text('Resepku'));
+    await tester.tap(find.text('Resepku'));
     await tester.pumpAndSettle();
     expect(find.text('halaman resep saya'), findsOneWidget);
     Navigator.of(tester.element(find.text('halaman resep saya'))).pop();
@@ -154,10 +154,10 @@ void main() {
     await tester.ensureVisible(logout);
     await tester.tap(logout);
     await tester.pumpAndSettle();
-    expect(find.text('Keluar akun?'), findsOneWidget);
+    expect(find.text('Keluar dari akun?'), findsOneWidget);
     await tester.tap(find.text('Batal'));
     await tester.pumpAndSettle();
-    expect(find.text('Keluar akun?'), findsNothing);
+    expect(find.text('Keluar dari akun?'), findsNothing);
     expect(requests, isNot(contains('/api/auth/logout/')));
   });
 
@@ -176,10 +176,10 @@ void main() {
 
     expect(find.byType(SettingsPage), findsOneWidget);
     expect(find.text('Sesuaikan tampilan dan preferensi dapurmu.'), findsOne);
-    expect(find.text('Ubah Profil'), findsOneWidget);
+    expect(find.text('Edit Profil'), findsOneWidget);
     expect(find.text('Nama, username, email & avatar'), findsOneWidget);
     expect(find.text('Preferensi Makanan & Alergi'), findsOneWidget);
-    expect(find.text('Seimbang - 2 Orang - 2 Alergi'), findsOneWidget);
+    expect(find.text('Seimbang - 2 orang - 2 alergi'), findsOneWidget);
     expect(find.text('Ganti Kata Sandi'), findsOneWidget);
     expect(find.byTooltip('Kembali'), findsOneWidget);
 
@@ -203,7 +203,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Hapus Akun'), findsNothing);
     for (final menu in [
-      'Ubah Profil',
+      'Edit Profil',
       'Preferensi Makanan & Alergi',
       'Ganti Kata Sandi',
     ]) {

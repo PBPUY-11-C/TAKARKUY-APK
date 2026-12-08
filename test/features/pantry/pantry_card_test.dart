@@ -154,7 +154,7 @@ void main() {
         item(exp: DateTime(2026, 11, 24)).expiryLabel(today),
         '1 hari lagi',
       );
-      expect(item().expiryLabel(today), 'Tanggal belum diketahui');
+      expect(item().expiryLabel(today), 'Tanpa tanggal');
     });
   });
 }

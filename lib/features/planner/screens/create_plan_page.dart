@@ -71,11 +71,11 @@ class _CreatePlanViewState extends State<_CreatePlanView> {
         builder: (context) => AlertDialog(
           title: const Text('Ganti draft lama?'),
           content: const Text(
-            'Masih ada draft yang belum disimpan. Draft itu akan diganti dengan rencana baru ini.',
+            'Kamu masih punya draft yang belum disimpan. Draft itu bakal diganti dengan rencana baru ini.',
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Ganti draft')),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Ganti Draft')),
           ],
         ),
       );
@@ -128,7 +128,7 @@ class _CreatePlanViewState extends State<_CreatePlanView> {
             children: [
               Row(
                 children: [
-                  Text('Total anggaran', style: _label),
+                  Text('Total Budget', style: _label),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Align(
@@ -232,7 +232,7 @@ class _CreatePlanViewState extends State<_CreatePlanView> {
                 onSelected: form.toggleTarget,
               ),
               const SizedBox(height: 6),
-              Text('Seimbang tidak bisa digabung dengan target lain.', style: _hint),
+              Text('"Seimbang" nggak bisa digabung dengan target lain.', style: _hint),
               _gap,
               Text('Karbohidrat', style: _label),
               const SizedBox(height: 8),
@@ -242,7 +242,7 @@ class _CreatePlanViewState extends State<_CreatePlanView> {
                 onSelected: form.setRice,
               ),
               _gap,
-              Text('Hindari bahan khusus (opsional)', style: _label),
+              Text('Bahan yang dihindari (opsional)', style: _label),
               Text('Di luar alergi profil, khusus untuk rencana ini. Maksimal 10 bahan.', style: _hint),
               const SizedBox(height: 8),
               TextField(
@@ -250,7 +250,7 @@ class _CreatePlanViewState extends State<_CreatePlanView> {
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => _addExclusion(form),
                 decoration: InputDecoration(
-                  hintText: 'Tambah bahan...',
+                  hintText: 'Tambah bahan…',
                   errorText: _exclusionError,
                   suffixIcon: IconButton(
                     tooltip: 'Tambah bahan',
@@ -319,7 +319,7 @@ class _CreatePlanViewState extends State<_CreatePlanView> {
                         dimension: 22,
                         child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.surface),
                       )
-                    : const Text('Susun rencana', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                    : const Text('Susun Rencana', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               ),
             ],
           ),
@@ -421,7 +421,7 @@ class _DaySelector extends StatelessWidget {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 6),
                         child: Text(
-                          d == days ? '$d Hari' : '$d',
+                          d == days ? '$d hari' : '$d',
                           style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
@@ -467,7 +467,7 @@ class _CompactPeopleStepper extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14),
             child: Text(
-              '$value Orang',
+              '$value orang',
               style: TextStyle(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w700,

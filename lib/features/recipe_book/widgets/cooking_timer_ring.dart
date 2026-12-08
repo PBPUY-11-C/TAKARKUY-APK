@@ -136,7 +136,7 @@ class _CookingTimerRingState extends State<CookingTimerRing> {
                     final val = int.tryParse(controller.text.trim());
                     if (val == null || val < 1 || val > 240) {
                       setDialogState(() {
-                        errorText = 'Masukkan angka bulat 1 sampai 240.';
+                        errorText = 'Isi angka bulat 1–240.';
                       });
                       return;
                     }
@@ -263,7 +263,7 @@ class _CookingTimerRingState extends State<CookingTimerRing> {
             children: [
               for (final preset in _presets)
                 ChoiceChip(
-                  label: Text('$preset mnt'),
+                  label: Text('$preset menit'),
                   selected: _configuredMinutes == preset,
                   selectedColor: AppColors.green,
                   backgroundColor: AppColors.canvas,
@@ -306,7 +306,7 @@ class _CookingTimerRingState extends State<CookingTimerRing> {
                   onPressed: _reset,
                   icon: const Icon(Icons.replay_rounded, size: 18),
                   label: const Text(
-                    'Atur Ulang',
+                    'Reset',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),

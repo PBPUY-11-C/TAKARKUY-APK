@@ -38,7 +38,7 @@ class MarketLocatorProvider extends ChangeNotifier {
   Future<void> searchRegion(String rawRegion) async {
     final region = rawRegion.trim();
     if (region.isEmpty) {
-      error = 'Ketik nama kota atau kabupaten terlebih dahulu.';
+      error = 'Ketik nama kota/kabupaten dulu, ya.';
       retryAfter = null;
       _notify();
       return;
@@ -64,13 +64,13 @@ class MarketLocatorProvider extends ChangeNotifier {
     locating = true;
     error = null;
     retryAfter = null;
-    lastQueryLabel = 'Lokasi saya';
+    lastQueryLabel = 'Lokasiku';
     _notify();
     try {
       final coords = await _locateDevice().timeout(
         const Duration(seconds: 10),
         onTimeout: () => throw const LocationAccessException(
-          'Lokasi perangkat terlalu lama merespons. Pastikan izin lokasi browser/GPS aktif, atau cari berdasarkan nama kota.',
+          'Lokasimu belum terdeteksi. Pastikan izin lokasi & GPS aktif, atau cari pakai nama kota.',
         ),
       );
       locating = false;
@@ -83,13 +83,13 @@ class MarketLocatorProvider extends ChangeNotifier {
       error = e.message;
     } on TimeoutException {
       error =
-          'Lokasi perangkat terlalu lama merespons. Pastikan izin lokasi browser/GPS aktif, atau cari berdasarkan nama kota.';
+          'Lokasimu belum terdeteksi. Pastikan izin lokasi & GPS aktif, atau cari pakai nama kota.';
     } on ApiException catch (e) {
       error = e.message;
       retryAfter = e.retryAfter;
     } on Object {
       error =
-          'Tidak dapat membaca lokasi perangkat. Coba cari berdasarkan nama kota/kabupaten.';
+          'Lokasimu belum bisa dibaca. Coba cari pakai nama kota/kabupaten.';
     } finally {
       loading = false;
       locating = false;
@@ -104,7 +104,7 @@ class MarketLocatorProvider extends ChangeNotifier {
     );
     if (!enabled) {
       throw const LocationAccessException(
-        'Layanan lokasi (GPS) belum aktif. Nyalakan GPS atau cari berdasarkan nama kota.',
+        'GPS belum aktif. Nyalakan GPS atau cari pakai nama kota.',
       );
     }
     var permission = await Geolocator.checkPermission().timeout(
@@ -115,7 +115,7 @@ class MarketLocatorProvider extends ChangeNotifier {
       permission = await Geolocator.requestPermission().timeout(
         const Duration(seconds: 8),
         onTimeout: () => throw const LocationAccessException(
-          'Permintaan izin lokasi belum dijawab. Izinkan akses lokasi di browser/HP atau ketik nama kota.',
+          'Izin lokasi belum diberikan. Izinkan akses lokasi atau ketik nama kota.',
         ),
       );
     }
@@ -126,7 +126,7 @@ class MarketLocatorProvider extends ChangeNotifier {
     }
     if (permission == LocationPermission.deniedForever) {
       throw const LocationAccessException(
-        'Izin lokasi diblokir permanen di pengaturan perangkat. Gunakan pencarian nama kota.',
+        'Akses lokasi diblokir di pengaturan HP. Cari pakai nama kota, ya.',
       );
     }
     try {
@@ -145,7 +145,7 @@ class MarketLocatorProvider extends ChangeNotifier {
         }
       }
       throw const LocationAccessException(
-        'Sinyal lokasi belum ditemukan. Pastikan GPS aktif atau cari berdasarkan nama kota (mis. Depok).',
+        'Sinyal GPS belum ketemu. Pastikan GPS aktif atau cari pakai nama kota (contoh: Depok).',
       );
     }
   }

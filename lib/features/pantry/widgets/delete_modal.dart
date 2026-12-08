@@ -44,7 +44,7 @@ Future<bool?> showDeleteItemSheet(
             ),
             const SizedBox(height: 6),
             Text(
-              'Bahan akan diarsipkan dari daftar stok aktif. Kamu masih bisa membatalkannya sebentar lewat tombol Batal.',
+              'Bahan akan dihapus dari stok aktif. Berubah pikiran? Tekan Urungkan sesaat setelahnya.',
               style: TextStyle(
                 fontSize: 14,
                 height: 1.45,

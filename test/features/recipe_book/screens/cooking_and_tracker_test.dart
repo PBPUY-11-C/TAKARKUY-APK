@@ -197,7 +197,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Langkah 1 -> Langkah 2: Periksa Pemakaian Stok.
-      await tester.tap(find.text('Periksa Pemakaian Stok'));
+      await tester.tap(find.text('Cek Stok'));
       await tester.pumpAndSettle();
 
       expect(find.textContaining('Bahan Kurang di Pantry'), findsOneWidget);
@@ -213,7 +213,7 @@ void main() {
       await tester.tap(find.text('Lanjut Konfirmasi'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Ringkasan Pencatatan Masak'), findsOneWidget);
+      expect(find.text('Ringkasan Masak'), findsOneWidget);
 
       // Konfirmasi Masak.
       await tester.tap(find.text('Konfirmasi Masak'));
@@ -276,7 +276,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Buka Catat Masak'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Periksa Pemakaian Stok'));
+      await tester.tap(find.text('Cek Stok'));
       await tester.pumpAndSettle();
 
       expect(find.text('Ikan Tongkol Ekor'), findsOneWidget);
@@ -290,8 +290,8 @@ void main() {
         find.widgetWithText(TextField, 'Berat per buah (g)'),
         '250',
       );
-      await tester.ensureVisible(find.text('Terapkan & periksa ulang'));
-      await tester.tap(find.text('Terapkan & periksa ulang'));
+      await tester.ensureVisible(find.text('Terapkan & Cek Ulang'));
+      await tester.tap(find.text('Terapkan & Cek Ulang'));
       await tester.pumpAndSettle();
 
       expect(previewBodies.last['manual'], [

@@ -215,7 +215,7 @@ void main() {
     await tester.ensureVisible(find.text('Keluar'));
     await tester.tap(find.text('Keluar'));
     await tester.pumpAndSettle();
-    expect(find.text('Keluar akun?'), findsOneWidget);
+    expect(find.text('Keluar dari akun?'), findsOneWidget);
     expect(logoutRequests, 0);
     await tester.tap(find.text('Batal'));
     await tester.pumpAndSettle();

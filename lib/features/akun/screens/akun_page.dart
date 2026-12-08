@@ -32,11 +32,11 @@ class _AkunPageState extends State<AkunPage> {
 
   String? _identifierError(String? value) =>
       value == null || value.trim().isEmpty
-      ? 'Isi email atau username.'
+      ? 'Email atau username wajib diisi.'
       : _serverErrors['username'];
 
   String? _passwordError(String? value) => value == null || value.isEmpty
-      ? 'Isi kata sandi.'
+      ? 'Kata sandi wajib diisi.'
       : _serverErrors['password'];
 
   bool get _hasErrors =>
@@ -67,7 +67,7 @@ class _AkunPageState extends State<AkunPage> {
     }
     final auth = Provider.of<AuthState?>(context, listen: false);
     if (auth == null) {
-      showAppSnackBar(context, 'Layanan akun belum tersedia.', error: true);
+      showAppSnackBar(context, 'Fitur akun lagi nggak bisa dipakai. Coba lagi nanti, ya.', error: true);
       return;
     }
     setState(() => _serverErrors = {});
@@ -85,7 +85,7 @@ class _AkunPageState extends State<AkunPage> {
     if (_hasErrors) revealAuthError(_errorSummaryKey);
     showAppSnackBar(
       context,
-      auth.error ?? 'Login gagal. Coba lagi.',
+      auth.error ?? 'Gagal masuk. Cek lagi username dan kata sandimu.',
       error: true,
     );
   }
@@ -139,14 +139,14 @@ class _AkunPageState extends State<AkunPage> {
                                 const AuthHeading(
                                   title: 'Masak hemat mulai dari dapurmu',
                                   subtitle:
-                                      'Masuk untuk atur rencana makan dan stok pantry.',
+                                      'Masuk untuk atur rencana makan dan stok Pantry-mu.',
                                 ),
                           const SizedBox(height: 32),
                           if (_submitted && _hasErrors) ...[
                             AuthErrorBanner(
                               key: _errorSummaryKey,
                               id: 'login',
-                              title: 'Periksa isian login',
+                              title: 'Cek lagi data masukmu',
                             ),
                             const SizedBox(height: 16),
                           ],
@@ -205,7 +205,7 @@ class _AkunPageState extends State<AkunPage> {
                                       const SizedBox(width: 6),
                                       Expanded(
                                         child: Text(
-                                          'Ingat saya',
+                                          'Ingat aku',
                                           style: TextStyle(
                                             color: AppColors.ink,
                                             fontSize: 14,

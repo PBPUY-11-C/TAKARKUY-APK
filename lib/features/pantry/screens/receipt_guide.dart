@@ -30,21 +30,21 @@ class ReceiptGuidePage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _guideCard(
-                    title: 'Dapat Dipindai',
+                    title: 'Bisa Dipindai',
                     pillLabel: 'Disarankan',
                     pillTone: StatusPillTone.safe,
                     imageAsset: validReceiptAsset,
                     description:
-                        'Setiap item berada dalam satu baris teks dengan nama dan jumlah yang jelas sehingga dapat terbaca dengan benar.',
+                        'Tiap item ada di satu baris, dengan nama dan jumlah yang jelas, jadi terbaca dengan benar.',
                   ),
                   const SizedBox(height: 16),
                   _guideCard(
-                    title: 'Tidak Dapat Dipindai dengan Benar',
+                    title: 'Sulit Dipindai',
                     pillLabel: 'Hindari',
                     pillTone: StatusPillTone.danger,
                     imageAsset: invalidReceiptAsset,
                     description:
-                        'Bagian struk memiliki dua baris teks terpotong atau buram. Hanya sebagian teks yang terbaca sehingga hasilnya kurang akurat.',
+                        'Ada teks yang terpotong atau buram, jadi cuma sebagian yang terbaca dan hasilnya kurang akurat.',
                   ),
                 ],
               ),

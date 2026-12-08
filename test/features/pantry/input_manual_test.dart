@@ -49,9 +49,9 @@ void main() {
       usePhoneScreen(tester);
       await tester.pumpWidget(directPage());
 
-      expect(find.text('Input manual'), findsOneWidget);
+      expect(find.text('Isi Manual'), findsOneWidget);
       await tapSubmit(tester);
-      expect(find.text('Nama bahan makanan wajib diisi.'), findsOneWidget);
+      expect(find.text('Nama bahan wajib diisi.'), findsOneWidget);
       expect(find.text('Jumlah wajib diisi.'), findsOneWidget);
 
       await tester.enterText(nameField, 'a');

@@ -104,7 +104,7 @@ class _PantryRecipesContentState extends State<_PantryRecipesContent> {
                       ),
                       SizedBox(height: 2),
                       Text(
-                        'Resep paling cocok dengan bahan yang belum kedaluwarsa.',
+                        'Resep paling cocok dengan bahan yang masih segar.',
                         style: TextStyle(fontSize: 13, color: AppColors.muted),
                       ),
                     ],
@@ -177,7 +177,7 @@ class _PantryRecipesContentState extends State<_PantryRecipesContent> {
                         'Cocok ${recipe.coveragePercent}% - maks ${recipe.maxServings} porsi',
                     statusLabel: complete
                         ? 'Semua bahan tersedia'
-                        : 'butuh ${recipe.missingIngredients} bahan tambahan',
+                        : 'Kurang ${recipe.missingIngredients} bahan',
                     statusTone: complete
                         ? StatusPillTone.safe
                         : StatusPillTone.warn,

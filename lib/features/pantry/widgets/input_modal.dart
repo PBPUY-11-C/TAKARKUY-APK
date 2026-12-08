@@ -32,7 +32,7 @@ Future<void> showAddItemSheet(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Tambah bahan',
+              'Tambah Bahan',
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
@@ -50,7 +50,7 @@ Future<void> showAddItemSheet(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Pindai struk belanja',
+                    'Pindai Struk Belanja',
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
@@ -59,7 +59,7 @@ Future<void> showAddItemSheet(
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Foto atau unggah struk untuk mendeteksi daftar bahan secara otomatis.',
+                    'Foto atau upload struk, daftar bahannya langsung terdeteksi otomatis.',
                     style: TextStyle(fontSize: 14, color: AppColors.muted),
                   ),
                   const SizedBox(height: 14),
@@ -83,7 +83,7 @@ Future<void> showAddItemSheet(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Tanpa struk',
+                    'Tanpa Struk',
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
@@ -100,7 +100,7 @@ Future<void> showAddItemSheet(
                     onPressed: () => choose(onManual),
                     icon: const Icon(Icons.edit_note_outlined, size: 20),
                     label: const Text(
-                      'Input Manual',
+                      'Isi Manual',
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,

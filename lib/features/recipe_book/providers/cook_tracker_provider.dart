@@ -75,7 +75,7 @@ class CookTrackerProvider extends ChangeNotifier {
     if (value < 1 || value > 10) {
       validationErrors = {
         ...validationErrors,
-        'servings': 'Porsi masak harus antara 1 sampai 10 porsi.',
+        'servings': 'Porsi harus 1–10.',
       };
       _notify();
       return;
@@ -163,7 +163,7 @@ class CookTrackerProvider extends ChangeNotifier {
   Future<bool> runPreview() async {
     if (_servings < 1 || _servings > 10) {
       validationErrors = {
-        'servings': 'Porsi masak harus antara 1 sampai 10 porsi.',
+        'servings': 'Porsi harus 1–10.',
       };
       _notify();
       return false;
@@ -201,13 +201,13 @@ class CookTrackerProvider extends ChangeNotifier {
   bool proceedToConfirmation() {
     final currentPreview = _preview;
     if (currentPreview == null) {
-      error = 'Jalankan pemeriksaan stok terlebih dahulu.';
+      error = 'Cek stok dulu, ya.';
       _notify();
       return false;
     }
     final nextErrors = <String, String>{};
     if (!allShortagesResolved) {
-      nextErrors['missing'] = 'Centang bahan yang kurang sebagai bahan dari luar Pantry atau tambah stok terlebih dahulu.';
+      nextErrors['missing'] = 'Centang bahan yang kurang sebagai bahan dari luar Pantry, atau tambah stoknya dulu.';
     }
     for (final batch in currentPreview.manualBatches) {
       final quantityText = _manualQuantities[batch.batchId];
@@ -217,17 +217,17 @@ class CookTrackerProvider extends ChangeNotifier {
       final weight = double.tryParse(weightText ?? '');
       final key = 'manual_${batch.batchId}';
       if (quantity == null || quantity <= 0) {
-        nextErrors[key] = 'Isi jumlah ${batch.name} yang dipakai.';
+        nextErrors[key] = 'Jumlah ${batch.name} yang dipakai wajib diisi.';
       } else if (quantity > batch.quantity) {
         nextErrors[key] =
             'Pemakaian ${batch.name} melebihi stok (${formatGrams(batch.quantity)} ${batch.unit}).';
       } else if (weight == null || weight <= 0) {
         nextErrors[key] =
-            'Berat per ${batch.unit} untuk ${batch.name} wajib diisi (gram).';
+            'Berat per ${batch.unit} ${batch.name} (gram) wajib diisi.';
       }
     }
     if (_manualDirty) {
-      nextErrors['manual'] = 'Tekan "Terapkan & periksa ulang" agar pemakaian manual ikut dihitung.';
+      nextErrors['manual'] = 'Tekan "Terapkan & Cek Ulang" biar pemakaian manual ikut dihitung.';
     }
     if (_noteDraft.trim().length > RecipeDetailProviderMaxNote.maxLength) {
       nextErrors['note'] =
@@ -258,7 +258,7 @@ class CookTrackerProvider extends ChangeNotifier {
     if (currentPreview == null) return false;
     if (!allShortagesResolved) {
       validationErrors = {
-        'missing': 'Masih ada kekurangan stok yang belum dikonfirmasi.',
+        'missing': 'Masih ada bahan kurang yang belum kamu konfirmasi.',
       };
       _notify();
       return false;

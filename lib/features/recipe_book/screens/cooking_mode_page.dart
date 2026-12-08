@@ -106,7 +106,7 @@ class _CookingModePageState extends State<CookingModePage> {
       duration: const Duration(milliseconds: 250),
       curve: Curves.easeOutCubic,
     );
-    showAppSnackBar(context, 'Progres mode memasak diatur ulang.');
+    showAppSnackBar(context, 'Progres masak di-reset.');
   }
 
   void _goToStep(int target) {
@@ -156,7 +156,7 @@ class _CookingModePageState extends State<CookingModePage> {
         title: Text(widget.detail.name),
         actions: [
           IconButton(
-            tooltip: 'Atur ulang progres masak',
+            tooltip: 'Reset progres masak',
             onPressed: _resetAll,
             icon: const Icon(Icons.restart_alt_rounded),
           ),
@@ -184,7 +184,7 @@ class _CookingModePageState extends State<CookingModePage> {
                       ),
                     ),
                     Text(
-                      'Geser kiri/kanan untuk pindah',
+                      'Geser kiri/kanan untuk pindah langkah',
                       style: TextStyle(fontSize: 12, color: AppColors.muted),
                     ),
                   ],
@@ -281,7 +281,7 @@ class _CookingModePageState extends State<CookingModePage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Checklist Persiapan Bahan (${_checkedIngredientCodes.length}/${widget.detail.ingredients.length})',
+                          'Checklist Bahan (${_checkedIngredientCodes.length}/${widget.detail.ingredients.length})',
                           style: TextStyle(
                             fontWeight: FontWeight.w800,
                             color: AppColors.ink,

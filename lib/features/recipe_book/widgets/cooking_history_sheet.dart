@@ -82,7 +82,7 @@ class CookingHistorySheet extends StatelessWidget {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Segarkan riwayat',
+                    tooltip: 'Muat ulang riwayat',
                     onPressed: loading ? null : onRefresh,
                     icon: const Icon(Icons.refresh_rounded),
                   ),
@@ -107,7 +107,7 @@ class CookingHistorySheet extends StatelessWidget {
                     Expanded(
                       child: Text(
                         data == null
-                            ? 'Memuat ringkasan masak mingguan...'
+                            ? 'Memuat ringkasan masak mingguan…'
                             : '${data.weekCount} kali masak dalam 7 hari terakhir (total ${data.count} catatan).',
                         style: TextStyle(
                           color: AppColors.green,
@@ -126,7 +126,7 @@ class CookingHistorySheet extends StatelessWidget {
                     : (data == null || data.results.isEmpty)
                     ? Center(
                         child: Text(
-                          'Belum ada masakan yang dicatat.\nBuka resep lalu tekan "Sudah Masak" selesai memasak.',
+                          'Belum ada masakan yang dicatat.\nBuka resep, lalu tekan "Sudah Masak" setelah selesai memasak.',
                           textAlign: TextAlign.center,
                           style: TextStyle(color: AppColors.muted),
                         ),
@@ -147,7 +147,7 @@ class CookingHistorySheet extends StatelessWidget {
                                       icon: const Icon(
                                         Icons.expand_more_rounded,
                                       ),
-                                      label: const Text('Muat lebih banyak'),
+                                      label: const Text('Muat Lebih Banyak'),
                                     ),
                             );
                           }

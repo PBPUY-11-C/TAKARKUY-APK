@@ -83,7 +83,7 @@ void main() {
     await tester.pumpWidget(_routedDashboard(_emptyRepo(), visited));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Buat Plan'));
+    await tester.tap(find.text('Buat Rencana'));
     await tester.pumpAndSettle();
 
     expect(find.text('ROUTE:${AppRoutes.plannerNew}'), findsOneWidget);

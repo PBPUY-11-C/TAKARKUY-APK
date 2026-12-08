@@ -151,7 +151,7 @@ class _SearchStockContentState extends State<_SearchStockContent> {
               ),
               const SizedBox(width: 4),
               Text(
-                'Pencarian stok',
+                'Cari Stok',
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
@@ -202,7 +202,7 @@ class _SearchStockContentState extends State<_SearchStockContent> {
                   const SizedBox(height: 12),
                   if (results.isEmpty)
                     Text(
-                      'Tidak ada bahan yang cocok.',
+                      'Nggak ada bahan yang cocok.',
                       style: TextStyle(fontSize: 14, color: AppColors.muted),
                     )
                   else
@@ -217,7 +217,7 @@ class _SearchStockContentState extends State<_SearchStockContent> {
                         category: it.category,
                         location: it.location,
                         expiryDate:
-                            it.expiryDateLabel ?? 'Tanggal belum diketahui',
+                            it.expiryDateLabel ?? 'Tanpa tanggal',
                         expanded: _expandedId == it.id,
                         onToggle: () => setState(
                           () => _expandedId = _expandedId == it.id ? null : it.id,

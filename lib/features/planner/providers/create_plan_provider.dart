@@ -16,11 +16,15 @@ class CreatePlanProvider extends ChangeNotifier {
     if (preferences != null) _prefill(preferences);
   }
 
-  static const mealChoices = [('sarapan', 'Pagi'), ('makan_siang', 'Siang'), ('makan_malam', 'Malam')];
+  static const mealChoices = [
+    ('sarapan', 'Sarapan'),
+    ('makan_siang', 'Makan Siang'),
+    ('makan_malam', 'Makan Malam'),
+  ];
   static const targetChoices = [
     ('seimbang', 'Seimbang'),
-    ('tinggi_protein', 'Tinggi protein'),
-    ('rendah_kalori', 'Rendah kalori'),
+    ('tinggi_protein', 'Tinggi Protein'),
+    ('rendah_kalori', 'Rendah Kalori'),
   ];
   static const riceChoices = [
     ('nasi', 'Nasi'),
@@ -115,7 +119,7 @@ class CreatePlanProvider extends ChangeNotifier {
   }
 
   String? _exclusionError(String name) {
-    if (name.isEmpty) return 'Tulis nama bahan.';
+    if (name.isEmpty) return 'Nama bahan wajib diisi.';
     if (name.contains(',')) return 'Satu bahan per isian, tanpa koma.';
     if (exclusions.length >= maxExclusions) return 'Maksimal $maxExclusions bahan.';
     if (exclusions.any((item) => item.toLowerCase() == name.toLowerCase())) return 'Bahan itu sudah ada.';
@@ -128,8 +132,8 @@ class CreatePlanProvider extends ChangeNotifier {
   void removeExclusion(String name) => _update(() => exclusions.remove(name));
 
   String? _validate() {
-    if (budget < 1) return 'Isi budget minimal Rp 1.';
-    if (budget > maxBudget) return 'Maksimal budget Rp 100.000.000.';
+    if (budget < 1) return 'Budget minimal Rp 1.';
+    if (budget > maxBudget) return 'Budget maksimal Rp 100.000.000.';
     if (mealTypes.isEmpty) return 'Pilih minimal satu waktu makan.';
     if (targets.isEmpty) return 'Pilih minimal satu target gizi.';
     return null;

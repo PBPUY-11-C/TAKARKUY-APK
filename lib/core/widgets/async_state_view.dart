@@ -36,13 +36,13 @@ class AsyncStateView extends StatelessWidget {
             : OutlinedButton.icon(
                 onPressed: onRetry,
                 icon: const Icon(Icons.refresh),
-                label: const Text('Coba lagi'),
+                label: const Text('Coba Lagi'),
               ),
       );
     }
     if (loading && !hasData) {
       return Semantics(
-        label: 'Memuat',
+        label: 'Memuat…',
         liveRegion: true,
         child: ExcludeSemantics(
           child: TakarShimmer(

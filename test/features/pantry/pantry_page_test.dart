@@ -164,9 +164,9 @@ void main() {
     ) async {
       await openPage(tester);
 
-      expect(find.text('Stok Dapur'), findsOneWidget);
+      expect(find.text('Pantry'), findsOneWidget);
       expect(find.text('Pindai Struk'), findsOneWidget);
-      expect(find.text('Input Manual'), findsOneWidget);
+      expect(find.text('Isi Manual'), findsOneWidget);
       expect(find.text('Ide Menu →'), findsNothing);
       expect(find.text('Riwayat'), findsNothing);
       expect(find.text('Semua (4)'), findsOneWidget);
@@ -198,7 +198,7 @@ void main() {
       expect(find.text('Kulkas (3)'), findsOneWidget);
       expect(find.text('Freezer (0)'), findsOneWidget);
       expect(find.text('Rak (1)'), findsOneWidget);
-      expect(find.text('Belum ada stok di sini'), findsOneWidget);
+      expect(find.text('Belum ada bahan di sini'), findsOneWidget);
 
       await tester.tap(find.textContaining('Urutkan:'));
       await tester.pump();
@@ -223,7 +223,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(targetName), findsNothing);
-      expect(find.text('Batal'), findsOneWidget);
+      expect(find.text('Urungkan'), findsOneWidget);
 
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
@@ -242,7 +242,7 @@ void main() {
 
       await tester.drag(find.text(targetName), const Offset(-600, 0));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Batal'));
+      await tester.tap(find.text('Urungkan'));
       await tester.pumpAndSettle();
       await tester.pump(const Duration(seconds: 5));
 

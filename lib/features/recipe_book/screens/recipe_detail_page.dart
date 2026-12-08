@@ -82,7 +82,7 @@ class _RecipeDetailView extends StatelessWidget {
       error: provider.error,
       onRetry: provider.load,
       empty: detail == null,
-      emptyMessage: 'Detail resep tidak ditemukan.',
+      emptyMessage: 'Resep nggak ditemukan.',
       builder: (context) {
         final data = detail!;
         return Column(
@@ -285,7 +285,7 @@ class _DetailBody extends StatelessWidget {
         if (provider.offline)
           _Notice(
             icon: Icons.wifi_off_rounded,
-            text: 'Mode offline: takaran dihitung proporsional dari data tersimpan.',
+            text: 'Kamu lagi offline. Takaran dihitung dari data terakhir yang tersimpan.',
             background: AppColors.warnSoft,
             foreground: AppColors.warn,
           ),
@@ -319,7 +319,7 @@ class _DetailBody extends StatelessWidget {
                     icon: Icons.check_circle,
                   )
                 : StatusPill(
-                    label: 'butuh $missing bahan tambahan',
+                    label: 'Kurang $missing bahan',
                     tone: StatusPillTone.warn,
                     icon: Icons.add_circle,
                   ),
@@ -448,7 +448,7 @@ class _ServingsInputState extends State<_ServingsInput> {
     }
     final parsed = int.tryParse(trimmed);
     if (parsed == null || parsed < 1 || parsed > 10) {
-      setState(() => _error = 'Masukkan angka 1 sampai 10');
+      setState(() => _error = 'Isi angka 1–10');
       return;
     }
     setState(() => _error = null);
@@ -626,7 +626,7 @@ class _IngredientsAndStepsState extends State<_IngredientsAndSteps> {
                 ]
               else if (detail.steps.isEmpty)
                 Text(
-                  'Panduan langkah memasak terverifikasi belum tersedia untuk resep ini.',
+                  'Langkah memasak untuk resep ini belum tersedia.',
                   style: TextStyle(color: AppColors.muted),
                 )
               else

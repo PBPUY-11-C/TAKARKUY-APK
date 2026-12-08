@@ -101,10 +101,10 @@ void main() {
 
     form.setBudget(0);
     expect(await form.submit(), isNull);
-    expect(form.submitError, 'Isi budget minimal Rp 1.');
+    expect(form.submitError, 'Budget minimal Rp 1.');
     form.setBudget(100000001);
     expect(await form.submit(), isNull);
-    expect(form.submitError, 'Maksimal budget Rp 100.000.000.');
+    expect(form.submitError, 'Budget maksimal Rp 100.000.000.');
     expect(server.requests, isEmpty);
   });
 
@@ -131,7 +131,7 @@ void main() {
 
     expect(form.addExclusion('  Udang '), isNull);
     expect(form.addExclusion('udang'), 'Bahan itu sudah ada.');
-    expect(form.addExclusion('   '), 'Tulis nama bahan.');
+    expect(form.addExclusion('   '), 'Nama bahan wajib diisi.');
     for (var i = 0; i < 9; i++) {
       form.addExclusion('bahan $i');
     }

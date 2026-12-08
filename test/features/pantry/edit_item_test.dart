@@ -191,7 +191,7 @@ void main() {
 
       expect(find.text('Hapus bahan dari Pantry?'), findsOneWidget);
       expect(find.textContaining('tidak dapat dibatalkan'), findsNothing);
-      expect(find.textContaining('tombol Batal'), findsOneWidget);
+      expect(find.textContaining('Urungkan'), findsOneWidget);
 
       await tester.tap(find.text('Ya, hapus bahan'));
       await tester.pumpAndSettle();

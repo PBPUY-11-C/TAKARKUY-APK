@@ -71,12 +71,12 @@ class _RecipeFormState extends State<RecipeForm> {
   String? _validatePorsi(String? value) {
     if (_serverErrors['porsi'] != null) return _serverErrors['porsi'];
     final porsi = int.tryParse((value ?? '').trim());
-    return porsi == null || porsi < 1 || porsi > 10 ? 'Porsi harus 1 sampai 10.' : null;
+    return porsi == null || porsi < 1 || porsi > 10 ? 'Porsi harus 1–10.' : null;
   }
 
   String? _validateHarga(String? value) {
     if (_serverErrors['estimasi_harga'] != null) return _serverErrors['estimasi_harga'];
-    return (value ?? '').trim().length > 9 ? 'Harga terlalu besar.' : null;
+    return (value ?? '').trim().length > 9 ? 'Harga melebihi batas.' : null;
   }
 
   String? _validateBahan(String? value) {
@@ -211,7 +211,7 @@ class _RecipeFormState extends State<RecipeForm> {
                     children: [
                       Expanded(
                         child: Text(
-                          editing ? 'Ubah resep' : 'Tambah resep',
+                          editing ? 'Edit Resep' : 'Tambah Resep',
                           style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
                         ),
                       ),
@@ -292,13 +292,13 @@ class _RecipeFormState extends State<RecipeForm> {
                       fieldKey: 'bahan',
                       controller: _bahan,
                       label: 'Bahan',
-                      hint: '200 gr ayam\n2 buah wortel\n3 siung bawang putih',
+                      hint: '200 g ayam\n2 buah wortel\n3 siung bawang putih',
                       validator: _validateBahan,
                     ),
                     _multiline(
                       fieldKey: 'langkah',
                       controller: _langkah,
-                      label: 'Cara memasak',
+                      label: 'Cara Memasak',
                       hint: 'Rebus ayam hingga matang\nMasukkan wortel',
                       validator: _validateLangkah,
                     ),
@@ -332,7 +332,7 @@ class _RecipeFormState extends State<RecipeForm> {
                                 height: 20,
                                 child: CircularProgressIndicator(strokeWidth: 2.5),
                               )
-                            : Text(editing ? 'Simpan perubahan' : 'Simpan resep'),
+                            : Text(editing ? 'Simpan Perubahan' : 'Simpan Resep'),
                       ),
                     ],
                   ),

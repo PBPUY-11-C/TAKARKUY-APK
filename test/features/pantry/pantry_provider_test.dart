@@ -109,7 +109,7 @@ void main() {
     await provider.load();
 
     expect(provider.items, isEmpty);
-    expect(provider.error, contains('Tidak bisa terhubung'));
+    expect(provider.error, contains('Gagal terhubung'));
   });
 
   test('load gagal setelah pernah berhasil memakai cache dan menandai offline', () async {

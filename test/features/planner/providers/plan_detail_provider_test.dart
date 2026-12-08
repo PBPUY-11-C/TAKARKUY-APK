@@ -46,7 +46,7 @@ void main() {
     await detail.load();
 
     expect(detail.plan, isNull);
-    expect(detail.error, contains('Tidak bisa terhubung'));
+    expect(detail.error, contains('Gagal terhubung'));
   });
 
   test('save mengirim versi, judul, tanggal, lalu memakai rencana tersimpan dari server', () async {
@@ -70,7 +70,7 @@ void main() {
     await detail.load();
 
     expect(await detail.save(title: '   ', startsOn: DateTime(2026, 11, 30)), isFalse);
-    expect(detail.saveError, 'Isi judul rencana.');
+    expect(detail.saveError, 'Judul rencana wajib diisi.');
     expect(server.requests.length, 1);
   });
 

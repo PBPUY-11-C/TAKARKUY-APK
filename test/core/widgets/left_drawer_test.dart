@@ -57,25 +57,25 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  final destinations = <String, String>{
-    'Smart Meal Planner': AppRoutes.planner,
-    'Smart Pantry': AppRoutes.pantry,
-    'Akun & Preferensi': AppRoutes.account,
-    'Dashboard & Market': AppRoutes.dashboard,
-    'Halaman Utama': AppRoutes.home,
-  };
+  final destinations = <(String, String, int)>[
+    ('Planner', AppRoutes.planner, 0),
+    ('Pantry', AppRoutes.pantry, 0),
+    ('Akun', AppRoutes.account, 0),
+    ('Home', AppRoutes.home, 0),
+    ('Home', AppRoutes.dashboard, 1),
+  ];
 
-  for (final entry in destinations.entries) {
-    testWidgets('drawer "${entry.key}" menavigasi ke ${entry.value}', (
+  for (final (label, route, index) in destinations) {
+    testWidgets('drawer "$label" menavigasi ke $route', (
       tester,
     ) async {
       final visited = <String>[];
       await openStandaloneDrawer(tester, visited);
-      await tester.tap(find.text(entry.key));
+      await tester.tap(find.text(label).at(index));
       await tester.pumpAndSettle();
 
-      expect(find.text('DEST:${entry.value}'), findsOneWidget);
-      expect(visited.last, entry.value);
+      expect(find.text('DEST:$route'), findsOneWidget);
+      expect(visited.last, route);
     });
   }
 

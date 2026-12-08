@@ -167,14 +167,14 @@ void main() {
       expect(find.byType(RecipeGridCard), findsNWidgets(3));
       expect(find.text('Asam Padeh Ikan Tongkol'), findsOneWidget);
       expect(find.text('Makan Siang - Rp 26.500'), findsOneWidget);
-      expect(find.text('butuh 3 bahan tambahan'), findsOneWidget);
+      expect(find.text('Kurang 3 bahan'), findsOneWidget);
       expect(find.byIcon(Icons.add_circle), findsOneWidget);
       // Tidak ada hamburger drawer (navigasi memakai FloatingPillNavBar global).
       expect(find.byIcon(Icons.menu), findsNothing);
       // Harga null tidak berubah menjadi Rp 0.
       expect(find.text('Sarapan - Harga belum tersedia'), findsOneWidget);
       expect(find.text('Stok belum dicek'), findsNothing);
-      expect(find.text('Lihat resep'), findsOneWidget);
+      expect(find.text('Lihat Resep'), findsOneWidget);
       expect(find.text('Makan Malam - Rp 9.000'), findsOneWidget);
       expect(find.text('Semua bahan tersedia'), findsOneWidget);
       expect(find.byIcon(Icons.check_circle), findsOneWidget);
@@ -190,11 +190,11 @@ void main() {
       expect(find.textContaining('Pantry: Ikan Tongkol'), findsOneWidget);
       expect(find.text('Sayur Lodeh Lama'), findsNothing);
 
-      await tester.tap(find.text('Muat lebih banyak'));
+      await tester.tap(find.text('Muat Lebih Banyak'));
       await tester.pumpAndSettle();
       expect(historyPages.last, '2');
       expect(find.text('Sayur Lodeh Lama'), findsOneWidget);
-      expect(find.text('Muat lebih banyak'), findsNothing);
+      expect(find.text('Muat Lebih Banyak'), findsNothing);
     },
   );
 
@@ -233,7 +233,7 @@ void main() {
       await tester.tap(find.text('Terapkan'));
       await tester.pumpAndSettle();
       expect(
-        find.text('Masukkan batas harga minimal Rp 1.000.'),
+        find.text('Batas harga minimal Rp 1.000.'),
         findsOneWidget,
       );
 

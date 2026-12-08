@@ -135,7 +135,7 @@ Future<bool> _confirmDelete(BuildContext context, PlanDetailProvider detail) asy
   );
   if (yes != true || !context.mounted) return false;
   if (await detail.delete()) return true;
-  if (context.mounted) showAppSnackBar(context, detail.saveError ?? 'Rencana gagal dihapus.', error: true);
+  if (context.mounted) showAppSnackBar(context, detail.saveError ?? 'Rencana gagal dihapus. Coba lagi, ya.', error: true);
   return false;
 }
 
@@ -155,7 +155,7 @@ Future<bool> showPlanSaveSheet(BuildContext context, PlanDetailProvider detail) 
   return saved == true;
 }
 
-String _saveLabel(PlanDetail plan) => plan.summary.isDraft ? 'Simpan rencana' : 'Ubah judul & tanggal';
+String _saveLabel(PlanDetail plan) => plan.summary.isDraft ? 'Simpan Rencana' : 'Edit Judul & Tanggal';
 
 StatusPill _statusPill(PlanDetail plan) => StatusPill(
       label: plan.summary.isDraft ? 'Draft' : 'Tersimpan',
@@ -269,7 +269,7 @@ class _PlanDetailScaffold extends StatelessWidget {
                         ),
                         const SizedBox(width: 10),
                         Text(
-                          'Hapus rencana',
+                          'Hapus Rencana',
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
@@ -398,7 +398,7 @@ class PlanDetailPane extends StatelessWidget {
                       onSelected: (_) async {
                         if (await _confirmDelete(context, detail)) onDeleted();
                       },
-                      itemBuilder: (_) => const [PopupMenuItem(value: 'delete', child: Text('Hapus rencana'))],
+                      itemBuilder: (_) => const [PopupMenuItem(value: 'delete', child: Text('Hapus Rencana'))],
                     ),
                   ],
                 ),
@@ -501,11 +501,11 @@ class _BudgetCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text('Total belanja',
+                child: Text('Total Belanja',
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.muted)),
               ),
               StatusPill(
-                label: within ? 'Dalam budget' : 'Melebihi budget',
+                label: within ? 'Dalam Budget' : 'Melebihi Budget',
                 tone: within ? StatusPillTone.safe : StatusPillTone.danger,
               ),
             ],
@@ -839,7 +839,7 @@ class _ShoppingTabState extends State<_ShoppingTab> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Pembulatan estimasi',
+                        'Estimasi (dibulatkan)',
                         style: TextStyle(fontSize: 13.5, color: AppColors.muted),
                       ),
                     ),

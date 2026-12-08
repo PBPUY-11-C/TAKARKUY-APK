@@ -166,7 +166,7 @@ class _EditItemPageState extends State<EditItemPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Edit bahan')),
+      appBar: AppBar(title: const Text('Edit Bahan')),
       body: SafeArea(
         child: Column(
           children: [
@@ -350,7 +350,7 @@ class _EditItemPageState extends State<EditItemPage> {
                 child: TextButton(
                   onPressed: () => setState(() => _expiresOn = null),
                   child: Text(
-                    'Hapus tanggal',
+                    'Hapus Tanggal',
                     style: TextStyle(color: AppColors.danger),
                   ),
                 ),
@@ -368,7 +368,7 @@ class _EditItemPageState extends State<EditItemPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Penghapusan bahan',
+            'Hapus Bahan',
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w700,
@@ -377,7 +377,7 @@ class _EditItemPageState extends State<EditItemPage> {
           ),
           const SizedBox(height: 4),
           Text(
-            'Hapus bahan dari daftar stok aktif setelah konfirmasi.',
+            'Bahan akan dihapus dari stok setelah kamu konfirmasi.',
             style: TextStyle(fontSize: 14, color: AppColors.muted),
           ),
           const SizedBox(height: 12),

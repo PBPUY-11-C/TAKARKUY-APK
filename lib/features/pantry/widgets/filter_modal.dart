@@ -57,7 +57,7 @@ Future<StockFilter?> showExpiryFilterSheet(
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Perkiraan kedaluwarsa mengikuti lokasi simpan dan tanggal belanja (WIB).',
+                  'Perkiraan kedaluwarsa dihitung dari lokasi simpan dan tanggal belanja.',
                   style: TextStyle(fontSize: 14, color: AppColors.muted),
                 ),
                 const SizedBox(height: 14),
@@ -89,7 +89,7 @@ Future<StockFilter?> showExpiryFilterSheet(
                       Text(
                         count == 0
                             ? _emptyMessage(selected)
-                            : '$count bahan ditemukan pada filter ini.',
+                            : '$count bahan cocok dengan filter ini.',
                         style: TextStyle(
                           fontSize: 14,
                           color: AppColors.ink,
@@ -107,7 +107,7 @@ Future<StockFilter?> showExpiryFilterSheet(
                                 : Icons.info_outline,
                             size: 18,
                           ),
-                          label: const Text('Catatan penyimpanan'),
+                          label: const Text('Tips Penyimpanan'),
                         ),
                       ),
                       if (showNotes)
@@ -140,8 +140,8 @@ Future<StockFilter?> showExpiryFilterSheet(
                   ),
                   child: Text(
                     count == 0 || selected == StockFilter.all
-                        ? 'Lihat semua stok'
-                        : 'Terapkan filter',
+                        ? 'Lihat Semua Stok'
+                        : 'Terapkan',
                     style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
@@ -151,7 +151,7 @@ Future<StockFilter?> showExpiryFilterSheet(
                 const SizedBox(height: 8),
                 TextButton(
                   onPressed: () => Navigator.pop(sheetContext, StockFilter.all),
-                  child: const Text('Reset filter'),
+                  child: const Text('Reset Filter'),
                 ),
               ],
             ),
@@ -163,8 +163,8 @@ Future<StockFilter?> showExpiryFilterSheet(
 }
 
 String _emptyMessage(StockFilter filter) => switch (filter) {
-  StockFilter.all => 'Belum ada bahan di stok pantry.',
-  StockFilter.expiringSoon => 'Tidak ada bahan yang segera habis.',
-  StockFilter.expired => 'Tidak ada bahan yang sudah kedaluwarsa.',
-  StockFilter.noDate => 'Tidak ada bahan tanpa tanggal kedaluwarsa.',
+  StockFilter.all => 'Belum ada bahan di Pantry.',
+  StockFilter.expiringSoon => 'Nggak ada bahan yang hampir kedaluwarsa.',
+  StockFilter.expired => 'Nggak ada bahan yang sudah kedaluwarsa.',
+  StockFilter.noDate => 'Semua bahan sudah punya tanggal kedaluwarsa.',
 };

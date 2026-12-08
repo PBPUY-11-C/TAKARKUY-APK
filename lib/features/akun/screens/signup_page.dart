@@ -87,7 +87,7 @@ class _SignupPageState extends State<SignupPage> {
     }
     final auth = Provider.of<AuthState?>(context, listen: false);
     if (auth == null) {
-      showAppSnackBar(context, 'Layanan akun belum tersedia.', error: true);
+      showAppSnackBar(context, 'Fitur akun lagi nggak bisa dipakai. Coba lagi nanti, ya.', error: true);
       return;
     }
     setState(() => _serverErrors = {});
@@ -100,7 +100,7 @@ class _SignupPageState extends State<SignupPage> {
     });
     if (!mounted) return;
     if (success) {
-      showAppSnackBar(context, 'Akun berhasil dibuat. Silakan masuk.');
+      showAppSnackBar(context, 'Akun berhasil dibuat! Yuk, masuk sekarang.');
       context.go(AppRoutes.login);
       return;
     }
@@ -112,7 +112,7 @@ class _SignupPageState extends State<SignupPage> {
     if (auth.fieldErrors.isEmpty) {
       showAppSnackBar(
         context,
-        auth.error ?? 'Pendaftaran gagal. Coba lagi.',
+        auth.error ?? 'Gagal daftar. Coba lagi, ya.',
         error: true,
       );
     }
@@ -187,7 +187,7 @@ class _SignupPageState extends State<SignupPage> {
                             AuthErrorBanner(
                               key: _errorSummaryKey,
                               id: 'signup',
-                              title: 'Periksa formulir',
+                              title: 'Cek lagi data pendaftaranmu',
                             ),
                             const SizedBox(height: 16),
                           ],
@@ -220,7 +220,7 @@ class _SignupPageState extends State<SignupPage> {
                           gap,
                           AuthPillField(
                             key: const ValueKey('signup-email'),
-                            hint: 'Alamat email',
+                            hint: 'Email',
                             icon: Icons.mail_outline,
                             controller: _email,
                             validator: (value) => _validation(

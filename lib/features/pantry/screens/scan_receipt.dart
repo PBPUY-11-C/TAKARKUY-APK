@@ -236,7 +236,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
   Future<void> _toggleFlash() async {
     final controller = _cameraController;
     if (controller == null || !_cameraReady) {
-      showAppSnackBar(context, 'Lampu kilat hanya tersedia saat kamera aktif.');
+      showAppSnackBar(context, 'Flash hanya bisa dipakai saat kamera aktif.');
       return;
     }
     try {
@@ -245,7 +245,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
       if (mounted) setState(() => _flashOn = next);
     } on Object {
       if (mounted) {
-        showAppSnackBar(context, 'Perangkat tidak mendukung kontrol flash.');
+        showAppSnackBar(context, 'HP-mu belum mendukung flash.');
       }
     }
   }
@@ -281,7 +281,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
 
   Future<void> _processPhoto(PickedReceiptPhoto photo) async {
     if (photo.bytes.isEmpty) {
-      showAppSnackBar(context, 'Berkas foto kosong. Coba pilih foto lain.', error: true);
+      showAppSnackBar(context, 'Fotonya nggak bisa dibaca. Coba pilih foto lain, ya.', error: true);
       return;
     }
     if (photo.bytes.length > _maxImageBytes) {
@@ -318,7 +318,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
       if (_rows.isEmpty) {
         showAppSnackBar(
           context,
-          'Tidak ada bahan terdeteksi otomatis. Kamu bisa menambah baris secara manual.',
+          'Belum ada bahan yang terdeteksi. Kamu bisa tambah baris secara manual.',
         );
       }
     } on ApiException catch (e) {
@@ -328,7 +328,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        'Gagal memindai struk. Pastikan format foto JPG, PNG, atau WebP lalu coba lagi.',
+        'Gagal memindai struk. Pastikan fotonya JPG, PNG, atau WebP, lalu coba lagi.',
         error: true,
       );
     } finally {
@@ -446,7 +446,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        'Gagal memindai struk. Pastikan format foto JPG, PNG, atau WebP lalu coba lagi.',
+        'Gagal memindai struk. Pastikan fotonya JPG, PNG, atau WebP, lalu coba lagi.',
         error: true,
       );
     } finally {
@@ -475,7 +475,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
                       CircularProgressIndicator(),
                       SizedBox(height: 16),
                       Text(
-                        'Membaca struk...',
+                        'Membaca struk…',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
@@ -538,8 +538,8 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
                               const SizedBox(height: 12),
                               Text(
                                 _cameraUnavailable
-                                    ? 'Kamera tidak tersedia di perangkat ini.\nPilih foto struk dari Galeri di bawah.'
-                                    : 'Menyiapkan kamera...',
+                                    ? 'Kamera nggak tersedia di HP ini.\nPilih foto struk dari Galeri di bawah, ya.'
+                                    : 'Menyiapkan kamera…',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontSize: 14,
@@ -648,7 +648,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
                                 onPressed: () =>
                                     setState(() => _reviewStage = true),
                                 child: Text(
-                                  'Isi Baris',
+                                  'Isi Manual',
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
@@ -679,7 +679,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
                   ),
                   Semantics(
                     button: true,
-                    label: 'Ambil foto struk',
+                    label: 'Ambil Foto',
                     // Membal saat ditekan (AnimatedScale di dalam TakarTapScale).
                     child: TakarTapScale(
                       key: const ValueKey('shutter'),
@@ -730,7 +730,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
   Widget _buildReviewStage(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Periksa Hasil Struk'),
+        title: const Text('Cek Hasil Pindai'),
         actions: [
           IconButton(
             tooltip: 'Panduan foto struk',
@@ -806,7 +806,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
                                       Icons.photo_library_outlined,
                                       size: 18,
                                     ),
-                                    label: const Text('Pilih Galeri'),
+                                    label: const Text('Pilih dari Galeri'),
                                   ),
                                 ),
                               ],

@@ -141,7 +141,7 @@ class AuthCtaButton extends StatelessWidget {
             child: CircularProgressIndicator(
               strokeWidth: 2,
               color: foreground,
-              semanticsLabel: 'Memproses',
+              semanticsLabel: 'Memproses…',
             ),
           )
         : Text(label),

@@ -46,7 +46,7 @@ class AuthErrorBanner extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Perbaiki bagian yang ditandai.',
+                    'Cek lagi bagian yang ditandai, ya.',
                     style: TextStyle(color: AppColors.danger, fontSize: 12),
                   ),
                 ],
