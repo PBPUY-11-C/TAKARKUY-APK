@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -67,7 +68,9 @@ class RecipeBookProvider extends ChangeNotifier {
 
     try {
       final page = await _repo.list(_query);
-      _recipes = page.results;
+      final shuffled = List<RecipeSummary>.from(page.results)
+        ..shuffle(Random());
+      _recipes = shuffled;
       totalCount = page.count;
       currentPage = page.page;
       hasNext = page.hasNext;
@@ -145,6 +148,43 @@ class RecipeBookProvider extends ChangeNotifier {
 
   /// Mereset semua filter pencarian kembali ke katalog awal.
   Future<void> resetFilters() => loadRecipes(newQuery: const RecipeQuery());
+
+  /// Memuat semua halaman resep yang tersisa sekaligus ("Muat semua").
+  Future<void> loadAllRemaining() async {
+    if (loading || loadingMore || !hasNext || offline) return;
+    loadingMore = true;
+    _notify();
+    final existingCodes = {for (final r in _recipes) r.recipeCode};
+    final added = <RecipeSummary>[];
+    var guard = 0;
+    try {
+      while (hasNext && guard < 25) {
+        guard++;
+        final nextQuery = _query.copyWith(page: currentPage + 1);
+        final page = await _repo.list(nextQuery);
+        for (final item in page.results) {
+          if (existingCodes.add(item.recipeCode)) {
+            added.add(item);
+          }
+        }
+        currentPage = page.page;
+        hasNext = page.hasNext;
+        totalCount = page.count;
+        _query = nextQuery;
+      }
+      if (added.isNotEmpty) {
+        added.shuffle(Random());
+        _recipes = [..._recipes, ...added];
+      }
+    } on ApiException catch (e) {
+      if (added.isNotEmpty) {
+        _recipes = [..._recipes, ...added];
+      }
+      actionError = e.message;
+    }
+    loadingMore = false;
+    _notify();
+  }
 
   /// Memuat halaman berikutnya untuk daftar resep panjang.
   Future<void> loadMore() async {

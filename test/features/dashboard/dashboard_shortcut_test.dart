@@ -83,7 +83,7 @@ void main() {
     await tester.pumpWidget(_routedDashboard(_emptyRepo(), visited));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Buat Plan'));
+    await tester.tap(find.text('Buat Rencana'));
     await tester.pumpAndSettle();
 
     expect(find.text('ROUTE:${AppRoutes.plannerNew}'), findsOneWidget);
@@ -115,16 +115,52 @@ void main() {
     expect(find.text('ROUTE:${AppRoutes.markets}'), findsOneWidget);
   });
 
-  testWidgets('tautan Pantry → membuka AppRoutes.pantry via go_router', (
+  testWidgets('tautan Pantry membuka AppRoutes.pantry via go_router', (
     tester,
   ) async {
     final visited = <String>[];
-    await tester.pumpWidget(_routedDashboard(_emptyRepo(), visited));
+    final client = MockClient((request) async {
+      if (request.url.path == '/api/dashboard/summary/') {
+        return http.Response(
+          jsonEncode({
+            'today': '2026-12-06',
+            'plans': const [],
+            'week': const [],
+            'week_has_meals': false,
+            'unsaved_draft': null,
+            'stock_counts': {'total': 1, 'soon': 1, 'unknown': 0, 'expired': 0},
+            'stock_groups': {
+              'soon': [
+                {
+                  'id': 's1',
+                  'name': 'Bayam',
+                  'quantity': 1,
+                  'unit': 'ikat',
+                  'expiry_status': 'soon',
+                  'expires_on': '2026-12-07',
+                },
+              ],
+              'unknown': const [],
+              'expired': const [],
+            },
+            'cooking_count': 0,
+            'recent_cooking': const [],
+            'my_recipe_count': 0,
+          }),
+          200,
+        );
+      }
+      return http.Response(jsonEncode({'recipes': const [], 'servings': 2}), 200);
+    });
+    final repo = DashboardRepository(
+      ApiClient(client: client, baseUrl: 'https://api.test'),
+    );
+    await tester.pumpWidget(_routedDashboard(repo, visited));
     await tester.pumpAndSettle();
 
     await tester.drag(find.byType(ListView).first, const Offset(0, -350));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Pantry →'));
+    await tester.tap(find.text('Pantry'));
     await tester.pumpAndSettle();
 
     expect(find.text('ROUTE:${AppRoutes.pantry}'), findsOneWidget);

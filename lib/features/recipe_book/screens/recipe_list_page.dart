@@ -261,7 +261,7 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Mode offline: menampilkan katalog resep tersimpan.',
+                    'Kamu lagi offline. Ini resep yang terakhir tersimpan.',
                     style: TextStyle(
                       color: AppColors.warn,
                       fontSize: 12.5,
@@ -271,7 +271,7 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
                 ),
                 TextButton(
                   onPressed: provider.loadInitial,
-                  child: const Text('Muat ulang'),
+                  child: const Text('Muat Ulang'),
                 ),
               ],
             ),
@@ -285,7 +285,7 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
                 controller: _searchController,
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
-                  hintText: 'Cari nama resep atau bahan...',
+                  hintText: 'Cari resep atau bahan…',
                   prefixIcon: Icon(
                     Icons.search_rounded,
                     color: AppColors.green,
@@ -415,7 +415,7 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
                       if (provider.query.maxPrice != null)
                         InputChip(
                           label: Text(
-                            'Maks ${formatRupiah(provider.query.maxPrice!)}',
+                            'Maks. ${formatRupiah(provider.query.maxPrice!)}',
                           ),
                           backgroundColor: AppColors.soft,
                           onDeleted: () => provider.setMaxPrice(null),
@@ -428,7 +428,7 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
                     _searchController.clear();
                     provider.resetFilters();
                   },
-                  child: const Text('Reset'),
+                  child: const Text('Reset Filter'),
                 ),
               ],
             ),
@@ -447,7 +447,7 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
                 onRetry: provider.loadInitial,
                 empty: recipes.isEmpty,
                 emptyMessage:
-                    'Tidak ada resep yang cocok dengan filter saat ini.',
+                    'Nggak ada resep yang cocok dengan filter ini.',
                 builder: (context) => RefreshIndicator(
                   color: AppColors.green,
                   onRefresh: provider.loadInitial,
@@ -464,10 +464,10 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
                             child: provider.loadingMore
                                 ? const CircularProgressIndicator()
                                 : OutlinedButton.icon(
-                                    onPressed: provider.loadMore,
+                                    onPressed: provider.loadAllRemaining,
                                     icon: const Icon(Icons.expand_more_rounded),
                                     label: Text(
-                                      'Muat lebih banyak (${recipes.length}/${provider.totalCount})',
+                                      'Muat Semua (${recipes.length}/${provider.totalCount})',
                                     ),
                                   ),
                           ),
@@ -508,14 +508,14 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
     // stock_match hanya dikirim server saat filter stok aktif.
     final (label, tone, icon) = stock == null
         ? (
-            'Lihat resep →',
+            'Lihat Resep',
             StatusPillTone.neutral,
             Icons.menu_book_outlined,
           )
         : stock.complete
         ? ('Semua bahan tersedia', StatusPillTone.safe, Icons.check_circle)
         : (
-            'butuh ${stock.missingIngredients.length} bahan tambahan',
+            'Kurang ${stock.missingIngredients.length} bahan',
             StatusPillTone.warn,
             Icons.add_circle,
           );
@@ -530,7 +530,7 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
         : formatRupiah(recipe.cost!);
     return RecipeGridCard(
       title: recipe.name,
-      subtitle: '${recipe.mealLabel} · $price',
+      subtitle: '${recipe.mealLabel} - $price',
       statusLabel: label,
       statusTone: tone,
       statusIcon: icon,
@@ -551,7 +551,7 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
 
   static String _stockLabel(String stock) => switch (stock) {
     'complete' => 'Stok lengkap',
-    'soon' => 'Segera kedaluwarsa',
+    'soon' => 'Hampir kedaluwarsa',
     'best' => 'Paling cocok stok',
     _ => stock,
   };
@@ -619,7 +619,7 @@ class _AdvancedFilterSheetState extends State<_AdvancedFilterSheet> {
   static const _stockChoices = <(String, String?)>[
     ('Semua resep', null),
     ('Paling cocok stok', 'best'),
-    ('Bahan segera habis', 'soon'),
+    ('Hampir kedaluwarsa', 'soon'),
   ];
 
   static const _minPrice = 1000;
@@ -639,7 +639,7 @@ class _AdvancedFilterSheetState extends State<_AdvancedFilterSheet> {
       if (parsedPrice == null || parsedPrice < _minPrice) {
         setState(() {
           _priceError =
-              'Masukkan batas harga minimal ${formatRupiah(_minPrice)}.';
+              'Batas harga minimal ${formatRupiah(_minPrice)}.';
         });
         return;
       }
@@ -748,7 +748,7 @@ class _AdvancedFilterSheetState extends State<_AdvancedFilterSheet> {
                       _priceError = null;
                     });
                   },
-                  child: const Text('Hapus Filter'),
+                  child: const Text('Reset Filter'),
                 ),
               ),
               const SizedBox(width: 12),

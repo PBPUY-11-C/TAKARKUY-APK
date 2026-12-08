@@ -2,18 +2,18 @@
 abstract final class SignupValidation {
   /// Satu baris hint aturan kata sandi, pengganti deretan chip persyaratan.
   static const passwordHint =
-      'Minimal 8 karakter dengan huruf besar, angka & simbol.';
+      'Minimal 8 karakter, dengan huruf kapital, angka & simbol.';
 
   static String? name(String? value) {
     final text = (value ?? '').trim();
-    if (text.isEmpty) return 'Isi nama lengkapmu.';
+    if (text.isEmpty) return 'Nama lengkap wajib diisi.';
     if (text.length > 150) return 'Nama maksimal 150 karakter.';
     return null;
   }
 
   static String? username(String? value) {
     final text = (value ?? '').trim();
-    if (text.isEmpty) return 'Isi username.';
+    if (text.isEmpty) return 'Username wajib diisi.';
     if (!RegExp(r'^[A-Za-z0-9_.-]{3,30}$').hasMatch(text)) {
       return 'Gunakan 3–30 huruf, angka, titik, _ atau -.';
     }
@@ -25,7 +25,7 @@ abstract final class SignupValidation {
     if (text.length > 150 ||
         text.codeUnits.any((unit) => unit > 127) ||
         !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(text)) {
-      return 'Masukkan email yang valid.';
+      return 'Format email belum benar.';
     }
     return null;
   }
@@ -36,8 +36,8 @@ abstract final class SignupValidation {
 
   static String? password(String? value) {
     final text = value ?? '';
-    if (text.isEmpty) return 'Buat kata sandi.';
-    if (text.length < 8) return 'Gunakan minimal 8 karakter.';
+    if (text.isEmpty) return 'Kata sandi wajib diisi.';
+    if (text.length < 8) return 'Minimal 8 karakter.';
     if (!hasUppercase(text)) return 'Tambahkan huruf kapital.';
     if (!hasNumber(text)) return 'Tambahkan angka.';
     if (!hasSymbol(text)) return 'Tambahkan simbol.';
@@ -45,7 +45,7 @@ abstract final class SignupValidation {
   }
 
   static String? confirmation(String? value, String password) {
-    if (value == null || value.isEmpty) return 'Ulangi kata sandi.';
+    if (value == null || value.isEmpty) return 'Konfirmasi kata sandi wajib diisi.';
     if (value != password) return 'Kata sandi belum cocok.';
     return null;
   }

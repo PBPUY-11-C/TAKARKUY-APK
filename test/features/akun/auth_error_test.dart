@@ -25,10 +25,10 @@ void main() {
     ).decoration!.fillColor;
     await submitLogin(tester);
 
-    expect(find.text('Periksa isian login'), findsOneWidget);
+    expect(find.text('Cek lagi data masukmu'), findsOneWidget);
     expect(summary('login').hitTestable(), findsOneWidget);
-    expect(find.text('Isi email atau username.'), findsOneWidget);
-    expect(find.text('Isi kata sandi.'), findsOneWidget);
+    expect(find.text('Email atau username wajib diisi.'), findsOneWidget);
+    expect(find.text('Kata sandi wajib diisi.'), findsOneWidget);
     expect(
       input(tester, 'login-identifier').decoration!.fillColor,
       isNot(originalFill),
@@ -46,13 +46,13 @@ void main() {
     final originalFill = input(tester, 'signup-name').decoration!.fillColor;
     await submitForm(tester);
 
-    expect(find.text('Periksa formulir'), findsOneWidget);
+    expect(find.text('Cek lagi data pendaftaranmu'), findsOneWidget);
     expect(summary('signup').hitTestable(), findsOneWidget);
     expect(
       input(tester, 'signup-name').decoration!.fillColor,
       isNot(originalFill),
     );
-    expect(find.text('Isi nama lengkapmu.'), findsOneWidget);
+    expect(find.text('Nama lengkap wajib diisi.'), findsOneWidget);
     expect(find.byType(AlertDialog), findsNothing);
     expect(
       tester.widget<Semantics>(summary('signup')).properties.liveRegion,
@@ -66,14 +66,14 @@ void main() {
     await submitLogin(tester);
     await fillLogin(tester, 'identifier', 'attar_rais');
     expect(summary('login'), findsOneWidget);
-    expect(find.text('Isi email atau username.'), findsNothing);
+    expect(find.text('Email atau username wajib diisi.'), findsNothing);
     expect(input(tester, 'login-identifier').decoration!.fillColor, normal);
     await fillLogin(tester, 'password', 'lama');
     expect(summary('login'), findsNothing);
-    expect(find.text('Isi kata sandi.'), findsNothing);
+    expect(find.text('Kata sandi wajib diisi.'), findsNothing);
     expect(input(tester, 'login-identifier').controller!.text, 'attar_rais');
     await submitLogin(tester);
-    expect(find.text('Layanan akun belum tersedia.'), findsOneWidget);
+    expect(find.text('Fitur akun lagi nggak bisa dipakai. Coba lagi nanti, ya.'), findsOneWidget);
   });
 
   testWidgets(
@@ -95,7 +95,7 @@ void main() {
 
       await fillField(tester, 'email', 'attar@example.com');
       expect(summary('signup'), findsOneWidget);
-      expect(find.text('Masukkan email yang valid.'), findsNothing);
+      expect(find.text('Format email belum benar.'), findsNothing);
       expect(input(tester, 'signup-email').decoration!.fillColor, normal);
       await fillField(tester, 'confirmation', 'DapurKuy42!');
       expect(summary('signup'), findsNothing);

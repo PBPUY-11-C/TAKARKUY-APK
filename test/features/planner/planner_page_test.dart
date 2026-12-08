@@ -93,10 +93,10 @@ void main() {
   testWidgets('gagal memuat menampilkan pesan dan Coba lagi memuat ulang', (tester) async {
     final harness = _Harness()..reply = (_) => throw http.ClientException('offline');
     await harness.pump(tester);
-    expect(find.textContaining('Tidak bisa terhubung'), findsOneWidget);
+    expect(find.textContaining('Gagal terhubung'), findsOneWidget);
 
     harness.reply = (_) => http.Response(jsonEncode([summaryJson]), 200);
-    await tester.tap(find.text('Coba lagi'));
+    await tester.tap(find.text('Coba Lagi'));
     await tester.pumpAndSettle();
 
     expect(find.text('Rencana Makan Saya'), findsOneWidget);
@@ -110,7 +110,7 @@ void main() {
     await harness.pump(tester);
 
     expect(find.text('Rencana Makan Saya'), findsOneWidget);
-    expect(find.textContaining('Offline'), findsOneWidget);
+    expect(find.textContaining('offline'), findsOneWidget);
   });
 
   testWidgets('pencarian menyaring setelah pengguna berhenti mengetik', (tester) async {
@@ -146,7 +146,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(PlanDetailPage), findsOneWidget);
-    expect(harness.requests.last.url.path, '/api/planner/plans/${summaryJson['id']}/');
+    expect(
+      harness.requests.map((r) => r.url.path),
+      contains('/api/planner/plans/${summaryJson['id']}/'),
+    );
   });
 
   group('tablet (lebar 1194)', () {
@@ -167,7 +170,7 @@ void main() {
       await tabletHarness().pump(tester);
 
       expect(find.text('Rencana Makan Saya'), findsOneWidget);
-      expect(find.text('Pilih rencana untuk melihat hasilnya.'), findsOneWidget);
+      expect(find.text('Pilih rencana untuk lihat detailnya.'), findsOneWidget);
     });
 
     testWidgets('mengetuk kartu membuka hasilnya di panel kanan tanpa pindah halaman', (tester) async {
@@ -197,7 +200,7 @@ void main() {
 
       await tester.tap(_inCard('Rencana Makan Saya'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Simpan rencana'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Simpan Rencana'));
       await tester.pumpAndSettle();
       await tester.enterText(find.widgetWithText(TextField, 'Rencana Makan Saya'), 'Minggu ini');
       await tester.tap(find.descendant(of: find.byType(BottomSheet), matching: find.text('Simpan')));
@@ -218,7 +221,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(PlanDetailPane), findsNothing);
-      expect(find.text('Pilih rencana untuk melihat hasilnya.'), findsOneWidget);
+      expect(find.text('Pilih rencana untuk lihat detailnya.'), findsOneWidget);
     });
   });
 
@@ -231,7 +234,7 @@ void main() {
     expect(find.text('Rencana Makan Saya'), findsNothing);
     expect(find.text('Rencana dihapus.'), findsOneWidget);
 
-    await tester.tap(find.text('Batal'));
+    await tester.tap(find.text('Urungkan'));
     await tester.pumpAndSettle();
     await tester.pump(PlannerProvider.undoWindow);
 

@@ -20,7 +20,7 @@ void main() {
     for (final hint in [
       'Nama lengkap',
       'Username',
-      'Alamat email',
+      'Email',
       'Kata sandi',
       'Konfirmasi kata sandi',
     ]) {
@@ -46,7 +46,7 @@ void main() {
   ) async {
     await tester.pumpWidget(const MaterialApp(home: SignupPage()));
     expect(
-      find.text('Minimal 8 karakter dengan huruf besar, angka & simbol.'),
+      find.text('Minimal 8 karakter, dengan huruf kapital, angka & simbol.'),
       findsOneWidget,
     );
     for (final chip in ['Min 8', 'Kapital', 'Angka', 'Simbol', 'Cocok']) {

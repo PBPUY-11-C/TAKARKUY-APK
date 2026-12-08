@@ -42,7 +42,7 @@ class _MyRecipesView extends StatelessWidget {
         await recipes.create(input);
       },
     );
-    if (saved && context.mounted) showAppSnackBar(context, 'Resep disimpan.');
+    if (saved && context.mounted) showAppSnackBar(context, 'Resep tersimpan.');
   }
 
   Future<void> _edit(BuildContext context, MyRecipe recipe) async {
@@ -63,7 +63,7 @@ class _MyRecipesView extends StatelessWidget {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Hapus resep?'),
-        content: Text('"${recipe.nama}" akan dihapus dan tidak bisa dikembalikan.'),
+        content: Text('"${recipe.nama}" bakal dihapus permanen dan nggak bisa dikembalikan.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -111,13 +111,13 @@ class _MyRecipesView extends StatelessWidget {
   Widget build(BuildContext context) {
     final recipes = context.watch<MyRecipesProvider>();
     return Scaffold(
-      appBar: AppBar(title: const Text('Resep Saya')),
+      appBar: AppBar(title: const Text('Resepku')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _add(context),
         backgroundColor: AppColors.green,
         foregroundColor: AppColors.surface,
         icon: const Icon(Icons.add),
-        label: const Text('Tambah resep'),
+        label: const Text('Tambah Resep'),
       ),
       body: AsyncStateView(
         loading: recipes.loading,
@@ -176,14 +176,14 @@ class _RecipeCard extends StatelessWidget {
       '${recipe.daftarBahan.length} bahan',
       '${recipe.daftarLangkah.length} langkah',
       if (recipe.estimasiHarga != null) formatRupiah(recipe.estimasiHarga!),
-    ].join(' · ');
+    ].join(' - ');
     return TakarCard(
       onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '${recipe.waktuMakanLabel} · ${recipe.porsi} porsi',
+            '${recipe.waktuMakanLabel} - ${recipe.porsi} porsi',
             style: textTheme.bodySmall?.copyWith(color: AppColors.muted),
           ),
           const SizedBox(height: 4),
@@ -197,7 +197,7 @@ class _RecipeCard extends StatelessWidget {
           Text(meta, style: textTheme.bodySmall?.copyWith(color: AppColors.muted)),
           const SizedBox(height: 8),
           Text(
-            'Lihat →',
+            'Lihat',
             style: textTheme.labelLarge?.copyWith(
               color: AppColors.greenMid,
               fontWeight: FontWeight.w700,
@@ -225,7 +225,7 @@ class _EmptyRecipes extends StatelessWidget {
         Icon(Icons.menu_book_outlined, size: 40, color: AppColors.muted),
         const SizedBox(height: 12),
         Text(
-          'Belum ada resep tersimpan.',
+          'Belum ada resep. Yuk, simpan resep andalanmu!',
           textAlign: TextAlign.center,
           style: TextStyle(color: AppColors.ink),
         ),
@@ -234,7 +234,7 @@ class _EmptyRecipes extends StatelessWidget {
           child: OutlinedButton.icon(
             onPressed: onAdd,
             icon: const Icon(Icons.add),
-            label: const Text('Buat resep baru'),
+            label: const Text('Buat Resep Baru'),
           ),
         ),
       ],
@@ -256,7 +256,7 @@ class _RecipeDetail extends StatelessWidget {
       recipe.waktuMakanLabel,
       '${recipe.porsi} porsi',
       if (recipe.estimasiHarga != null) formatRupiah(recipe.estimasiHarga!),
-    ].join(' · ');
+    ].join(' - ');
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
       child: Column(
@@ -277,7 +277,7 @@ class _RecipeDetail extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 14),
-          Text('Cara memasak', style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          Text('Cara Memasak', style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           for (var i = 0; i < recipe.daftarLangkah.length; i++)
             Padding(
@@ -306,7 +306,7 @@ class _RecipeDetail extends StatelessWidget {
                 child: FilledButton.icon(
                   onPressed: onEdit,
                   icon: const Icon(Icons.edit_outlined),
-                  label: const Text('Ubah'),
+                  label: const Text('Edit'),
                 ),
               ),
             ],

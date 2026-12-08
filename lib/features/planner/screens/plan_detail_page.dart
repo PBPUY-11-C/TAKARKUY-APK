@@ -10,6 +10,8 @@ import 'package:takarkuy_apk/core/widgets/async_state_view.dart';
 import 'package:takarkuy_apk/core/widgets/motion.dart';
 import 'package:takarkuy_apk/core/widgets/status_pill.dart';
 import 'package:takarkuy_apk/core/widgets/takar_card.dart';
+import 'package:takarkuy_apk/features/recipe_book/data/recipe_models.dart';
+import 'package:takarkuy_apk/features/recipe_book/data/recipe_repository.dart';
 import 'package:takarkuy_apk/features/recipe_book/widgets/recipe_visual.dart';
 
 import '../data/plan_models.dart';
@@ -29,8 +31,14 @@ class PlanDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (context) =>
-          PlanDetailProvider(PlannerRepository(context.read<ApiClient?>() ?? ApiClient()), planId: planId)..load(),
+      create: (context) {
+        final api = context.read<ApiClient?>() ?? ApiClient();
+        return PlanDetailProvider(
+          PlannerRepository(api),
+          planId: planId,
+          recipeRepo: RecipeRepository(api),
+        )..load();
+      },
       child: const _PlanDetailScaffold(),
     );
   }
@@ -127,7 +135,7 @@ Future<bool> _confirmDelete(BuildContext context, PlanDetailProvider detail) asy
   );
   if (yes != true || !context.mounted) return false;
   if (await detail.delete()) return true;
-  if (context.mounted) showAppSnackBar(context, detail.saveError ?? 'Rencana gagal dihapus.', error: true);
+  if (context.mounted) showAppSnackBar(context, detail.saveError ?? 'Rencana gagal dihapus. Coba lagi, ya.', error: true);
   return false;
 }
 
@@ -147,7 +155,7 @@ Future<bool> showPlanSaveSheet(BuildContext context, PlanDetailProvider detail) 
   return saved == true;
 }
 
-String _saveLabel(PlanDetail plan) => plan.summary.isDraft ? 'Simpan rencana' : 'Ubah judul & tanggal';
+String _saveLabel(PlanDetail plan) => plan.summary.isDraft ? 'Simpan Rencana' : 'Edit Judul & Tanggal';
 
 StatusPill _statusPill(PlanDetail plan) => StatusPill(
       label: plan.summary.isDraft ? 'Draft' : 'Tersimpan',
@@ -261,7 +269,7 @@ class _PlanDetailScaffold extends StatelessWidget {
                         ),
                         const SizedBox(width: 10),
                         Text(
-                          'Hapus rencana',
+                          'Hapus Rencana',
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
@@ -342,8 +350,14 @@ class PlanDetailPane extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (context) =>
-          PlanDetailProvider(PlannerRepository(context.read<ApiClient?>() ?? ApiClient()), planId: planId)..load(),
+      create: (context) {
+        final api = context.read<ApiClient?>() ?? ApiClient();
+        return PlanDetailProvider(
+          PlannerRepository(api),
+          planId: planId,
+          recipeRepo: RecipeRepository(api),
+        )..load();
+      },
       child: Builder(builder: (context) {
         final detail = context.watch<PlanDetailProvider>();
         final plan = detail.plan;
@@ -384,7 +398,7 @@ class PlanDetailPane extends StatelessWidget {
                       onSelected: (_) async {
                         if (await _confirmDelete(context, detail)) onDeleted();
                       },
-                      itemBuilder: (_) => const [PopupMenuItem(value: 'delete', child: Text('Hapus rencana'))],
+                      itemBuilder: (_) => const [PopupMenuItem(value: 'delete', child: Text('Hapus Rencana'))],
                     ),
                   ],
                 ),
@@ -487,11 +501,11 @@ class _BudgetCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text('Total belanja',
+                child: Text('Total Belanja',
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.muted)),
               ),
               StatusPill(
-                label: within ? 'Dalam budget' : 'Melebihi budget',
+                label: within ? 'Dalam Budget' : 'Melebihi Budget',
                 tone: within ? StatusPillTone.safe : StatusPillTone.danger,
               ),
             ],
@@ -612,6 +626,9 @@ class _MealCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final photo = context.select<PlanDetailProvider, RecipePhoto?>(
+      (p) => p.mealPhotos[meal.recipeCode],
+    );
     return TakarCard(
       padding: const EdgeInsets.all(12),
       onTap: () => openRoute(context, AppRoutes.resepDetail(meal.recipeCode)),
@@ -622,7 +639,11 @@ class _MealCard extends StatelessWidget {
             child: SizedBox(
               width: 64,
               height: 64,
-              child: RecipeVisual(recipeName: meal.name, compact: true),
+              child: RecipeVisual(
+                recipeName: meal.name,
+                apiPhoto: photo,
+                compact: true,
+              ),
             ),
           ),
           const SizedBox(width: 12),
@@ -662,7 +683,7 @@ class _MealCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${formatRupiah(meal.cost)} · ${meal.calories} kkal/porsi',
+                  '${formatRupiah(meal.cost)} - ${meal.calories} kkal/porsi',
                   style: TextStyle(fontSize: 12.5, color: AppColors.muted),
                 ),
               ],
@@ -737,7 +758,7 @@ class _ShoppingTabState extends State<_ShoppingTab> {
                               ),
                             ),
                             Text(
-                              '${group.items.length} bahan · ${formatRupiah(group.total)}',
+                              '${group.items.length} bahan - ${formatRupiah(group.total)}',
                               style: TextStyle(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w600,
@@ -818,7 +839,7 @@ class _ShoppingTabState extends State<_ShoppingTab> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Pembulatan estimasi',
+                        'Estimasi (dibulatkan)',
                         style: TextStyle(fontSize: 13.5, color: AppColors.muted),
                       ),
                     ),
@@ -847,7 +868,7 @@ class _ShoppingTabState extends State<_ShoppingTab> {
                           ),
                         ),
                         Text(
-                          '${plan.itemCount} bahan · ${plan.days} hari',
+                          '${plan.itemCount} bahan - ${plan.days} hari',
                           style: TextStyle(fontSize: 12, color: AppColors.muted),
                         ),
                       ],
@@ -927,7 +948,7 @@ class _ShoppingChecklistRow extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '· $quantityText',
+                    '- $quantityText',
                     style: TextStyle(
                       fontSize: 12.5,
                       color: AppColors.muted,
@@ -1097,7 +1118,7 @@ class _DailyNutritionRow extends StatelessWidget {
                     ),
                   ),
                   TextSpan(
-                    text: ' · $totalKcal kkal · ${day.meals.length} menu',
+                    text: ' - $totalKcal kkal - ${day.meals.length} menu',
                   ),
                 ],
               ),

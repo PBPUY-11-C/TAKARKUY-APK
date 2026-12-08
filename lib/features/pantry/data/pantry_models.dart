@@ -82,12 +82,12 @@ abstract final class PantryOptions {
   static const units = [
     PantryOption('g', 'gram (g)'),
     PantryOption('kg', 'kilogram (kg)'),
-    PantryOption('ml', 'milliliter (ml)'),
+    PantryOption('ml', 'mililiter (ml)'),
     PantryOption('liter', 'liter'),
     PantryOption('buah', 'buah'),
     PantryOption('butir', 'butir'),
     PantryOption('ikat', 'ikat'),
-    PantryOption('pack', 'pack / bungkus'),
+    PantryOption('pack', 'bungkus (pack)'),
     PantryOption('botol', 'botol'),
     PantryOption('papan', 'papan'),
     PantryOption('kotak', 'kotak'),
@@ -139,9 +139,9 @@ abstract final class PantryOptions {
 
 enum StockFilter {
   all('Semua'),
-  expiringSoon('Segera Habis'),
+  expiringSoon('Hampir Kedaluwarsa'),
   expired('Kedaluwarsa'),
-  noDate('Belum Tahu');
+  noDate('Tanpa Tanggal');
 
   const StockFilter(this.label);
   final String label;
@@ -353,7 +353,7 @@ class PantryItem {
   /// "1 hari lagi" / "Hari ini" / "Kedaluwarsa 2 hari lalu" / "Tanggal belum diketahui"
   String expiryLabel(DateTime today) {
     final n = effectiveDaysLeft(today);
-    if (n == null) return 'Tanggal belum diketahui';
+    if (n == null) return 'Tanpa tanggal';
     if (n < 0) return 'Kedaluwarsa ${-n} hari lalu';
     if (n == 0) return 'Hari ini';
     return '$n hari lagi';

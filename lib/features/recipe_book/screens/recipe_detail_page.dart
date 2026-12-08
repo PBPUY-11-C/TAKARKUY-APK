@@ -12,7 +12,6 @@ import 'package:takarkuy_apk/core/widgets/status_pill.dart';
 import '../data/recipe_models.dart';
 import '../data/recipe_repository.dart';
 import '../providers/recipe_detail_provider.dart';
-import '../widgets/cook_tracker_sheet.dart';
 import '../widgets/recipe_nutrition_panel.dart';
 import '../widgets/recipe_visual.dart';
 
@@ -65,25 +64,6 @@ class _RecipeDetailView extends StatelessWidget {
   final ValueChanged<RecipeDetail>? onOpenCookTracker;
   final VoidCallback? onCooked;
 
-  Future<void> _openCookTrackerFlow(
-    BuildContext context,
-    RecipeDetailProvider provider,
-    RecipeDetail detail,
-  ) async {
-    if (onOpenCookTracker != null) {
-      onOpenCookTracker!(detail);
-      return;
-    }
-    final result = await showCookTrackerSheet(context, detail: detail);
-    if (result == null || !context.mounted) return;
-    showAppSnackBar(
-      context,
-      'Berhasil mencatat Sudah Masak untuk ${result.name}!',
-    );
-    onCooked?.call();
-    await provider.load(servings: detail.servings);
-  }
-
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<RecipeDetailProvider>();
@@ -102,7 +82,7 @@ class _RecipeDetailView extends StatelessWidget {
       error: provider.error,
       onRetry: provider.load,
       empty: detail == null,
-      emptyMessage: 'Detail resep tidak ditemukan.',
+      emptyMessage: 'Resep nggak ditemukan.',
       builder: (context) {
         final data = detail!;
         return Column(
@@ -127,11 +107,7 @@ class _RecipeDetailView extends StatelessWidget {
                 ),
               ),
             ),
-            _BottomActionBar(
-              cost: data.cost,
-              onOpenCookTracker: () =>
-                  _openCookTrackerFlow(context, provider, data),
-            ),
+            _BottomActionBar(cost: data.cost),
           ],
         );
       },
@@ -309,7 +285,7 @@ class _DetailBody extends StatelessWidget {
         if (provider.offline)
           _Notice(
             icon: Icons.wifi_off_rounded,
-            text: 'Mode offline: takaran dihitung proporsional dari data tersimpan.',
+            text: 'Kamu lagi offline. Takaran dihitung dari data terakhir yang tersimpan.',
             background: AppColors.warnSoft,
             foreground: AppColors.warn,
           ),
@@ -343,7 +319,7 @@ class _DetailBody extends StatelessWidget {
                     icon: Icons.check_circle,
                   )
                 : StatusPill(
-                    label: 'butuh $missing bahan tambahan',
+                    label: 'Kurang $missing bahan',
                     tone: StatusPillTone.warn,
                     icon: Icons.add_circle,
                   ),
@@ -472,7 +448,7 @@ class _ServingsInputState extends State<_ServingsInput> {
     }
     final parsed = int.tryParse(trimmed);
     if (parsed == null || parsed < 1 || parsed > 10) {
-      setState(() => _error = 'Masukkan angka 1 sampai 10');
+      setState(() => _error = 'Isi angka 1–10');
       return;
     }
     setState(() => _error = null);
@@ -650,7 +626,7 @@ class _IngredientsAndStepsState extends State<_IngredientsAndSteps> {
                 ]
               else if (detail.steps.isEmpty)
                 Text(
-                  'Panduan langkah memasak terverifikasi belum tersedia untuk resep ini.',
+                  'Langkah memasak untuk resep ini belum tersedia.',
                   style: TextStyle(color: AppColors.muted),
                 )
               else
@@ -779,15 +755,11 @@ class _StepCard extends StatelessWidget {
   }
 }
 
-/// Bar bawah lengket: Estimasi Biaya di kiri, satu tombol pill lebar "Sudah Masak" di kanan.
+/// Bar bawah lengket: menampilkan Estimasi Biaya resep.
 class _BottomActionBar extends StatelessWidget {
-  const _BottomActionBar({
-    required this.cost,
-    required this.onOpenCookTracker,
-  });
+  const _BottomActionBar({required this.cost});
 
   final int? cost;
-  final VoidCallback onOpenCookTracker;
 
   @override
   Widget build(BuildContext context) {
@@ -809,53 +781,30 @@ class _BottomActionBar extends StatelessWidget {
         child: Row(
           children: [
             Expanded(
-              flex: 4,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Estimasi Biaya',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.muted,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      cost == null ? 'Belum tersedia' : formatRupiah(cost!),
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.ink,
-                      ),
-                    ),
-                  ],
+              child: Text(
+                'Estimasi Biaya',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.muted,
                 ),
               ),
             ),
-            const SizedBox(width: 16),
-            Expanded(
-              flex: 5,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.green,
-                  foregroundColor: AppColors.surface,
-                  minimumSize: const Size(0, 50),
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  shape: const StadiumBorder(),
-                  elevation: 0,
-                  textStyle: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
+            const SizedBox(width: 12),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Text(
+                  cost == null ? 'Belum tersedia' : formatRupiah(cost!),
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.ink,
                   ),
                 ),
-                onPressed: onOpenCookTracker,
-                child: const FittedBox(child: Text('Sudah Masak')),
               ),
             ),
           ],

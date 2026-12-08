@@ -110,7 +110,7 @@ class RecipeNutritionPanel extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Text(
-              'Persentase dibandingkan terhadap acuan kebutuhan gizi harian (2.150 kkal).',
+              'Persentase dihitung dari kebutuhan gizi harian (2.150 kkal).',
               style: TextStyle(fontSize: 12, color: AppColors.muted),
             ),
           ],

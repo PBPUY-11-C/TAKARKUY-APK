@@ -11,8 +11,8 @@ const targetLabels = {
 };
 const mealLabels = {
   'sarapan': 'Sarapan',
-  'makan_siang': 'Siang',
-  'makan_malam': 'Malam',
+  'makan_siang': 'Makan Siang',
+  'makan_malam': 'Makan Malam',
 };
 const allergenLabels = {
   'telur': 'Telur',
@@ -24,7 +24,7 @@ const allergenLabels = {
   'krustasea': 'Udang / krustasea',
   'moluska': 'Kerang / moluska',
   'wijen': 'Wijen',
-  'kacang_pohon': 'Kacang pohon',
+  'kacang_pohon': 'Kacang pohon (almond, mete, dll.)',
   'sulfit': 'Sulfit',
 };
 
@@ -46,8 +46,8 @@ String preferenceSubtitle(Map? preferences) {
     preferences?['targets'] as List? ?? const [],
   );
   final allergens = (preferences?['allergens'] as List? ?? const []).length;
-  return '${targets.isEmpty ? 'Belum diatur' : joinNames(targets)} · '
-      '${preferences?['servings'] ?? 1} Orang · $allergens Alergi';
+  return '${targets.isEmpty ? 'Belum diatur' : joinNames(targets)} - '
+      '${preferences?['servings'] ?? 1} orang - $allergens alergi';
 }
 
 /// Isian preferensi makanan: pratinjau langsung, kartu pilihan, alergi, dan bahan dihindari.
@@ -114,11 +114,11 @@ class _FoodPreferenceFieldsState extends State<FoodPreferenceFields> {
     ];
     return [
       if (targets.isNotEmpty) 'Menu ${joinNames(targets)}',
-      '${widget.servings} Orang',
+      '${widget.servings} orang',
       if (meals.isNotEmpty) meals.join(', '),
       avoid.isEmpty ? 'Tanpa pantangan' : 'Bebas ${joinNames(avoid)}',
       'Halal',
-    ].join(' · ');
+    ].join(' - ');
   }
 
   Widget _section(
@@ -330,7 +330,7 @@ class _FoodPreferenceFieldsState extends State<FoodPreferenceFields> {
                 : null,
           ),
           Text(
-            '${widget.servings} Orang',
+            '${widget.servings} orang',
             style: TextStyle(
               color: AppColors.ink,
               fontSize: 15,
@@ -412,7 +412,7 @@ class _FoodPreferenceFieldsState extends State<FoodPreferenceFields> {
                   onSubmitted: (_) => addOrShowResults(),
                   style: TextStyle(color: AppColors.ink, fontSize: 14),
                   decoration: InputDecoration(
-                    hintText: 'Cari bahan, mis. jeroan',
+                    hintText: 'Cari bahan, contoh: jeroan',
                     hintStyle: TextStyle(
                       color: AppColors.muted,
                       fontSize: 14,
@@ -451,7 +451,7 @@ class _FoodPreferenceFieldsState extends State<FoodPreferenceFields> {
               SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Katalog bahan belum tersedia.',
+                  'Daftar bahan belum bisa dimuat.',
                   style: TextStyle(color: AppColors.ink, fontSize: 14),
                 ),
               ),
@@ -470,7 +470,7 @@ class _FoodPreferenceFieldsState extends State<FoodPreferenceFields> {
             Padding(
               padding: EdgeInsets.only(top: 8),
               child: Text(
-                'Bahan ini tidak ada di katalog. Coba nama lain.',
+                'Bahan ini belum ada di daftar. Coba nama lain, ya.',
                 style: TextStyle(color: AppColors.muted, fontSize: 13),
               ),
             ),

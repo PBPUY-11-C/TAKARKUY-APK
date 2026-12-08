@@ -14,7 +14,7 @@ import '../signup_validation.dart';
 import 'food_preference_fields.dart';
 
 enum AccountSetting {
-  account('Ubah Profil', 'Nama, username, email & avatar', 'profile/update', {
+  account('Edit Profil', 'Nama, username, email & avatar', 'profile/update', {
     'full_name',
     'username',
     'email',
@@ -22,14 +22,14 @@ enum AccountSetting {
     'current_password',
   }),
   preferences(
-    'Preferensi Makanan',
-    'Pilihanmu memengaruhi rekomendasi menu dan rencana makan.',
+    'Preferensi Makanan & Alergi',
+    'Biar rekomendasi menu & rencana makan pas buat kamu.',
     'preferences/update',
     {'targets', 'meal_types', 'servings', 'allergens', 'avoided_ingredients'},
   ),
   password(
     'Ganti Kata Sandi',
-    'Masukkan kata sandi lama lalu buat yang baru.',
+    'Isi kata sandi lama, lalu buat yang baru.',
     'password',
     {'old_password', 'new_password1', 'new_password2'},
   );
@@ -288,7 +288,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
     if (!loaded) {
       showAppSnackBar(
         context,
-        auth?.profileError ?? 'Profil belum bisa dimuat ulang.',
+        auth?.profileError ?? 'Profil gagal dimuat ulang. Coba lagi, ya.',
         error: true,
       );
     }
@@ -299,7 +299,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
       value = value.first;
     }
     if (value is Map && value['message'] != null) return '${value['message']}';
-    return value?.toString() ?? 'Periksa kembali isian ini.';
+    return value?.toString() ?? 'Cek lagi isian ini, ya.';
   }
 
   Widget _field(
@@ -329,7 +329,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                 ? IconButton(
                     tooltip: visible
                         ? 'Sembunyikan ${label.toLowerCase()}'
-                        : 'Lihat ${label.toLowerCase()}',
+                        : 'Tampilkan ${label.toLowerCase()}',
                     icon: Icon(
                       visible
                           ? Icons.visibility_off_outlined
@@ -514,7 +514,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
         Semantics(
           liveRegion: true,
           child: Text(
-            _conflictMessage ?? 'Profil berubah di perangkat lain.',
+            _conflictMessage ?? 'Profilmu baru saja diubah dari perangkat lain.',
             style: TextStyle(
               color: AppColors.danger,
               fontSize: 14,
@@ -530,7 +530,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
             foregroundColor: AppColors.surface,
           ),
           icon: const Icon(Icons.refresh),
-          label: const Text('Muat ulang profil'),
+          label: const Text('Muat Ulang Profil'),
         ),
       ],
     ),
@@ -629,14 +629,14 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                     icon: Icons.badge_outlined,
                   ),
                   _field('username', 'Username', icon: Icons.alternate_email),
-                  _field('email', 'Alamat email', icon: Icons.mail_outline),
+                  _field('email', 'Email', icon: Icons.mail_outline),
                   if (_emailChanged)
                     _field(
                       'current_password',
                       'Verifikasi perubahan email',
                       secret: true,
                       icon: Icons.lock_outline,
-                      helper: 'Masukkan kata sandi saat ini.',
+                      helper: 'Isi kata sandimu saat ini untuk konfirmasi.',
                     ),
                 ],
                 if (isPreferences)
@@ -701,7 +701,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                         _saving
                             ? 'Menyimpan…'
                             : _changingPassword
-                            ? 'Perbarui Sandi'
+                            ? 'Simpan Kata Sandi'
                             : 'Simpan Profil',
                       ),
                     ),

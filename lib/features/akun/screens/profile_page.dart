@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/router/app_navigation.dart';
 import 'package:takarkuy_apk/core/router/app_router.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
@@ -51,8 +52,8 @@ class _AccountProfilePageState extends State<AccountProfilePage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Keluar akun?'),
-        content: const Text('Kamu yakin ingin keluar?'),
+        title: const Text('Keluar dari akun?'),
+        content: const Text('Kamu yakin mau keluar?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -76,6 +77,141 @@ class _AccountProfilePageState extends State<AccountProfilePage> {
     context.go(AppRoutes.home);
     if (!success && auth.error != null) {
       showAppSnackBar(context, auth.error!, error: true);
+    }
+  }
+
+  static const _avatarOptions = <String, String>{
+    'initials': 'Inisial',
+    'takar': 'Si Takar',
+    'chef': 'Koki',
+    'rice': 'Nasi',
+    'leaf': 'Daun',
+    'tempe': 'Tempe',
+    'carrot': 'Wortel',
+  };
+
+  bool _updatingAvatar = false;
+
+  Future<void> _pickAvatar(Map<String, dynamic> profile) async {
+    if (_updatingAvatar) return;
+    final current = profile['avatar']?.toString() ?? 'initials';
+    final name = profile['full_name']?.toString().trim() ?? '';
+    final username = profile['username']?.toString() ?? '';
+    final displayName = name.isEmpty ? username : name;
+
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.border,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Pilih Avatar Profil',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: AppColors.ink,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 14,
+                runSpacing: 14,
+                children: [
+                  for (final entry in _avatarOptions.entries)
+                    InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: () => Navigator.pop(sheetContext, entry.key),
+                      child: SizedBox(
+                        width: 78,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(3),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: current == entry.key
+                                      ? AppColors.green
+                                      : AppColors.border,
+                                  width: current == entry.key ? 2.5 : 1.2,
+                                ),
+                              ),
+                              child: BrandAvatar(
+                                avatarKey: entry.key == 'initials'
+                                    ? null
+                                    : entry.key,
+                                name: displayName,
+                                size: 56,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              entry.value,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: current == entry.key
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
+                                color: current == entry.key
+                                    ? AppColors.green
+                                    : AppColors.ink,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (selected == null || selected == current || !mounted) return;
+    final api = context.read<ApiClient?>();
+    if (api == null) return;
+    final auth = context.read<AuthState>();
+    setState(() => _updatingAvatar = true);
+    try {
+      await api.post('/api/auth/profile/update/', {
+        'full_name': profile['full_name'] ?? '',
+        'username': profile['username'] ?? '',
+        'email': profile['email'] ?? '',
+        'avatar': selected,
+        'version': profile['version'],
+      });
+      await auth.loadProfile();
+      if (mounted) showAppSnackBar(context, 'Avatar profil diperbarui');
+    } on ApiException catch (e) {
+      if (mounted) showAppSnackBar(context, e.message, error: true);
+    } finally {
+      if (mounted) setState(() => _updatingAvatar = false);
     }
   }
 
@@ -135,6 +271,7 @@ class _AccountProfilePageState extends State<AccountProfilePage> {
                       builder: (context) => _ProfileSummary(
                         profile: auth.profile!,
                         loggingOut: auth.isLoading,
+                        onEditAvatar: () => _pickAvatar(auth.profile!),
                         onLogout: _logout,
                       ),
                     ),
@@ -150,11 +287,13 @@ class _ProfileSummary extends StatelessWidget {
   const _ProfileSummary({
     required this.profile,
     required this.loggingOut,
+    required this.onEditAvatar,
     required this.onLogout,
   });
 
   final Map<String, dynamic> profile;
   final bool loggingOut;
+  final VoidCallback onEditAvatar;
   final VoidCallback onLogout;
 
   TextStyle get _caption => TextStyle(
@@ -180,45 +319,52 @@ class _ProfileSummary extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Center(
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(3),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.fromBorderSide(
-                      BorderSide(color: AppColors.green, width: 2),
-                    ),
-                  ),
-                  child: BrandAvatar(
-                    avatarKey: profile['avatar']?.toString(),
-                    name: name.isEmpty ? username : name,
-                    size: 88,
-                  ),
-                ),
-                Positioned(
-                  right: 0,
-                  bottom: 4,
-                  child: Semantics(
-                    label: 'Akun terverifikasi',
-                    child: Container(
-                      width: 26,
-                      height: 26,
+            child: Semantics(
+              button: true,
+              label: 'Ubah avatar profil',
+              child: GestureDetector(
+                onTap: onEditAvatar,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(3),
                       decoration: BoxDecoration(
-                        color: AppColors.green,
                         shape: BoxShape.circle,
-                        border: Border.all(color: AppColors.surface, width: 2),
+                        border: Border.fromBorderSide(
+                          BorderSide(color: AppColors.green, width: 2),
+                        ),
                       ),
-                      child: Icon(
-                        Icons.check,
-                        size: 15,
-                        color: AppColors.surface,
+                      child: BrandAvatar(
+                        avatarKey: profile['avatar']?.toString(),
+                        name: name.isEmpty ? username : name,
+                        size: 88,
                       ),
                     ),
-                  ),
+                    Positioned(
+                      right: 0,
+                      bottom: 4,
+                      child: Container(
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          color: AppColors.green,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: AppColors.surface,
+                            width: 2,
+                          ),
+                        ),
+                        child: Icon(
+                          Icons.edit_rounded,
+                          size: 14,
+                          color: AppColors.surface,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
           const SizedBox(height: 12),
@@ -288,7 +434,7 @@ class _ProfileSummary extends StatelessWidget {
                 _menu(
                   context,
                   Icons.menu_book_outlined,
-                  'Resep Saya',
+                  'Resepku',
                   AppRoutes.myRecipes,
                 ),
                 Divider(height: 1, indent: 72, color: AppColors.border),

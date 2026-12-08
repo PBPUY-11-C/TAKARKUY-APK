@@ -20,11 +20,18 @@ class BrandAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final key = avatarKey;
     if (key != null && keys.contains(key)) {
-      return SvgPicture.asset(
-        assetFor(key),
-        width: size,
-        height: size,
-        semanticsLabel: 'Avatar $key',
+      return ClipOval(
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: SvgPicture.asset(
+            assetFor(key),
+            width: size,
+            height: size,
+            fit: BoxFit.cover,
+            semanticsLabel: 'Avatar $key',
+          ),
+        ),
       );
     }
     final initial = name?.trim().isNotEmpty == true

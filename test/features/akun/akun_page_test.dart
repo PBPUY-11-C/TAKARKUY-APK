@@ -14,14 +14,14 @@ void main() {
     expect(find.byType(AmbientAuthScaffold), findsOneWidget);
     expect(find.text('Masak hemat mulai dari dapurmu'), findsOneWidget);
     expect(
-      find.text('Masuk untuk atur rencana makan dan stok pantry.'),
+      find.text('Masuk untuk atur rencana makan dan stok Pantry-mu.'),
       findsOneWidget,
     );
     expect(find.text('Username atau email'), findsOneWidget);
     expect(find.text('Kata sandi'), findsOneWidget);
     // Label lama di atas kolom sudah tidak ada.
     expect(find.text('Email atau Username'), findsNothing);
-    expect(find.text('Ingat saya'), findsOneWidget);
+    expect(find.text('Ingat aku'), findsOneWidget);
     expect(find.text('Daftar'), findsOneWidget);
     expect(find.byType(TextFormField), findsNWidgets(2));
   });

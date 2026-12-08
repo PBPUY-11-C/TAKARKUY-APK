@@ -179,7 +179,7 @@ class _InputManualPageState extends State<InputManualPage> {
     final name = PantryValidation.normalizeName(_name.text);
     final nameError = PantryValidation.validateName(
       _name.text,
-      emptyMessage: 'Nama bahan makanan wajib diisi.',
+      emptyMessage: 'Nama bahan wajib diisi.',
     );
     final quantityError = PantryValidation.validateQuantity(
       _quantity.text,
@@ -222,7 +222,7 @@ class _InputManualPageState extends State<InputManualPage> {
         'items': [itemPayload],
       });
       if (!mounted) return;
-      showAppSnackBar(context, 'Bahan ditambahkan');
+      showAppSnackBar(context, 'Bahan ditambahkan.');
       Navigator.pop(context);
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -235,7 +235,7 @@ class _InputManualPageState extends State<InputManualPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Input manual')),
+      appBar: AppBar(title: const Text('Isi Manual')),
       body: SafeArea(
         child: Column(
           children: [
@@ -254,14 +254,14 @@ class _InputManualPageState extends State<InputManualPage> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               Text(
-                                '* Wajib diisi · Tanpa struk',
+                                '* Wajib diisi - Tanpa struk',
                                 style: TextStyle(
                                   fontSize: 13,
                                   color: AppColors.muted,
                                 ),
                               ),
                               const SizedBox(height: 14),
-                              _label('Nama Bahan Makanan *'),
+                              _label('Nama bahan *'),
                               TextField(
                                 controller: _name,
                                 enabled: !_saving,
@@ -369,7 +369,7 @@ class _InputManualPageState extends State<InputManualPage> {
                                 ],
                               ),
                               const SizedBox(height: 20),
-                              _label('Lokasi Simpan'),
+                              _label('Lokasi simpan'),
                               Row(
                                 children: [
                                   for (
@@ -395,7 +395,7 @@ class _InputManualPageState extends State<InputManualPage> {
                                 ],
                               ),
                               const SizedBox(height: 20),
-                              _label('Perkiraan Kedaluwarsa (Opsional)'),
+                              _label('Perkiraan kedaluwarsa (opsional)'),
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 14,
@@ -475,7 +475,7 @@ class _InputManualPageState extends State<InputManualPage> {
                                         minimumSize: const Size(0, 36),
                                       ),
                                       child: const Text(
-                                        'Ubah',
+                                        'Edit',
                                         style: TextStyle(
                                           fontSize: 13,
                                           fontWeight: FontWeight.w700,

@@ -67,7 +67,7 @@ class RecipeDetailProvider extends ChangeNotifier {
   /// atau menghitung skala lokal bila sedang offline di dapur.
   Future<void> updateServings(int servings) async {
     if (servings < 1 || servings > 10) {
-      actionError = 'Porsi harus antara 1 sampai 10 orang.';
+      actionError = 'Porsi harus 1–10.';
       _notify();
       return;
     }

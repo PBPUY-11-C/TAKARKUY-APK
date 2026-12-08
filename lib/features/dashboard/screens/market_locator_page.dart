@@ -68,7 +68,7 @@ class _MarketLocatorViewState extends State<_MarketLocatorView> {
         ((u) => launchUrl(u, mode: LaunchMode.externalApplication));
     final opened = await launcher(uri);
     if (!opened && mounted) {
-      showAppSnackBar(context, 'Tidak dapat membuka aplikasi peta.', error: true);
+      showAppSnackBar(context, 'Aplikasi peta gagal dibuka.', error: true);
     }
   }
 
@@ -142,7 +142,7 @@ class _MarketLocatorViewState extends State<_MarketLocatorView> {
                         ),
                         SizedBox(height: 10),
                         Text(
-                          'Belum ada pasar ditemukan di wilayah ini.',
+                          'Belum ada pasar yang ketemu di area ini.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 15,
@@ -233,7 +233,7 @@ class _SearchControls extends StatelessWidget {
                 textInputAction: TextInputAction.search,
                 onSubmitted: (_) => onSearchRegion(),
                 decoration: InputDecoration(
-                  hintText: 'Ketik kota/kabupaten, mis. Depok',
+                  hintText: 'Ketik kota/kabupaten, contoh: Depok',
                   prefixIcon: Icon(Icons.search, color: AppColors.muted),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -288,7 +288,7 @@ class _SearchControls extends StatelessWidget {
                 )
               : const Icon(Icons.my_location, size: 18),
           label: Text(
-            locating ? 'Mengambil lokasi...' : 'Gunakan Lokasi Saya',
+            locating ? 'Mencari lokasimu…' : 'Pakai Lokasiku',
             style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
           ),
         ),
@@ -315,7 +315,7 @@ class _MapPreviewCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final caption = places.isEmpty
         ? (queryLabel == null
-              ? 'Cari kota atau gunakan GPS untuk melihat pasar sekitar'
+              ? 'Cari kota atau pakai GPS untuk lihat pasar di sekitarmu'
               : 'Menampilkan area $queryLabel')
         : '${places.length} pasar tradisional terdekat';
 
@@ -397,7 +397,7 @@ class _MapPreviewCard extends StatelessWidget {
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
-                        loading ? 'Memuat lokasi pasar...' : caption,
+                        loading ? 'Memuat lokasi pasar…' : caption,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -712,7 +712,7 @@ class _InitialHintCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            'Ketik nama kota/kabupaten atau gunakan GPS perangkat untuk menemukan pasar tradisional dan toko bahan pangan terdekat.',
+            'Ketik nama kota/kabupaten atau pakai GPS untuk cari pasar tradisional & toko bahan makanan terdekat.',
             style: TextStyle(fontSize: 14, color: AppColors.muted),
           ),
           const SizedBox(height: 12),
@@ -754,7 +754,7 @@ class _MarketPlaceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final badgeLabel = place.distanceLabel.isNotEmpty
-        ? (isClosest ? 'Terdekat · ${place.distanceLabel}' : place.distanceLabel)
+        ? (isClosest ? 'Terdekat - ${place.distanceLabel}' : place.distanceLabel)
         : (place.region.isNotEmpty ? place.region : 'Pasar');
 
     final subtitle = place.address.isNotEmpty

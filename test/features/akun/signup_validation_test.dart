@@ -31,11 +31,11 @@ void main() {
     await submitForm(tester);
 
     for (final message in [
-      'Isi nama lengkapmu.',
-      'Isi username.',
-      'Masukkan email yang valid.',
-      'Buat kata sandi.',
-      'Ulangi kata sandi.',
+      'Nama lengkap wajib diisi.',
+      'Username wajib diisi.',
+      'Format email belum benar.',
+      'Kata sandi wajib diisi.',
+      'Konfirmasi kata sandi wajib diisi.',
     ]) {
       expect(find.text(message), findsOneWidget);
     }
@@ -55,13 +55,13 @@ void main() {
       find.text('Gunakan 3–30 huruf, angka, titik, _ atau -.'),
       findsOneWidget,
     );
-    expect(find.text('Masukkan email yang valid.'), findsOneWidget);
+    expect(find.text('Format email belum benar.'), findsOneWidget);
     expect(find.text('Kata sandi belum cocok.'), findsOneWidget);
     expect(find.text('Pendaftaran belum tersedia'), findsNothing);
   });
 
   for (final entry in {
-    'Kuy1!': 'Gunakan minimal 8 karakter.',
+    'Kuy1!': 'Minimal 8 karakter.',
     'dapurku42!': 'Tambahkan huruf kapital.',
     'DapurKuy!!': 'Tambahkan angka.',
     'DapurKuy42': 'Tambahkan simbol.',

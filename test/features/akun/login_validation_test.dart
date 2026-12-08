@@ -23,8 +23,8 @@ void main() {
   ) async {
     await tester.pumpWidget(const MaterialApp(home: AkunPage()));
     await submitLogin(tester);
-    expect(find.text('Isi email atau username.'), findsOneWidget);
-    expect(find.text('Isi kata sandi.'), findsOneWidget);
+    expect(find.text('Email atau username wajib diisi.'), findsOneWidget);
+    expect(find.text('Kata sandi wajib diisi.'), findsOneWidget);
     expect(find.byType(AlertDialog), findsNothing);
   });
 
@@ -35,8 +35,8 @@ void main() {
       await fillLogin(tester, 'identifier', '   ');
       await fillLogin(tester, 'password', 'KataSandiLama');
       await submitLogin(tester);
-      expect(find.text('Isi email atau username.'), findsOneWidget);
-      expect(find.text('Isi kata sandi.'), findsNothing);
+      expect(find.text('Email atau username wajib diisi.'), findsOneWidget);
+      expect(find.text('Kata sandi wajib diisi.'), findsNothing);
       final password = tester.widget<EditableText>(
         find.descendant(
           of: find.byKey(const ValueKey('login-password')),
@@ -55,7 +55,7 @@ void main() {
         await fillLogin(tester, 'identifier', identifier);
         await fillLogin(tester, 'password', 'lama');
         await submitLogin(tester);
-        expect(find.text('Layanan akun belum tersedia.'), findsOneWidget);
+        expect(find.text('Fitur akun lagi nggak bisa dipakai. Coba lagi nanti, ya.'), findsOneWidget);
         expect(find.text('Berhasil masuk'), findsNothing);
         expect(find.text(identifier), findsOneWidget);
       },
@@ -67,6 +67,6 @@ void main() {
     await fillLogin(tester, 'password', 'lama');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
-    expect(find.text('Isi email atau username.'), findsOneWidget);
+    expect(find.text('Email atau username wajib diisi.'), findsOneWidget);
   });
 }

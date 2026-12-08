@@ -68,11 +68,11 @@ void main() {
     expect(find.text('Draft'), findsOneWidget);
     expect(find.text('Rp 120.000'), findsOneWidget);
     expect(find.text('/ Rp 150.000'), findsOneWidget);
-    expect(find.text('Dalam budget'), findsOneWidget);
+    expect(find.text('Dalam Budget'), findsOneWidget);
     expect(find.text('Sisa Rp 30.000'), findsOneWidget);
     expect(find.text('Kamis, 26 Nov 2026'), findsOneWidget);
     expect(find.text('Nasi Goreng Telur Pakcoy'), findsOneWidget);
-    expect(find.text('Rp 6.300 · 345 kkal/porsi'), findsOneWidget);
+    expect(find.text('Rp 6.300 - 345 kkal/porsi'), findsOneWidget);
   });
 
   testWidgets('mengetuk kartu menu membuka detail resepnya', (tester) async {
@@ -91,7 +91,7 @@ void main() {
     await tester.tap(find.text('Belanja'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Pembulatan estimasi'), findsOneWidget);
+    expect(find.text('Estimasi (dibulatkan)'), findsOneWidget);
     expect(find.text('Rp 500'), findsOneWidget);
     // Total di kartu budget dan di bawah daftar belanja.
     expect(find.text('Rp 4.000'), findsNWidgets(2));
@@ -132,7 +132,7 @@ void main() {
       return ok(detailJson);
     }, requests: requests);
 
-    await tester.tap(find.text('Simpan rencana'));
+    await tester.tap(find.text('Simpan Rencana'));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, 'Rencana Makan Saya'), 'Minggu ini');
     await tester.tap(find.text('Simpan'));
@@ -155,7 +155,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Pilihan lain'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Hapus rencana'));
+    await tester.tap(find.text('Hapus Rencana'));
     await tester.pumpAndSettle();
     expect(find.text('Hapus rencana ini?'), findsOneWidget);
     await tester.tap(find.text('Hapus'));
@@ -170,8 +170,8 @@ void main() {
     var calls = 0;
     await pumpDetail(tester, (_) => calls++ == 0 ? throw http.ClientException('offline') : ok(detailJson));
 
-    expect(find.textContaining('Tidak bisa terhubung'), findsOneWidget);
-    await tester.tap(find.text('Coba lagi'));
+    expect(find.textContaining('Gagal terhubung'), findsOneWidget);
+    await tester.tap(find.text('Coba Lagi'));
     await tester.pumpAndSettle();
     expect(find.text('Nasi Goreng Telur Pakcoy'), findsOneWidget);
   });
@@ -179,37 +179,37 @@ void main() {
   testWidgets('lembar simpan rencana tersimpan berjudul Ubah judul & tanggal', (tester) async {
     await pumpDetail(tester, (_) => ok({...detailJson, 'status': 'saved'}));
 
-    await tester.tap(find.byTooltip('Ubah judul & tanggal'));
+    await tester.tap(find.byTooltip('Edit Judul & Tanggal'));
     await tester.pumpAndSettle();
 
     final sheet = find.byType(BottomSheet);
-    expect(find.descendant(of: sheet, matching: find.text('Ubah judul & tanggal')), findsOneWidget);
-    expect(find.descendant(of: sheet, matching: find.text('Simpan rencana')), findsNothing);
+    expect(find.descendant(of: sheet, matching: find.text('Edit Judul & Tanggal')), findsOneWidget);
+    expect(find.descendant(of: sheet, matching: find.text('Simpan Rencana')), findsNothing);
   });
 
   testWidgets('pesan gagal simpan hilang saat lembar simpan dibuka ulang', (tester) async {
     await pumpDetail(tester, (_) => ok(detailJson));
 
-    await tester.tap(find.text('Simpan rencana'));
+    await tester.tap(find.text('Simpan Rencana'));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, 'Rencana Makan Saya'), '   ');
     await tester.tap(find.text('Simpan'));
     await tester.pumpAndSettle();
-    expect(find.text('Isi judul rencana.'), findsOneWidget);
+    expect(find.text('Judul rencana wajib diisi.'), findsOneWidget);
 
     await tester.tap(find.text('Batal'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Simpan rencana'));
+    await tester.tap(find.text('Simpan Rencana'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Isi judul rencana.'), findsNothing);
+    expect(find.text('Judul rencana wajib diisi.'), findsNothing);
   });
 
   testWidgets('pemilih tanggal mulai tidak menawarkan tanggal yang sudah lewat', (tester) async {
     // Tanggal mulai fixture (26 Nov 2026) sudah lewat.
     await pumpDetail(tester, (_) => ok(detailJson));
 
-    await tester.tap(find.text('Simpan rencana'));
+    await tester.tap(find.text('Simpan Rencana'));
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('Mulai '));
     await tester.pumpAndSettle();

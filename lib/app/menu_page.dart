@@ -236,7 +236,7 @@ class _MenuPageState extends State<MenuPage>
                                               fontWeight: FontWeight.w700,
                                             ),
                                           ),
-                                          child: const Text('Mulai Sekarang →'),
+                                          child: const Text('Mulai Sekarang'),
                                         ),
                                       ),
                                     ),
@@ -280,7 +280,7 @@ class _BrandMark extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
           child: Text(
-            'TATA KELOLA ANGGARAN & RESEP',
+            'ATUR BUDGET & RESEP, KUY!',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 12,

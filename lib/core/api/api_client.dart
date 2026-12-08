@@ -134,12 +134,12 @@ class ApiClient {
           .timeout(requestTimeout ?? timeout);
     } on TimeoutException {
       throw const ApiException(
-        'Server terlalu lama menjawab. Periksa koneksi lalu coba lagi.',
+        'Koneksimu lagi lambat. Cek internetmu, lalu coba lagi.',
         code: 'network',
       );
     } on http.ClientException {
       throw const ApiException(
-        'Tidak bisa terhubung ke server. Periksa koneksi internetmu.',
+        'Gagal terhubung. Cek koneksi internetmu, ya.',
         code: 'network',
       );
     }
@@ -151,7 +151,7 @@ class ApiClient {
       } on FormatException {
         if (response.statusCode >= 200 && response.statusCode < 300) {
           throw ApiException(
-            'Server mengirim jawaban yang tidak dikenali. Coba lagi nanti.',
+            'Ada kendala di sistem kami. Coba lagi nanti, ya.',
             code: 'bad_response',
             statusCode: response.statusCode,
           );
@@ -170,7 +170,7 @@ class ApiClient {
     final exception = ApiException(
       _text(map['error']) ??
           _text(map['message']) ??
-          'Permintaan gagal (${response.statusCode}). Coba lagi.',
+          'Ada yang nggak beres (kode ${response.statusCode}). Coba lagi, ya.',
       code: code,
       fields: fields is Map ? Map<String, dynamic>.from(fields) : null,
       statusCode: response.statusCode,

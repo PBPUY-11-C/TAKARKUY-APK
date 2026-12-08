@@ -27,9 +27,9 @@ void main() {
 
     expect(find.byType(MenuPage), findsOneWidget);
     expect(find.text(MenuPage.headline), findsOneWidget);
-    expect(find.text('TATA KELOLA ANGGARAN & RESEP'), findsOneWidget);
+    expect(find.text('ATUR BUDGET & RESEP, KUY!'), findsOneWidget);
     expect(find.bySemanticsLabel('TAKARKUY'), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, 'Mulai Sekarang →'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Mulai Sekarang'), findsOneWidget);
     expect(find.byType(SvgPicture), findsWidgets);
     for (final old in ['Planner', 'Pantry', 'Dashboard', 'Akun']) {
       expect(find.text(old), findsNothing);
@@ -40,7 +40,7 @@ void main() {
   testWidgets('"Mulai Sekarang" membuka halaman login', (tester) async {
     await tester.pumpWidget(const TakarKuyApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Mulai Sekarang →'));
+    await tester.tap(find.text('Mulai Sekarang'));
     await tester.pumpAndSettle();
 
     expect(find.byType(AkunPage), findsOneWidget);
@@ -54,8 +54,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    await tester.scrollUntilVisible(find.text('Mulai Sekarang →'), 100);
-    expect(find.text('Mulai Sekarang →'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Mulai Sekarang'), 100);
+    expect(find.text('Mulai Sekarang'), findsOneWidget);
   });
 
   testWidgets('kurangi gerakan: konten langsung tampil tanpa animasi', (

@@ -124,11 +124,10 @@ void main() {
 
     expect(provider.currentPage, 2);
     expect(provider.hasNext, isFalse);
-    expect(provider.recipes.map((r) => r.recipeCode), [
-      'RCP-01',
-      'RCP-02',
-      'RCP-03',
-    ]);
+    expect(
+      provider.recipes.map((r) => r.recipeCode),
+      unorderedEquals(['RCP-01', 'RCP-02', 'RCP-03']),
+    );
   });
 
   test(

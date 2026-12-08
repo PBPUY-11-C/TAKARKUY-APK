@@ -58,7 +58,6 @@ class _PantryView extends StatefulWidget {
 class _PantryViewState extends State<_PantryView> {
   static const _visibleFilters = [
     StockFilter.all,
-    StockFilter.expiringSoon,
     StockFilter.expired,
   ];
 
@@ -102,8 +101,8 @@ class _PantryViewState extends State<_PantryView> {
     });
     showAppSnackBar(
       context,
-      '${it.name} dihapus',
-      actionLabel: 'Batal',
+      '${it.name} dihapus.',
+      actionLabel: 'Urungkan',
       onAction: () => pantry.undoDelete(it.id),
     );
   }
@@ -149,7 +148,7 @@ class _PantryViewState extends State<_PantryView> {
       expiresOn: result['expiresOn'] as DateTime?,
     );
     final ok = await pantry.update(updated);
-    if (ok && mounted) showAppSnackBar(context, '${updated.name} diperbarui');
+    if (ok && mounted) showAppSnackBar(context, '${updated.name} diperbarui.');
   }
 
   Future<void> _openScan(PantryProvider pantry) async {
@@ -170,7 +169,7 @@ class _PantryViewState extends State<_PantryView> {
     );
     if (result == null || !mounted) return;
     final ok = await pantry.add(result);
-    if (ok && mounted) showAppSnackBar(context, 'Bahan ditambahkan');
+    if (ok && mounted) showAppSnackBar(context, 'Bahan ditambahkan.');
   }
 
   Future<void> _openManual(PantryProvider pantry) async {
@@ -191,7 +190,7 @@ class _PantryViewState extends State<_PantryView> {
       'source': 'manual',
       'items': [result],
     });
-    if (ok && mounted) showAppSnackBar(context, 'Bahan ditambahkan');
+    if (ok && mounted) showAppSnackBar(context, 'Bahan ditambahkan.');
   }
 
   @override
@@ -199,7 +198,7 @@ class _PantryViewState extends State<_PantryView> {
     final pantry = context.watch<PantryProvider>();
     _showActionError(pantry);
     return Scaffold(
-      appBar: AppBar(title: const Text('Stok Dapur')),
+      appBar: AppBar(title: const Text('Pantry')),
       body: SafeArea(
         child: AsyncStateView(
           loading: pantry.loading,
@@ -252,7 +251,7 @@ class _PantryViewState extends State<_PantryView> {
                       onPressed: () => _openManual(pantry),
                       icon: const Icon(Icons.add, size: 18),
                       label: const Text(
-                        'Input Manual',
+                        'Isi Manual',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
@@ -313,7 +312,7 @@ class _PantryViewState extends State<_PantryView> {
         SizedBox(width: 8),
         Expanded(
           child: Text(
-            'Tidak ada koneksi. Menampilkan data terakhir yang tersimpan.',
+            'Kamu lagi offline. Ini data terakhir yang tersimpan.',
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
@@ -338,6 +337,7 @@ class _PantryViewState extends State<_PantryView> {
         items: pantry.items,
         today: pantry.today,
         onEdit: _edit,
+        onDiscard: (it) => _deleteWithUndo(pantry, it),
       ),
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: 16, vertical: 13),
@@ -460,7 +460,7 @@ class _PantryViewState extends State<_PantryView> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Belum ada stok di sini',
+                  'Belum ada bahan di sini',
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w500,
@@ -488,14 +488,16 @@ class _PantryViewState extends State<_PantryView> {
                   quantity: it.shortQuantityLabel,
                   expiry: it.expiryLabel(pantry.today),
                   expiryTone: _toneFor(it, pantry.today),
+                  isExpired: it.effectiveExpiryStatus(pantry.today) == 'expired',
                   category: it.category,
                   location: it.location,
-                  expiryDate: it.expiryDateLabel ?? 'Tanggal belum diketahui',
+                  expiryDate: it.expiryDateLabel ?? 'Tanpa tanggal',
                   expanded: _expandedId == it.id,
                   onToggle: () => setState(
                     () => _expandedId = _expandedId == it.id ? null : it.id,
                   ),
                   onEdit: () => _edit(it),
+                  onDiscard: () => _deleteWithUndo(pantry, it),
                 ),
               ),
             ),

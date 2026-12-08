@@ -23,7 +23,7 @@ class SettingsPage extends StatelessWidget {
       ),
     );
     if (saved == true && context.mounted) {
-      showAppSnackBar(context, 'Perubahan berhasil disimpan.');
+      showAppSnackBar(context, 'Perubahan tersimpan.');
     }
   }
 
@@ -41,7 +41,7 @@ class SettingsPage extends StatelessWidget {
         AccountSetting.preferences,
         preferenceSubtitle(profile?['preferences'] as Map?),
       ),
-      (Icons.lock_outline, AccountSetting.password, 'Keamanan akun'),
+      (Icons.lock_outline, AccountSetting.password, 'Keamanan Akun'),
     ];
     return Scaffold(
       body: SafeArea(
@@ -194,7 +194,7 @@ class _AppearanceCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
             child: Text(
-              'Ukuran teks',
+              'Ukuran Teks',
               style: TextStyle(
                 color: AppColors.ink,
                 fontSize: 15,

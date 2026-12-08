@@ -1,17 +1,28 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import 'package:takarkuy_apk/core/api/api_client.dart';
+import 'package:takarkuy_apk/features/recipe_book/data/recipe_models.dart';
+import 'package:takarkuy_apk/features/recipe_book/data/recipe_repository.dart';
 
 import '../data/plan_models.dart';
 import '../data/planner_repository.dart';
 
 /// State halaman hasil rencana: memuat detail, menyimpan judul dan tanggal, serta menghapus.
 class PlanDetailProvider extends ChangeNotifier {
-  PlanDetailProvider(this._repo, {required this.planId});
+  PlanDetailProvider(
+    this._repo, {
+    required this.planId,
+    this.recipeRepo,
+  });
 
   static const maxTitle = 100;
 
   final PlannerRepository _repo;
+  final RecipeRepository? recipeRepo;
+  final Map<String, RecipePhoto> _mealPhotos = {};
+  bool _disposed = false;
 
   /// Bisa berganti setelah draft disimpan, karena server membalas rencana tersimpan dengan id baru.
   String planId;
@@ -21,20 +32,68 @@ class PlanDetailProvider extends ChangeNotifier {
   String? error;
   bool busy = false;
 
+  /// Foto resep untuk setiap `recipeCode` di jadwal makan (dimuat paralel dari API resep).
+  Map<String, RecipePhoto> get mealPhotos => Map.unmodifiable(_mealPhotos);
+
   /// Pesan gagal dari simpan atau hapus, ditampilkan di lembar simpan atau SnackBar.
   String? saveError;
 
   Future<void> load() async {
     loading = true;
     error = null;
-    notifyListeners();
+    _notify();
     try {
       plan = await _repo.detail(planId);
+      if (plan != null) {
+        unawaited(_loadMealPhotos(plan!));
+      }
     } on ApiException catch (e) {
       error = e.message;
     }
     loading = false;
-    notifyListeners();
+    _notify();
+  }
+
+  Future<void> _loadMealPhotos(PlanDetail loaded) async {
+    final repo = recipeRepo;
+    if (repo == null) return;
+    final codes = <String>{};
+    for (final day in loaded.schedule) {
+      for (final meal in day.meals) {
+        final code = meal.recipeCode.trim();
+        if (code.isNotEmpty && !_mealPhotos.containsKey(code)) {
+          codes.add(code);
+        }
+      }
+    }
+    if (codes.isEmpty) return;
+
+    var updated = false;
+    await Future.wait(
+      codes.map((code) async {
+        try {
+          final detail = await repo.detail(code);
+          final photo = detail.photo;
+          if (photo != null && photo.imageUrl.trim().isNotEmpty) {
+            _mealPhotos[code] = photo;
+            updated = true;
+          }
+        } catch (_) {
+          // Fallback diam-diam ke visual resep bawaan jika jaringan/API gagal.
+        }
+      }),
+    );
+    if (updated) _notify();
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 
   /// Menyimpan draft menjadi rencana (server bisa membalas rencana dengan id baru), atau mengubah
@@ -43,12 +102,12 @@ class PlanDetailProvider extends ChangeNotifier {
     final current = plan;
     final clean = title.split(RegExp(r'\s+')).where((word) => word.isNotEmpty).join(' ');
     saveError = clean.isEmpty
-        ? 'Isi judul rencana.'
+        ? 'Judul rencana wajib diisi.'
         : clean.length > maxTitle
             ? 'Judul maksimal $maxTitle karakter.'
             : null;
     if (current == null || saveError != null) {
-      notifyListeners();
+      _notify();
       return false;
     }
     return _run(() async {
@@ -66,7 +125,7 @@ class PlanDetailProvider extends ChangeNotifier {
   Future<bool> _run(Future<void> Function() action) async {
     busy = true;
     saveError = null;
-    notifyListeners();
+    _notify();
     try {
       await action();
       return true;
@@ -75,7 +134,7 @@ class PlanDetailProvider extends ChangeNotifier {
       return false;
     } finally {
       busy = false;
-      notifyListeners();
+      _notify();
     }
   }
 }

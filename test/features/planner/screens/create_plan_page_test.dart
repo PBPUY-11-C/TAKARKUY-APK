@@ -59,7 +59,7 @@ void main() {
   }
 
   Future<void> submit(WidgetTester tester) async {
-    await tester.tap(find.text('Susun rencana'));
+    await tester.tap(find.text('Susun Rencana'));
     await tester.pumpAndSettle();
   }
 
@@ -69,10 +69,10 @@ void main() {
   testWidgets('satu halaman berisi semua isian tanpa langkah wizard', (tester) async {
     await pumpForm(tester, (_) => http.Response('{}', 200));
 
-    for (final label in ['Total anggaran', 'Durasi', 'Jumlah orang', 'Waktu makan', 'Target gizi', 'Karbohidrat']) {
+    for (final label in ['Total Budget', 'Durasi', 'Jumlah orang', 'Waktu makan', 'Target gizi', 'Karbohidrat']) {
       expect(find.text(label), findsOneWidget);
     }
-    expect(find.text('Hindari bahan khusus (opsional)'), findsOneWidget);
+    expect(find.text('Bahan yang dihindari (opsional)'), findsOneWidget);
     expect(find.text('Alergi dari profilmu otomatis aktif.'), findsOneWidget);
     expect(find.text('Lanjut'), findsNothing);
   });
@@ -88,26 +88,26 @@ void main() {
 
     await tester.tap(find.text('4'));
     await tester.pump();
-    expect(find.text('4 Hari'), findsOneWidget);
+    expect(find.text('4 hari'), findsOneWidget);
     expect(find.text('≈ Rp 12.500 / orang / hari'), findsOneWidget);
   });
 
   testWidgets('memilih target lain melepas Seimbang, dan sebaliknya', (tester) async {
     await pumpForm(tester, (_) => http.Response('{}', 200));
 
-    await tapVisible(tester, find.text('Tinggi protein'));
+    await tapVisible(tester, find.text('Tinggi Protein'));
     expect(selected(tester, 'Seimbang'), isFalse);
-    expect(selected(tester, 'Tinggi protein'), isTrue);
+    expect(selected(tester, 'Tinggi Protein'), isTrue);
 
     await tapVisible(tester, find.text('Seimbang'));
     expect(selected(tester, 'Seimbang'), isTrue);
-    expect(selected(tester, 'Tinggi protein'), isFalse);
+    expect(selected(tester, 'Tinggi Protein'), isFalse);
   });
 
   testWidgets('bahan dihindari menolak koma di dalam satu bahan', (tester) async {
     await pumpForm(tester, (_) => http.Response('{}', 200));
 
-    final field = find.widgetWithText(TextField, 'Tambah bahan...');
+    final field = find.widgetWithText(TextField, 'Tambah bahan…');
     await tester.ensureVisible(field);
     await tester.enterText(field, 'udang, kacang');
     await tester.testTextInput.receiveAction(TextInputAction.done);
@@ -136,11 +136,11 @@ void main() {
       };
     await pumpForm(tester, (_) => http.Response('{}', 200), auth: auth);
 
-    expect(find.text('4 Orang'), findsOneWidget);
-    expect(selected(tester, 'Tinggi protein'), isTrue);
+    expect(find.text('4 orang'), findsOneWidget);
+    expect(selected(tester, 'Tinggi Protein'), isTrue);
     expect(selected(tester, 'Seimbang'), isFalse);
-    expect(selected(tester, 'Pagi'), isFalse);
-    expect(selected(tester, 'Malam'), isTrue);
+    expect(selected(tester, 'Sarapan'), isFalse);
+    expect(selected(tester, 'Makan Malam'), isTrue);
     expect(find.widgetWithText(InputChip, 'Petai'), findsOneWidget);
   });
 
@@ -190,7 +190,7 @@ void main() {
     await submit(tester);
     expect(find.text('Ganti draft lama?'), findsOneWidget);
 
-    await tester.tap(find.text('Ganti draft'));
+    await tester.tap(find.text('Ganti Draft'));
     await tester.pumpAndSettle();
 
     expect((jsonDecode(requests.last.body) as Map)['replace_draft'], isTrue);

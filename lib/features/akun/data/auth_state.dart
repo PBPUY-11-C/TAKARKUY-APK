@@ -45,7 +45,7 @@ class AuthState extends ChangeNotifier {
           token is! String ||
           token.isEmpty) {
         throw const ApiException(
-          'Server belum memberikan token login.',
+          'Gagal masuk. Coba lagi, ya.',
           code: 'bad_response',
         );
       }
@@ -82,7 +82,7 @@ class AuthState extends ChangeNotifier {
       final response = await api.post('/api/auth/register/', fields);
       if (response is! Map || response['status'] != true) {
         throw const ApiException(
-          'Pendaftaran belum berhasil.',
+          'Gagal daftar. Coba lagi, ya.',
           code: 'bad_response',
         );
       }
@@ -105,7 +105,7 @@ class AuthState extends ChangeNotifier {
       final response = await api.get('/api/auth/profile/');
       if (response is! Map) {
         throw const ApiException(
-          'Data profil tidak dikenali.',
+          'Profilmu gagal dimuat. Coba lagi, ya.',
           code: 'bad_response',
         );
       }
@@ -224,7 +224,7 @@ class AuthState extends ChangeNotifier {
     if (value is Map && value['message'] != null) {
       return value['message'].toString();
     }
-    return value?.toString() ?? 'Periksa kembali isian ini.';
+    return value?.toString() ?? 'Cek lagi isian ini, ya.';
   }
 
   void _clearAuthentication() {

@@ -13,6 +13,7 @@ Future<void> showSearchStockModal(
   required List<PantryItem> items,
   required DateTime today,
   required ValueChanged<PantryItem> onEdit,
+  ValueChanged<PantryItem>? onDiscard,
   ValueChanged<PantryItem>? onMovements,
   String initialQuery = '',
 }) {
@@ -47,6 +48,12 @@ Future<void> showSearchStockModal(
                   Navigator.pop(dialogContext);
                   onEdit(item);
                 },
+                onDiscard: onDiscard == null
+                    ? null
+                    : (item) {
+                        Navigator.pop(dialogContext);
+                        onDiscard(item);
+                      },
                 onMovements: onMovements == null
                     ? null
                     : (item) {
@@ -76,6 +83,7 @@ class _SearchStockContent extends StatefulWidget {
     required this.initialQuery,
     required this.onClose,
     required this.onEdit,
+    this.onDiscard,
     this.onMovements,
   });
 
@@ -84,6 +92,7 @@ class _SearchStockContent extends StatefulWidget {
   final String initialQuery;
   final VoidCallback onClose;
   final ValueChanged<PantryItem> onEdit;
+  final ValueChanged<PantryItem>? onDiscard;
   final ValueChanged<PantryItem>? onMovements;
 
   @override
@@ -142,7 +151,7 @@ class _SearchStockContentState extends State<_SearchStockContent> {
               ),
               const SizedBox(width: 4),
               Text(
-                'Pencarian stok',
+                'Cari Stok',
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
@@ -193,7 +202,7 @@ class _SearchStockContentState extends State<_SearchStockContent> {
                   const SizedBox(height: 12),
                   if (results.isEmpty)
                     Text(
-                      'Tidak ada bahan yang cocok.',
+                      'Nggak ada bahan yang cocok.',
                       style: TextStyle(fontSize: 14, color: AppColors.muted),
                     )
                   else
@@ -203,15 +212,20 @@ class _SearchStockContentState extends State<_SearchStockContent> {
                         quantity: it.shortQuantityLabel,
                         expiry: it.expiryLabel(widget.today),
                         expiryTone: _toneFor(it),
+                        isExpired:
+                            it.effectiveExpiryStatus(widget.today) == 'expired',
                         category: it.category,
                         location: it.location,
                         expiryDate:
-                            it.expiryDateLabel ?? 'Tanggal belum diketahui',
+                            it.expiryDateLabel ?? 'Tanpa tanggal',
                         expanded: _expandedId == it.id,
                         onToggle: () => setState(
                           () => _expandedId = _expandedId == it.id ? null : it.id,
                         ),
                         onEdit: () => widget.onEdit(it),
+                        onDiscard: widget.onDiscard == null
+                            ? null
+                            : () => widget.onDiscard!(it),
                         onMovements: widget.onMovements == null
                             ? null
                             : () => widget.onMovements!(it),
