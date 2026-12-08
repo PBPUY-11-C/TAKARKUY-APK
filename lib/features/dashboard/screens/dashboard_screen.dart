@@ -1308,16 +1308,35 @@ class _RecommendedRecipeGridSection extends StatelessWidget {
       );
     }
 
-    return _CenteredRecipeCarousel(cards: cards);
+    if (cards.length <= 2) {
+      return _CenteredRecipeCarousel(cards: cards);
+    }
+
+    final split = (cards.length + 1) ~/ 2;
+    final row1 = cards.sublist(0, split);
+    final row2 = cards.sublist(split);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _CenteredRecipeCarousel(cards: row1, reverseDirection: false),
+        const SizedBox(height: 10),
+        _CenteredRecipeCarousel(cards: row2, reverseDirection: true),
+      ],
+    );
   }
 }
 
 /// Carousel resep terpusat: 1 kartu utuh di tengah dengan potongan kartu kiri & kanan
 /// mengintip rapi, berputar konsisten dan berhenti saat digeser pengguna.
 class _CenteredRecipeCarousel extends StatefulWidget {
-  const _CenteredRecipeCarousel({required this.cards});
+  const _CenteredRecipeCarousel({
+    required this.cards,
+    this.reverseDirection = false,
+  });
 
   final List<Widget> cards;
+  final bool reverseDirection;
 
   @override
   State<_CenteredRecipeCarousel> createState() =>
@@ -1358,7 +1377,8 @@ class _CenteredRecipeCarouselState extends State<_CenteredRecipeCarousel> {
     _timer = Timer.periodic(const Duration(milliseconds: 3200), (_) {
       if (!mounted || _userDragging || !_controller.hasClients) return;
       if (TakarMotion.reduced(context)) return;
-      final next = (_controller.page?.round() ?? _initialPage) + 1;
+      final current = _controller.page?.round() ?? _initialPage;
+      final next = widget.reverseDirection ? current - 1 : current + 1;
       _controller.animateToPage(
         next,
         duration: const Duration(milliseconds: 620),

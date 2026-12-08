@@ -367,34 +367,65 @@ class _PantryViewState extends State<_PantryView> {
     ),
   );
 
-  Widget _filterPills(PantryProvider pantry) => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
+  Widget _filterPills(PantryProvider pantry) => Container(
+    padding: const EdgeInsets.all(4),
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(AppRadius.pill),
+      border: Border.all(color: AppColors.border),
+    ),
     child: Row(
       children: [
         for (var i = 0; i < _visibleFilters.length; i++) ...[
-          if (i > 0) const SizedBox(width: 8),
-          Builder(
-            builder: (_) {
-              final f = _visibleFilters[i];
-              final selected = pantry.filter == f;
-              final count = pantry.countFor(f);
-              return ChoiceChip(
-                label: Text('${f.label} ($count)'),
-                selected: selected,
-                showCheckmark: false,
-                selectedColor: AppColors.green,
-                backgroundColor: AppColors.surface,
-                side: BorderSide(
-                  color: selected ? AppColors.green : AppColors.border,
-                ),
-                labelStyle: TextStyle(
-                  fontSize: 13,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                  color: selected ? AppColors.surface : AppColors.ink,
-                ),
-                onSelected: (_) => pantry.setFilter(f),
-              );
-            },
+          if (i > 0) const SizedBox(width: 4),
+          Expanded(
+            child: Builder(
+              builder: (context) {
+                final f = _visibleFilters[i];
+                final selected = pantry.filter == f;
+                final count = pantry.countFor(f);
+                return Semantics(
+                  selected: selected,
+                  button: true,
+                  child: Material(
+                    color: Colors.transparent,
+                    shape: const StadiumBorder(),
+                    child: InkWell(
+                      customBorder: const StadiumBorder(),
+                      onTap: () => pantry.setFilter(f),
+                      child: AnimatedContainer(
+                        duration: TakarMotion.of(
+                          context,
+                          const Duration(milliseconds: 180),
+                        ),
+                        curve: TakarMotion.curve,
+                        height: 40,
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        decoration: BoxDecoration(
+                          color: selected
+                              ? AppColors.green
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                        ),
+                        child: Text(
+                          '${f.label} ($count)',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: selected
+                                ? FontWeight.w700
+                                : FontWeight.w600,
+                            color: selected ? AppColors.surface : AppColors.ink,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
           ),
         ],
       ],
