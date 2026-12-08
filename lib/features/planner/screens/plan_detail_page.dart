@@ -5,6 +5,7 @@ import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/router/app_navigation.dart';
 import 'package:takarkuy_apk/core/router/app_router.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/widgets/takar_aurora_background.dart';
 import 'package:takarkuy_apk/core/theme/app_theme.dart';
 import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
 import 'package:takarkuy_apk/core/widgets/async_state_view.dart';
@@ -213,8 +214,9 @@ class _PlanDetailScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final detail = context.watch<PlanDetailProvider>();
     final plan = detail.plan;
-    return Scaffold(
-      backgroundColor: AppColors.canvas,
+    return TakarAuroraBackground(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         titleSpacing: 8,
         leadingWidth: 62,
@@ -343,6 +345,7 @@ class _PlanDetailScaffold extends StatelessWidget {
                 ),
               ),
             ),
+    ),
     );
   }
 }
@@ -731,7 +734,7 @@ class _ShoppingTab extends StatefulWidget {
 
 class _ShoppingTabState extends State<_ShoppingTab> {
   final Set<String> _checked = {};
-  final Set<String> _collapsed = {};
+  final Set<String> _expanded = {};
 
   String _grams(num quantity) =>
       quantity % 1 == 0 ? '${quantity.toInt()} g' : '${quantity.toStringAsFixed(1)} g';
@@ -749,7 +752,7 @@ class _ShoppingTabState extends State<_ShoppingTab> {
         for (final group in plan.shoppingGroups) ...[
           Builder(
             builder: (context) {
-              final isCollapsed = _collapsed.contains(group.name);
+              final isCollapsed = !_expanded.contains(group.name);
               return TakarCard(
                 padding: EdgeInsets.fromLTRB(
                   16,
@@ -763,8 +766,8 @@ class _ShoppingTabState extends State<_ShoppingTab> {
                     InkWell(
                       borderRadius: BorderRadius.circular(12),
                       onTap: () => setState(() {
-                        if (!_collapsed.remove(group.name)) {
-                          _collapsed.add(group.name);
+                        if (!_expanded.remove(group.name)) {
+                          _expanded.add(group.name);
                         }
                       }),
                       child: Padding(

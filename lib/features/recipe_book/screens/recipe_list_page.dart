@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/router/app_router.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
-import 'package:takarkuy_apk/core/theme/app_theme.dart';
+import 'package:takarkuy_apk/core/widgets/takar_aurora_background.dart';
 import 'package:takarkuy_apk/core/utils/debouncer.dart';
 import 'package:takarkuy_apk/core/utils/format_utils.dart';
 import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
@@ -16,7 +16,6 @@ import 'package:takarkuy_apk/core/widgets/status_pill.dart';
 import '../data/recipe_models.dart';
 import '../data/recipe_repository.dart';
 import '../providers/recipe_book_provider.dart';
-import '../widgets/cooking_history_sheet.dart';
 import '../widgets/recipe_visual.dart';
 import 'recipe_detail_page.dart';
 
@@ -105,38 +104,7 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
     }
     if (mounted) {
       await provider.loadFavorites();
-      await provider.loadHistory();
     }
-  }
-
-  Future<void> _openHistorySheet(RecipeBookProvider provider) async {
-    await provider.loadHistory();
-    if (!mounted) return;
-    await showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      backgroundColor: AppColors.canvas,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (_) => ChangeNotifierProvider.value(
-        value: provider,
-        child: Consumer<RecipeBookProvider>(
-          builder: (sheetContext, p, _) => CookingHistorySheet(
-            history: p.history,
-            loading: p.historyLoading,
-            onRefresh: p.loadHistory,
-            onLoadMore: p.loadMoreHistory,
-            loadingMore: p.historyLoadingMore,
-            onSelectRecipe: (code) {
-              Navigator.pop(sheetContext);
-              _openRecipe(provider, code);
-            },
-          ),
-        ),
-      ),
-    );
   }
 
   Future<void> _openAdvancedFilterSheet(RecipeBookProvider provider) async {
@@ -163,12 +131,12 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
       });
     }
 
-    final weekCount = provider.history?.weekCount ?? 0;
     final hasExtraFilter =
         provider.query.stock != null || provider.query.maxPrice != null;
 
-    return Scaffold(
-      backgroundColor: AppColors.canvas,
+    return TakarAuroraBackground(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         automaticallyImplyLeading: false,
         title: const Text(
@@ -176,23 +144,6 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
           style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
         ),
         actions: [
-          IconButton(
-            tooltip: 'Riwayat masak',
-            style: _roundButton,
-            onPressed: () => _openHistorySheet(provider),
-            icon: Badge(
-              isLabelVisible: weekCount > 0,
-              label: Text('$weekCount'),
-              textStyle: const TextStyle(
-                fontFamily: AppTheme.fontFamily,
-                fontSize: 12,
-              ),
-              backgroundColor: AppColors.green,
-              textColor: AppColors.surface,
-              child: const Icon(Icons.history_rounded),
-            ),
-          ),
-          const SizedBox(width: 8),
           IconButton(
             tooltip: 'Filter stok & harga',
             style: _roundButton,
@@ -238,6 +189,7 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
           );
         },
       ),
+    ),
     );
   }
 
@@ -470,10 +422,10 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
                             child: provider.loadingMore
                                 ? const CircularProgressIndicator()
                                 : OutlinedButton.icon(
-                                    onPressed: provider.loadAllRemaining,
+                                    onPressed: provider.loadNextBatch,
                                     icon: const Icon(Icons.expand_more_rounded),
                                     label: Text(
-                                      'Muat Semua (${recipes.length}/${provider.totalCount})',
+                                      'Muat 20 Resep Lagi (${recipes.length}/${provider.totalCount})',
                                     ),
                                   ),
                           ),

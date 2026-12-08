@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/widgets/takar_aurora_background.dart';
 import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
 import 'package:takarkuy_apk/core/widgets/takar_card.dart';
 
@@ -235,7 +236,8 @@ class _InputManualPageState extends State<InputManualPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return TakarAuroraBackground(
+      child: Scaffold(
       appBar: AppBar(title: const Text('Isi Manual')),
       body: SafeArea(
         child: Column(
@@ -345,7 +347,7 @@ class _InputManualPageState extends State<InputManualPage> {
                                       selected: _category.code == option.code,
                                       showCheckmark: false,
                                       selectedColor: AppColors.green,
-                                      backgroundColor: AppColors.canvas,
+                                      backgroundColor: Colors.transparent,
                                       side: BorderSide(
                                         color: _category.code == option.code
                                             ? AppColors.green
@@ -533,6 +535,7 @@ class _InputManualPageState extends State<InputManualPage> {
           ],
         ),
       ),
+    ),
     );
   }
 

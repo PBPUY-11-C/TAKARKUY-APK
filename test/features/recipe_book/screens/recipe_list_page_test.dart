@@ -181,23 +181,7 @@ void main() {
       expect(find.text('Rp 9.000'), findsOneWidget);
       expect(find.text('Semua bahan tersedia'), findsOneWidget);
       expect(find.byIcon(Icons.check_circle), findsOneWidget);
-
-      await tester.tap(find.byTooltip('Riwayat masak'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Riwayat Sudah Masak'), findsOneWidget);
-      expect(
-        find.textContaining('2 kali masak dalam 7 hari terakhir'),
-        findsOneWidget,
-      );
-      expect(find.textContaining('Pantry: Ikan Tongkol'), findsOneWidget);
-      expect(find.text('Sayur Lodeh Lama'), findsNothing);
-
-      await tester.tap(find.text('Muat Lebih Banyak'));
-      await tester.pumpAndSettle();
-      expect(historyPages.last, '2');
-      expect(find.text('Sayur Lodeh Lama'), findsOneWidget);
-      expect(find.text('Muat Lebih Banyak'), findsNothing);
+      expect(find.byTooltip('Riwayat masak'), findsNothing);
     },
   );
 

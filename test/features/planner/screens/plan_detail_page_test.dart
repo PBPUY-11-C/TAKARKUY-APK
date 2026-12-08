@@ -97,7 +97,7 @@ void main() {
     expect(find.text('Rp 4.000'), findsNWidgets(2));
   });
 
-  testWidgets('tab Belanja menampilkan kelompok bahan dan checklist langsung', (tester) async {
+  testWidgets('tab Belanja menutup kelompok bahan di awal dan membuka saat diketuk', (tester) async {
     await pumpDetail(tester, (_) => ok(detailJson));
 
     await tester.tap(find.text('Belanja'));
@@ -105,6 +105,10 @@ void main() {
     expect(find.text('Bumbu'), findsOneWidget);
     expect(find.textContaining('2 bahan'), findsWidgets);
     expect(find.textContaining('Rp 3.500'), findsWidgets);
+    expect(find.text('Bawang Merah'), findsNothing);
+
+    await tester.tap(find.text('Bumbu'));
+    await tester.pumpAndSettle();
     expect(find.text('Bawang Merah'), findsOneWidget);
     expect(find.textContaining('35 g'), findsOneWidget);
   });

@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/widgets/takar_aurora_background.dart';
 import 'package:takarkuy_apk/core/theme/app_theme.dart';
 import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
 import 'package:takarkuy_apk/core/widgets/status_pill.dart';
@@ -79,7 +80,9 @@ class _MarketLocatorViewState extends State<_MarketLocatorView> {
     final result = provider.result;
     final places = result?.places ?? const <MarketPlace>[];
 
-    return Scaffold(
+    return TakarAuroraBackground(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('Pasar Terdekat')),
       body: SafeArea(
         child: Align(
@@ -201,6 +204,7 @@ class _MarketLocatorViewState extends State<_MarketLocatorView> {
           ),
         ),
       ),
+    ),
     );
   }
 }

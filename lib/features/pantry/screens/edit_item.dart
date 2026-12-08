@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/widgets/takar_aurora_background.dart';
 import 'package:takarkuy_apk/core/widgets/takar_card.dart';
 
 import '../data/pantry_models.dart';
@@ -165,7 +166,9 @@ class _EditItemPageState extends State<EditItemPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return TakarAuroraBackground(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('Edit Bahan')),
       body: SafeArea(
         child: Column(
@@ -234,6 +237,7 @@ class _EditItemPageState extends State<EditItemPage> {
           ],
         ),
       ),
+    ),
     );
   }
 

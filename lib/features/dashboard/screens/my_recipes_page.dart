@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/widgets/takar_aurora_background.dart';
 import 'package:takarkuy_apk/core/utils/format_utils.dart';
 import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
 import 'package:takarkuy_apk/core/widgets/async_state_view.dart';
@@ -117,7 +118,9 @@ class _MyRecipesView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final recipes = context.watch<MyRecipesProvider>();
-    return Scaffold(
+    return TakarAuroraBackground(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('Resepku')),
       floatingActionButton: recipes.recipes.isEmpty
           ? null
@@ -143,6 +146,7 @@ class _MyRecipesView extends StatelessWidget {
                 ),
         ),
       ),
+    ),
     );
   }
 }

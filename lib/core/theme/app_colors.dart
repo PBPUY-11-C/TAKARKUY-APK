@@ -35,6 +35,11 @@ abstract final class AppColors {
   static List<Color> get nutritionRings => _palette.nutritionRings;
   static List<Color> get nutritionRingTracks => _palette.nutritionRingTracks;
 
+  static bool get isDark => _palette.brightness == Brightness.dark;
+  static Color get auroraTopRight => _palette.auroraTopRight;
+  static Color get auroraTopLeft => _palette.auroraTopLeft;
+  static Color get auroraBottom => _palette.auroraBottom;
+
   static BoxShadow get cardShadow => _palette.cardShadow;
 }
 

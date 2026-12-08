@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:takarkuy_apk/app/menu_page.dart';
 import 'package:takarkuy_apk/core/widgets/floating_pill_nav_bar.dart';
+import 'package:takarkuy_apk/core/widgets/takar_aurora_background.dart';
 import 'package:takarkuy_apk/features/akun/screens/akun_page.dart';
 import 'package:takarkuy_apk/features/akun/screens/profile_page.dart';
 import 'package:takarkuy_apk/features/akun/screens/signup_page.dart';
@@ -89,14 +90,18 @@ GoRouter createAppRouter(AuthState authState) => GoRouter(
             ),
         ],
       ),
-      builder: (context, state, shell) => Scaffold(
-        body: shell,
-        bottomNavigationBar: FloatingPillNavBar(
-          currentIndex: shell.currentIndex,
-          // Ketuk tab aktif lagi untuk kembali ke halaman awal tab itu.
-          onTap: (index) => shell.goBranch(
-            index,
-            initialLocation: index == shell.currentIndex,
+      builder: (context, state, shell) => TakarAuroraBackground(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          extendBody: true,
+          body: shell,
+          bottomNavigationBar: FloatingPillNavBar(
+            currentIndex: shell.currentIndex,
+            // Ketuk tab aktif lagi untuk kembali ke halaman awal tab itu.
+            onTap: (index) => shell.goBranch(
+              index,
+              initialLocation: index == shell.currentIndex,
+            ),
           ),
         ),
       ),

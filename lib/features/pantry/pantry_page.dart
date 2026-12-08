@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/router/app_router.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/widgets/takar_aurora_background.dart';
 import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
 import 'package:takarkuy_apk/core/widgets/async_state_view.dart';
 import 'package:takarkuy_apk/core/widgets/motion.dart';
@@ -203,7 +204,9 @@ class _PantryViewState extends State<_PantryView> {
   Widget build(BuildContext context) {
     final pantry = context.watch<PantryProvider>();
     _showActionError(pantry);
-    return Scaffold(
+    return TakarAuroraBackground(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('Pantry')),
       body: SafeArea(
         child: AsyncStateView(
@@ -214,6 +217,7 @@ class _PantryViewState extends State<_PantryView> {
           builder: (_) => _content(pantry),
         ),
       ),
+    ),
     );
   }
 
