@@ -468,12 +468,12 @@ class ScannedReceiptItem {
   factory ScannedReceiptItem.fromJson(Map<String, dynamic> json) {
     final rawQty = json['quantity'];
     final qtyText = rawQty == null ? '1' : '$rawQty';
-    final rawUnit = '${json['unit'] ?? 'g'}'.trim();
+    final rawUnit = '${json['unit'] ?? ''}'.trim();
     return ScannedReceiptItem(
       raw: '${json['raw'] ?? json['name'] ?? ''}',
       name: '${json['name'] ?? ''}',
       quantity: qtyText,
-      unit: rawUnit.isEmpty ? 'g' : rawUnit,
+      unit: rawUnit,
       ingredientCode: json['ingredient_code'] is String &&
               (json['ingredient_code'] as String).isNotEmpty
           ? json['ingredient_code'] as String

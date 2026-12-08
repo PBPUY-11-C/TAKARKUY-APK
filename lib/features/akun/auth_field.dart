@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/theme/app_theme.dart';
 
 /// Isian full-pill layar masuk/daftar: tinggi 56, placeholder sebagai label, tanpa label bertumpuk.
 class AuthPillField extends StatelessWidget {
@@ -133,7 +134,7 @@ class AuthCtaButton extends StatelessWidget {
       minimumSize: const Size.fromHeight(56),
       shape: const StadiumBorder(),
       elevation: 0,
-      textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+      textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 16, fontWeight: FontWeight.w800),
     ),
     child: loading
         ? SizedBox.square(

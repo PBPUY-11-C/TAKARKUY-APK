@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/router/app_router.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/theme/app_theme.dart';
 import 'package:takarkuy_apk/core/utils/debouncer.dart';
 import 'package:takarkuy_apk/core/utils/format_utils.dart';
 import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
@@ -113,6 +114,7 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
     if (!mounted) return;
     await showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: AppColors.canvas,
       shape: const RoundedRectangleBorder(
@@ -140,6 +142,7 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
   Future<void> _openAdvancedFilterSheet(RecipeBookProvider provider) async {
     await showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
@@ -180,7 +183,10 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
             icon: Badge(
               isLabelVisible: weekCount > 0,
               label: Text('$weekCount'),
-              textStyle: const TextStyle(fontSize: 12),
+              textStyle: const TextStyle(
+                fontFamily: AppTheme.fontFamily,
+                fontSize: 12,
+              ),
               backgroundColor: AppColors.green,
               textColor: AppColors.surface,
               child: const Icon(Icons.history_rounded),
@@ -505,20 +511,22 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
 
   Widget _gridCard(RecipeBookProvider provider, RecipeSummary recipe) {
     final stock = recipe.stockMatch;
-    // stock_match hanya dikirim server saat filter stok aktif.
-    final (label, tone, icon) = stock == null
-        ? (
-            'Lihat Resep',
-            StatusPillTone.neutral,
-            Icons.menu_book_outlined,
-          )
+    // stock_match hanya dikirim server saat filter stok aktif; tanpa info stok, pill disembunyikan.
+    final String? label = stock == null
+        ? null
         : stock.complete
-        ? ('Semua bahan tersedia', StatusPillTone.safe, Icons.check_circle)
-        : (
-            'Kurang ${stock.missingIngredients.length} bahan',
-            StatusPillTone.warn,
-            Icons.add_circle,
-          );
+        ? 'Semua bahan tersedia'
+        : 'Kurang ${stock.missingIngredients.length} bahan';
+    final tone = stock == null
+        ? StatusPillTone.neutral
+        : stock.complete
+        ? StatusPillTone.safe
+        : StatusPillTone.warn;
+    final IconData? icon = stock == null
+        ? null
+        : stock.complete
+        ? Icons.check_circle
+        : Icons.add_circle;
     final visual = RecipeVisual(
       recipeName: recipe.name,
       mealType: recipe.mealType,
@@ -528,9 +536,16 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
     final price = recipe.cost == null
         ? 'Harga belum tersedia'
         : formatRupiah(recipe.cost!);
+    final shortMeal = switch (recipe.mealType) {
+      'sarapan' => 'Pagi',
+      'makan_siang' => 'Siang',
+      'makan_malam' => 'Malam',
+      _ => recipe.mealLabel,
+    };
     return RecipeGridCard(
       title: recipe.name,
-      subtitle: '${recipe.mealLabel} - $price',
+      subtitle: shortMeal,
+      price: price,
       statusLabel: label,
       statusTone: tone,
       statusIcon: icon,

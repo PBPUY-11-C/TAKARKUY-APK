@@ -119,10 +119,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Kurang 100 g di Pantry'), findsOneWidget);
 
-      await tester.ensureVisible(servingsField);
+      await tester.ensureVisible(find.byTooltip('Tambah porsi'));
       await tester.pumpAndSettle();
-      await tester.enterText(servingsField, '3');
-      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.tap(find.byTooltip('Tambah porsi'));
       await tester.pumpAndSettle();
 
       expect(requestedServings.last, '3');
@@ -135,10 +134,16 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('750 g'), findsOneWidget);
 
-      // Gizi hanya menampilkan per 1 porsi tanpa toggle Total.
+      // Gizi berada di bawah tab Bahan/Langkah dan menampilkan per 1 porsi tanpa toggle Total.
+      await tester.scrollUntilVisible(
+        find.text('Per 1 porsi'),
+        200,
+        scrollable: _mainScroll,
+      );
+      await tester.pumpAndSettle();
       expect(find.text('Per 1 porsi'), findsOneWidget);
       expect(find.textContaining('Total ('), findsNothing);
-      expect(find.textContaining('300.0 kkal'), findsOneWidget);
+      expect(find.textContaining('300 kkal'), findsOneWidget);
     },
   );
 

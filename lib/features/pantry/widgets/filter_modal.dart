@@ -14,6 +14,7 @@ Future<StockFilter?> showExpiryFilterSheet(
 }) {
   return showModalBottomSheet<StockFilter>(
     context: context,
+      useRootNavigator: true,
     isScrollControlled: true,
     showDragHandle: true,
     useSafeArea: true,

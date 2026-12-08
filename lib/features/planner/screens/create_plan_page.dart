@@ -96,22 +96,38 @@ class _CreatePlanViewState extends State<_CreatePlanView> {
         title: const Text('Buat Rencana'),
         leadingWidth: 64,
         leading: Padding(
-          padding: const EdgeInsets.only(left: 16),
+          padding: const EdgeInsets.only(left: 12),
           child: Center(
-            child: Tooltip(
-              message: 'Kembali',
-              child: Material(
-                color: AppColors.surface,
-                shape: CircleBorder(side: BorderSide(color: AppColors.border)),
-                elevation: 1,
-                shadowColor: Colors.black.withValues(alpha: 0.08),
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: () => Navigator.pop(context),
-                  child: SizedBox(
-                    width: 40,
-                    height: 40,
-                    child: Icon(Icons.arrow_back, size: 20, color: AppColors.ink),
+            child: Semantics(
+              label: 'Kembali',
+              button: true,
+              child: Tooltip(
+                message: 'Kembali',
+                child: SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () => Navigator.pop(context),
+                    child: Center(
+                      child: Material(
+                        color: AppColors.surface,
+                        shape: CircleBorder(
+                          side: BorderSide(color: AppColors.border),
+                        ),
+                        elevation: 1,
+                        shadowColor: Colors.black.withValues(alpha: 0.08),
+                        child: SizedBox(
+                          width: 40,
+                          height: 40,
+                          child: Icon(
+                            Icons.arrow_back,
+                            size: 20,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -404,7 +420,7 @@ class _DaySelector extends StatelessWidget {
           Expanded(
             flex: d == days ? 2 : 1,
             child: Material(
-              color: d == days ? AppColors.lime : AppColors.surface,
+              color: d == days ? AppColors.green : AppColors.surface,
               shape: StadiumBorder(
                 side: BorderSide(
                   color: d == days ? Colors.transparent : AppColors.border,
@@ -425,7 +441,7 @@ class _DaySelector extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
-                            color: d == days ? AppColors.green : AppColors.ink,
+                            color: d == days ? AppColors.surface : AppColors.ink,
                           ),
                         ),
                       ),
@@ -501,16 +517,22 @@ class _StepperCircleButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tooltip(
       message: tooltip,
-      child: Material(
-        color: AppColors.surface,
-        shape: CircleBorder(side: BorderSide(color: AppColors.border)),
+      child: SizedBox(
+        width: 48,
+        height: 48,
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: onTap,
-          child: SizedBox(
-            width: 30,
-            height: 30,
-            child: Icon(icon, size: 16, color: AppColors.ink),
+          child: Center(
+            child: Material(
+              color: AppColors.surface,
+              shape: CircleBorder(side: BorderSide(color: AppColors.border)),
+              child: SizedBox(
+                width: 30,
+                height: 30,
+                child: Icon(icon, size: 16, color: AppColors.ink),
+              ),
+            ),
           ),
         ),
       ),

@@ -23,7 +23,7 @@ class SettingsPage extends StatelessWidget {
       ),
     );
     if (saved == true && context.mounted) {
-      showAppSnackBar(context, 'Perubahan tersimpan.');
+      showAppSnackBar(context, 'Perubahan tersimpan.', success: true);
     }
   }
 

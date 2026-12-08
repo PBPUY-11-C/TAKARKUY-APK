@@ -46,7 +46,14 @@ abstract final class AppTheme {
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(minimumSize: ctaSize, shape: pill),
+        style: FilledButton.styleFrom(
+          minimumSize: ctaSize,
+          shape: pill,
+          textStyle: const TextStyle(
+            fontFamily: fontFamily,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -54,6 +61,10 @@ abstract final class AppTheme {
           foregroundColor: p.surface,
           minimumSize: ctaSize,
           shape: pill,
+          textStyle: const TextStyle(
+            fontFamily: fontFamily,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -62,6 +73,19 @@ abstract final class AppTheme {
           side: BorderSide(color: p.line),
           minimumSize: ctaSize,
           shape: pill,
+          textStyle: const TextStyle(
+            fontFamily: fontFamily,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: p.green,
+          textStyle: const TextStyle(
+            fontFamily: fontFamily,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -89,9 +113,21 @@ abstract final class AppTheme {
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: p.soft,
-        selectedColor: p.lime,
-        side: BorderSide.none,
+        backgroundColor: p.surface,
+        selectedColor: p.green,
+        secondarySelectedColor: p.green,
+        checkmarkColor: p.surface,
+        labelStyle: TextStyle(
+          fontFamily: fontFamily,
+          color: p.ink,
+          fontWeight: FontWeight.w600,
+        ),
+        secondaryLabelStyle: TextStyle(
+          fontFamily: fontFamily,
+          color: p.surface,
+          fontWeight: FontWeight.w700,
+        ),
+        side: BorderSide(color: p.border),
         shape: pill,
       ),
       snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),

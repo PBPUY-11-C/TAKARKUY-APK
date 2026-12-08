@@ -33,37 +33,42 @@ class FloatingPillNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      minimum: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      child: Container(
-        padding: const EdgeInsets.all(6),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppRadius.pill),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x1A0F3D2E),
-              blurRadius: 24,
-              offset: Offset(0, 8),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            for (var i = 0; i < items.length; i++)
-              Expanded(
-                child: _NavItem(
-                  label: items[i].label,
-                  icon: i == currentIndex ? items[i].activeIcon : items[i].icon,
-                  selected: i == currentIndex,
-                  onTap: () {
-                    if (i != currentIndex) HapticFeedback.selectionClick();
-                    onTap(i);
-                  },
-                ),
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.1,
+      child: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Container(
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x1A0F3D2E),
+                blurRadius: 24,
+                offset: Offset(0, 8),
               ),
-          ],
+            ],
+          ),
+          child: Row(
+            children: [
+              for (var i = 0; i < items.length; i++)
+                Expanded(
+                  child: _NavItem(
+                    label: items[i].label,
+                    icon: i == currentIndex
+                        ? items[i].activeIcon
+                        : items[i].icon,
+                    selected: i == currentIndex,
+                    onTap: () {
+                      if (i != currentIndex) HapticFeedback.selectionClick();
+                      onTap(i);
+                    },
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

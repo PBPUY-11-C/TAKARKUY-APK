@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/theme/app_theme.dart';
 import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
 import 'package:takarkuy_apk/core/widgets/status_pill.dart';
 import 'package:takarkuy_apk/core/widgets/takar_card.dart';
@@ -233,7 +234,7 @@ class _SearchControls extends StatelessWidget {
                 textInputAction: TextInputAction.search,
                 onSubmitted: (_) => onSearchRegion(),
                 decoration: InputDecoration(
-                  hintText: 'Ketik kota/kabupaten, contoh: Depok',
+                  hintText: 'Cari kota, contoh: Depok',
                   prefixIcon: Icon(Icons.search, color: AppColors.muted),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -315,7 +316,7 @@ class _MapPreviewCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final caption = places.isEmpty
         ? (queryLabel == null
-              ? 'Cari kota atau pakai GPS untuk lihat pasar di sekitarmu'
+              ? 'Cari kota atau pakai GPS'
               : 'Menampilkan area $queryLabel')
         : '${places.length} pasar tradisional terdekat';
 
@@ -337,22 +338,26 @@ class _MapPreviewCard extends StatelessWidget {
             alignment: Alignment(-0.14, -0.06),
             child: _UserCenterDot(),
           ),
-          // Pin lokasi pasar bergaya Stitch (lingkaran forest + titik lime).
-          Positioned(
-            left: 56,
-            top: 38,
-            child: _PinBadge(highlighted: places.isNotEmpty),
-          ),
-          Positioned(
-            right: 68,
-            top: 48,
-            child: _PinBadge(highlighted: places.length > 1),
-          ),
-          Positioned(
-            right: 112,
-            bottom: 58,
-            child: _PinBadge(highlighted: places.length > 2),
-          ),
+          if (places.isNotEmpty) ...[
+            // Pin lokasi pasar hanya tampil untuk hasil pencarian nyata.
+            Positioned(
+              left: 56,
+              top: 38,
+              child: _PinBadge(highlighted: true),
+            ),
+            if (places.length > 1)
+              Positioned(
+                right: 68,
+                top: 48,
+                child: _PinBadge(highlighted: true),
+              ),
+            if (places.length > 2)
+              Positioned(
+                right: 112,
+                bottom: 58,
+                child: _PinBadge(highlighted: true),
+              ),
+          ],
           if (source != null)
             Positioned(
               top: 12,
@@ -824,7 +829,7 @@ class _MarketPlaceCard extends StatelessWidget {
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               visualDensity: VisualDensity.compact,
               shape: const StadiumBorder(),
-              textStyle: const TextStyle(
+              textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, 
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
               ),

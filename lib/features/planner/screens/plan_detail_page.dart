@@ -5,6 +5,7 @@ import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/router/app_navigation.dart';
 import 'package:takarkuy_apk/core/router/app_router.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/theme/app_theme.dart';
 import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
 import 'package:takarkuy_apk/core/widgets/async_state_view.dart';
 import 'package:takarkuy_apk/core/widgets/motion.dart';
@@ -99,7 +100,7 @@ Future<bool> _confirmDelete(BuildContext context, PlanDetailProvider detail) asy
                       side: BorderSide(color: AppColors.border),
                       minimumSize: const Size(0, 42),
                       shape: const StadiumBorder(),
-                      textStyle: const TextStyle(
+                      textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, 
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,
                       ),
@@ -117,7 +118,7 @@ Future<bool> _confirmDelete(BuildContext context, PlanDetailProvider detail) asy
                       minimumSize: const Size(0, 42),
                       shape: const StadiumBorder(),
                       elevation: 0,
-                      textStyle: const TextStyle(
+                      textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, 
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,
                       ),
@@ -146,12 +147,15 @@ Future<bool> showPlanSaveSheet(BuildContext context, PlanDetailProvider detail) 
   detail.saveError = null;
   final saved = await showModalBottomSheet<bool>(
     context: context,
+      useRootNavigator: true,
     isScrollControlled: true,
     showDragHandle: true,
     backgroundColor: AppColors.surface,
     builder: (_) => ChangeNotifierProvider.value(value: detail, child: const _SaveSheet()),
   );
-  if (saved == true && context.mounted) showAppSnackBar(context, 'Rencana tersimpan.');
+  if (saved == true && context.mounted) {
+    showAppSnackBar(context, 'Rencana tersimpan.', success: true);
+  }
   return saved == true;
 }
 
@@ -177,18 +181,24 @@ class _CircleActionButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tooltip(
       message: tooltip,
-      child: Material(
-        color: AppColors.surface,
-        shape: CircleBorder(side: BorderSide(color: AppColors.border)),
-        elevation: 1,
-        shadowColor: Colors.black.withValues(alpha: 0.08),
+      child: SizedBox(
+        width: 48,
+        height: 48,
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: onTap,
-          child: SizedBox(
-            width: 38,
-            height: 38,
-            child: Icon(icon, size: 19, color: AppColors.ink),
+          child: Center(
+            child: Material(
+              color: AppColors.surface,
+              shape: CircleBorder(side: BorderSide(color: AppColors.border)),
+              elevation: 1,
+              shadowColor: Colors.black.withValues(alpha: 0.08),
+              child: SizedBox(
+                width: 38,
+                height: 38,
+                child: Icon(icon, size: 19, color: AppColors.ink),
+              ),
+            ),
           ),
         ),
       ),
@@ -515,8 +525,22 @@ class _BudgetCard extends StatelessWidget {
             spacing: 6,
             crossAxisAlignment: WrapCrossAlignment.end,
             children: [
-              Text(formatRupiah(summary.total),
-                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: AppColors.ink)),
+              TweenAnimationBuilder<int>(
+                tween: IntTween(begin: 0, end: summary.total),
+                duration: TakarMotion.of(
+                  context,
+                  const Duration(milliseconds: 400),
+                ),
+                curve: TakarMotion.curve,
+                builder: (_, value, _) => Text(
+                  formatRupiah(value),
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.ink,
+                  ),
+                ),
+              ),
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Text('/ ${formatRupiah(summary.budget)}',

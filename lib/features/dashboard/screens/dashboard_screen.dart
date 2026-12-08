@@ -87,6 +87,7 @@ class _DashboardViewState extends State<_DashboardView> {
     final api = context.read<ApiClient?>() ?? ApiClient();
     await showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       showDragHandle: true,
       backgroundColor: AppColors.surface,
@@ -1215,14 +1216,18 @@ class _RecommendedRecipeGridSection extends StatelessWidget {
                 Icons.add_circle,
               )
             : (
-                'Lihat Resep',
+                null,
                 StatusPillTone.neutral,
-                Icons.restaurant_menu_rounded,
+                null,
               );
 
-        final subtitle = item.cost != null
-            ? '${item.mealLabel} - ${formatRupiah(item.cost!)}'
-            : item.mealLabel;
+        final shortMeal = switch (item.mealType) {
+          'sarapan' => 'Pagi',
+          'makan_siang' => 'Siang',
+          'makan_malam' => 'Malam',
+          _ => item.mealLabel,
+        };
+        final price = item.cost != null ? formatRupiah(item.cost!) : null;
         final photo = RecipeVisual(
           recipeName: item.name,
           mealType: item.mealType,
@@ -1236,7 +1241,8 @@ class _RecommendedRecipeGridSection extends StatelessWidget {
             index: index % 4,
             child: RecipeGridCard(
               title: item.name,
-              subtitle: subtitle,
+              subtitle: shortMeal,
+              price: price,
               statusLabel: statusLabel,
               statusTone: statusTone,
               statusIcon: statusIcon,

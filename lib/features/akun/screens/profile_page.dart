@@ -6,6 +6,7 @@ import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/router/app_navigation.dart';
 import 'package:takarkuy_apk/core/router/app_router.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/theme/app_theme.dart';
 import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
 import 'package:takarkuy_apk/core/widgets/async_state_view.dart';
 import 'package:takarkuy_apk/core/widgets/brand_avatar.dart';
@@ -101,6 +102,7 @@ class _AccountProfilePageState extends State<AccountProfilePage> {
 
     final selected = await showModalBottomSheet<String>(
       context: context,
+      useRootNavigator: true,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -207,7 +209,9 @@ class _AccountProfilePageState extends State<AccountProfilePage> {
         'version': profile['version'],
       });
       await auth.loadProfile();
-      if (mounted) showAppSnackBar(context, 'Avatar profil diperbarui');
+      if (mounted) {
+        showAppSnackBar(context, 'Avatar profil diperbarui', success: true);
+      }
     } on ApiException catch (e) {
       if (mounted) showAppSnackBar(context, e.message, error: true);
     } finally {
@@ -456,6 +460,7 @@ class _ProfileSummary extends StatelessWidget {
               minimumSize: const Size.fromHeight(52),
               shape: const StadiumBorder(),
               textStyle: const TextStyle(
+                fontFamily: AppTheme.fontFamily,
                 fontSize: 15,
                 fontWeight: FontWeight.w800,
               ),

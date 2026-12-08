@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/theme/app_theme.dart';
 import 'package:takarkuy_apk/core/widgets/status_pill.dart';
 import 'package:takarkuy_apk/core/widgets/takar_card.dart';
 
@@ -27,7 +28,7 @@ class PlanCard extends StatelessWidget {
     visualDensity: VisualDensity.compact,
     shape: const StadiumBorder(),
     elevation: 0,
-    textStyle: const TextStyle(
+    textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, 
       fontSize: 13,
       fontWeight: FontWeight.w700,
       letterSpacing: 0.1,
@@ -43,7 +44,7 @@ class PlanCard extends StatelessWidget {
     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
     visualDensity: VisualDensity.compact,
     shape: const StadiumBorder(),
-    textStyle: const TextStyle(
+    textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, 
       fontSize: 13,
       fontWeight: FontWeight.w700,
       letterSpacing: 0.1,

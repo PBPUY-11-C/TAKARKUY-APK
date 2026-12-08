@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/utils/format_utils.dart';
 
 import '../data/recipe_models.dart';
 import '../data/recipe_repository.dart';
@@ -16,6 +17,7 @@ Future<CookResult?> showCookTrackerSheet(
   final api = context.read<ApiClient?>() ?? ApiClient();
   return showModalBottomSheet<CookResult>(
     context: context,
+      useRootNavigator: true,
     isScrollControlled: true,
     backgroundColor: AppColors.surface,
     shape: const RoundedRectangleBorder(
@@ -328,7 +330,7 @@ class _StepTwoStockCheck extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
               child: Text(
-                '• ${batch.name}: ${formatGrams(batch.quantity)} ${batch.unit} (${formatGrams(batch.grams)} g)',
+                '• ${batch.name}: ${formatAmount(batch.quantity)} ${batch.unit} (${formatAmount(batch.grams)} g)',
                 style: TextStyle(fontSize: 13, color: AppColors.ink),
               ),
             ),
@@ -432,7 +434,7 @@ class _StepTwoStockCheck extends StatelessWidget {
               activeColor: AppColors.green,
               controlAffinity: ListTileControlAffinity.leading,
               title: Text(
-                '${item.name ?? item.ingredientCode} (${formatGrams(item.grams)} g)',
+                '${item.name ?? item.ingredientCode} (${formatAmount(item.grams)} g)',
                 style: TextStyle(fontSize: 13, color: AppColors.ink),
               ),
               onChanged: (_) =>
@@ -505,7 +507,7 @@ class _ManualBatchInput extends StatelessWidget {
             ),
           ),
           Text(
-            'Stok: ${formatGrams(batch.quantity)} ${batch.unit}',
+            'Stok: ${formatAmount(batch.quantity)} ${batch.unit}',
             style: TextStyle(fontSize: 12, color: AppColors.muted),
           ),
           const SizedBox(height: 8),
