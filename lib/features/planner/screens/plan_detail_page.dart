@@ -734,7 +734,7 @@ class _ShoppingTab extends StatefulWidget {
 
 class _ShoppingTabState extends State<_ShoppingTab> {
   final Set<String> _checked = {};
-  final Set<String> _collapsed = {};
+  final Set<String> _expanded = {};
 
   String _grams(num quantity) =>
       quantity % 1 == 0 ? '${quantity.toInt()} g' : '${quantity.toStringAsFixed(1)} g';
@@ -752,7 +752,7 @@ class _ShoppingTabState extends State<_ShoppingTab> {
         for (final group in plan.shoppingGroups) ...[
           Builder(
             builder: (context) {
-              final isCollapsed = _collapsed.contains(group.name);
+              final isCollapsed = !_expanded.contains(group.name);
               return TakarCard(
                 padding: EdgeInsets.fromLTRB(
                   16,
@@ -766,8 +766,8 @@ class _ShoppingTabState extends State<_ShoppingTab> {
                     InkWell(
                       borderRadius: BorderRadius.circular(12),
                       onTap: () => setState(() {
-                        if (!_collapsed.remove(group.name)) {
-                          _collapsed.add(group.name);
+                        if (!_expanded.remove(group.name)) {
+                          _expanded.add(group.name);
                         }
                       }),
                       child: Padding(

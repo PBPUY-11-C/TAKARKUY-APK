@@ -1308,90 +1308,60 @@ class _RecommendedRecipeGridSection extends StatelessWidget {
       );
     }
 
-    if (cards.length <= 2) {
-      return _AutoRotatingRecipeRow(cards: cards, reverseInitial: false);
-    }
-
-    final split = (cards.length + 1) ~/ 2;
-    final row1 = cards.sublist(0, split);
-    final row2 = cards.sublist(split);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _AutoRotatingRecipeRow(cards: row1, reverseInitial: false),
-        const SizedBox(height: 12),
-        _AutoRotatingRecipeRow(cards: row2, reverseInitial: true),
-      ],
-    );
+    return _CenteredRecipeCarousel(cards: cards);
   }
 }
 
-/// Baris kartu resep yang bergulir otomatis secara halus (marquee/carousel)
-/// dan berhenti sementara saat disentuh pengguna atau saat mode kurangi gerakan aktif.
-class _AutoRotatingRecipeRow extends StatefulWidget {
-  const _AutoRotatingRecipeRow({
-    required this.cards,
-    required this.reverseInitial,
-  });
+/// Carousel resep terpusat: 1 kartu utuh di tengah dengan potongan kartu kiri & kanan
+/// mengintip rapi, berputar konsisten dan berhenti saat digeser pengguna.
+class _CenteredRecipeCarousel extends StatefulWidget {
+  const _CenteredRecipeCarousel({required this.cards});
 
   final List<Widget> cards;
-  final bool reverseInitial;
 
   @override
-  State<_AutoRotatingRecipeRow> createState() => _AutoRotatingRecipeRowState();
+  State<_CenteredRecipeCarousel> createState() =>
+      _CenteredRecipeCarouselState();
 }
 
-class _AutoRotatingRecipeRowState extends State<_AutoRotatingRecipeRow> {
-  final _controller = ScrollController();
+class _CenteredRecipeCarouselState extends State<_CenteredRecipeCarousel> {
+  late final bool _loop = widget.cards.length >= 3;
+  late final int _initialPage = _loop ? widget.cards.length * 100 : 0;
+  late final PageController _controller = PageController(
+    viewportFraction: 0.66,
+    initialPage: _initialPage,
+  );
   Timer? _timer;
   bool _userDragging = false;
-  bool _goingForward = true;
-
-  static const _cardWidth = 176.0;
-  static const _gap = 12.0;
+  late double _currentPage = _initialPage.toDouble();
 
   @override
   void initState() {
     super.initState();
-    _goingForward = !widget.reverseInitial;
+    _controller.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      if (widget.reverseInitial && _controller.hasClients) {
-        final max = _controller.position.maxScrollExtent;
-        if (max > 0) _controller.jumpTo(max);
-      }
-      _startAutoScroll();
+      if (mounted) _startAutoRotate();
     });
   }
 
-  void _startAutoScroll() {
-    if (widget.cards.length <= 2) return;
+  void _onScroll() {
+    if (!_controller.hasClients) return;
+    final p = _controller.page;
+    if (p != null && p != _currentPage) {
+      setState(() => _currentPage = p);
+    }
+  }
+
+  void _startAutoRotate() {
+    if (!_loop) return;
     _timer?.cancel();
-    _timer = Timer.periodic(const Duration(milliseconds: 2800), (_) {
+    _timer = Timer.periodic(const Duration(milliseconds: 3200), (_) {
       if (!mounted || _userDragging || !_controller.hasClients) return;
       if (TakarMotion.reduced(context)) return;
-      final max = _controller.position.maxScrollExtent;
-      if (max <= 0) return;
-      const step = _cardWidth + _gap;
-      final current = _controller.offset;
-      double target;
-      if (_goingForward) {
-        target = current + step;
-        if (target >= max) {
-          target = max;
-          _goingForward = false;
-        }
-      } else {
-        target = current - step;
-        if (target <= 0) {
-          target = 0;
-          _goingForward = true;
-        }
-      }
-      _controller.animateTo(
-        target,
-        duration: const Duration(milliseconds: 700),
+      final next = (_controller.page?.round() ?? _initialPage) + 1;
+      _controller.animateToPage(
+        next,
+        duration: const Duration(milliseconds: 620),
         curve: Curves.easeInOutCubic,
       );
     });
@@ -1400,14 +1370,17 @@ class _AutoRotatingRecipeRowState extends State<_AutoRotatingRecipeRow> {
   @override
   void dispose() {
     _timer?.cancel();
-    _controller.dispose();
+    _controller
+      ..removeListener(_onScroll)
+      ..dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final total = widget.cards.length;
     return SizedBox(
-      height: 256,
+      height: 316,
       child: NotificationListener<ScrollNotification>(
         onNotification: (notification) {
           if (notification is ScrollStartNotification &&
@@ -1418,13 +1391,32 @@ class _AutoRotatingRecipeRowState extends State<_AutoRotatingRecipeRow> {
           }
           return false;
         },
-        child: ListView.separated(
+        child: PageView.builder(
           controller: _controller,
-          scrollDirection: Axis.horizontal,
-          itemCount: widget.cards.length,
-          separatorBuilder: (_, _) => const SizedBox(width: _gap),
-          itemBuilder: (_, index) =>
-              SizedBox(width: _cardWidth, child: widget.cards[index]),
+          itemCount: _loop ? null : total,
+          padEnds: true,
+          itemBuilder: (_, rawIndex) {
+            final idx = rawIndex % total;
+            final distance = (rawIndex - _currentPage).abs().clamp(0.0, 1.0);
+            final scale = 1.0 - (distance * 0.08);
+            final opacity = 1.0 - (distance * 0.18);
+            return Transform.scale(
+              scale: scale,
+              child: Opacity(
+                opacity: opacity,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 4,
+                  ),
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: widget.cards[idx],
+                  ),
+                ),
+              ),
+            );
+          },
         ),
       ),
     );

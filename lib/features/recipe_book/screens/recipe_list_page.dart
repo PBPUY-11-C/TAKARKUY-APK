@@ -422,10 +422,10 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
                             child: provider.loadingMore
                                 ? const CircularProgressIndicator()
                                 : OutlinedButton.icon(
-                                    onPressed: provider.loadAllRemaining,
+                                    onPressed: provider.loadNextBatch,
                                     icon: const Icon(Icons.expand_more_rounded),
                                     label: Text(
-                                      'Muat Semua (${recipes.length}/${provider.totalCount})',
+                                      'Muat 20 Resep Lagi (${recipes.length}/${provider.totalCount})',
                                     ),
                                   ),
                           ),

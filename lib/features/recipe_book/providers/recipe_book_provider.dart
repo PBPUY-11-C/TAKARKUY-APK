@@ -149,7 +149,44 @@ class RecipeBookProvider extends ChangeNotifier {
   /// Mereset semua filter pencarian kembali ke katalog awal.
   Future<void> resetFilters() => loadRecipes(newQuery: const RecipeQuery());
 
-  /// Memuat semua halaman resep yang tersisa sekaligus ("Muat semua").
+  /// Memuat batch berikutnya (default ~20 resep) agar tetap ringan dan tidak lag.
+  Future<void> loadNextBatch({int batchSize = 20}) async {
+    if (loading || loadingMore || !hasNext || offline) return;
+    loadingMore = true;
+    _notify();
+    final existingCodes = {for (final r in _recipes) r.recipeCode};
+    final added = <RecipeSummary>[];
+    var guard = 0;
+    try {
+      while (hasNext && added.length < batchSize && guard < 5) {
+        guard++;
+        final nextQuery = _query.copyWith(page: currentPage + 1);
+        final page = await _repo.list(nextQuery);
+        for (final item in page.results) {
+          if (existingCodes.add(item.recipeCode)) {
+            added.add(item);
+          }
+        }
+        currentPage = page.page;
+        hasNext = page.hasNext;
+        totalCount = page.count;
+        _query = nextQuery;
+      }
+      if (added.isNotEmpty) {
+        added.shuffle(Random());
+        _recipes = [..._recipes, ...added];
+      }
+    } on ApiException catch (e) {
+      if (added.isNotEmpty) {
+        _recipes = [..._recipes, ...added];
+      }
+      actionError = e.message;
+    }
+    loadingMore = false;
+    _notify();
+  }
+
+  /// Memuat semua halaman resep yang tersisa sekaligus.
   Future<void> loadAllRemaining() async {
     if (loading || loadingMore || !hasNext || offline) return;
     loadingMore = true;
