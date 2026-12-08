@@ -272,3 +272,61 @@ class TakarSkeletonCard extends StatelessWidget {
     );
   }
 }
+
+/// Goyang horizontal singkat (240 ms) + haptic saat validasi gagal.
+/// Naikkan [shakeCount] untuk memicu goyangan baru.
+class TakarShake extends StatefulWidget {
+  const TakarShake({
+    super.key,
+    required this.shakeCount,
+    required this.child,
+  });
+
+  final int shakeCount;
+  final Widget child;
+
+  @override
+  State<TakarShake> createState() => _TakarShakeState();
+}
+
+class _TakarShakeState extends State<TakarShake>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 240),
+  );
+  late final Animation<double> _offset = TweenSequence<double>([
+    TweenSequenceItem(tween: Tween(begin: 0, end: -6), weight: 1),
+    TweenSequenceItem(tween: Tween(begin: -6, end: 6), weight: 2),
+    TweenSequenceItem(tween: Tween(begin: 6, end: -4), weight: 2),
+    TweenSequenceItem(tween: Tween(begin: -4, end: 4), weight: 2),
+    TweenSequenceItem(tween: Tween(begin: 4, end: 0), weight: 1),
+  ]).animate(_controller);
+
+  @override
+  void didUpdateWidget(covariant TakarShake oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.shakeCount > oldWidget.shakeCount) {
+      HapticFeedback.mediumImpact();
+      if (!TakarMotion.reduced(context)) {
+        _controller.forward(from: 0);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _offset,
+      builder: (_, child) =>
+          Transform.translate(offset: Offset(_offset.value, 0), child: child),
+      child: widget.child,
+    );
+  }
+}

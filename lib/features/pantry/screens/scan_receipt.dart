@@ -60,6 +60,7 @@ class _ReceiptRow {
     String unitCode = 'g',
     this.originalName = '',
     this.ingredientCode,
+    this.method = '',
   }) : initialName = name,
        nameController = TextEditingController(text: name),
        quantityController = TextEditingController(text: quantity),
@@ -68,20 +69,22 @@ class _ReceiptRow {
   final String originalName;
   final String initialName;
   final String? ingredientCode;
+  final String method;
   final TextEditingController nameController;
   final TextEditingController quantityController;
-  PantryOption unit;
+  PantryOption? unit;
   String? error;
 
-  static PantryOption _optionForUnit(String code) {
+  static PantryOption? _optionForUnit(String code) {
     final normalized = code.trim().toLowerCase();
+    if (normalized.isEmpty) return null;
     for (final option in PantryOptions.units) {
       if (option.code == normalized ||
           option.label.toLowerCase() == normalized) {
         return option;
       }
     }
-    return PantryOptions.units.first;
+    return null;
   }
 
   void dispose() {
@@ -134,7 +137,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
       );
       final controller = CameraController(
         preferred,
-        ResolutionPreset.medium,
+        ResolutionPreset.veryHigh,
         enableAudio: false,
       );
       await controller.initialize();
@@ -211,7 +214,8 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
       final picked = await _imagePicker.pickImage(
         source: source,
         imageQuality: 85,
-        maxWidth: 1600,
+        maxWidth: 2000,
+        maxHeight: 2000,
       );
       if (picked == null) return null;
       final bytes = await picked.readAsBytes();
@@ -309,6 +313,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
               unitCode: item.unit,
               originalName: item.raw,
               ingredientCode: item.ingredientCode,
+              method: item.method,
             ),
         ]);
       setState(() {
@@ -397,8 +402,9 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
       );
       final name = PantryValidation.normalizeName(r.nameController.text);
       final qty = PantryValidation.parseQuantity(r.quantityController.text);
-      if (nameError != null || qtyError != null || qty == null) {
-        r.error = nameError ?? qtyError;
+      final unitError = r.unit == null ? 'Pilih satuan' : null;
+      if (nameError != null || qtyError != null || qty == null || unitError != null) {
+        r.error = nameError ?? qtyError ?? unitError;
         ok = false;
       } else {
         r.error = null;
@@ -408,7 +414,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
         items.add({
           'name': name,
           'quantity': qty,
-          'unit': r.unit.code,
+          'unit': r.unit!.code,
           'starting_on':
               _purchasedOn == null ? null : pantryDate(_purchasedOn!),
           if (r.originalName.isNotEmpty) 'original_name': r.originalName,
@@ -437,7 +443,11 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
     try {
       await _repository().create(payload);
       if (!mounted) return;
-      showAppSnackBar(context, '${items.length} bahan disimpan ke Pantry');
+      showAppSnackBar(
+        context,
+        '${items.length} bahan disimpan ke Pantry',
+        success: true,
+      );
       Navigator.pop(context);
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -713,10 +723,14 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
                     ),
                   ),
                   _CameraActionButton(
-                    tooltip: _flashOn ? 'Matikan flash' : 'Nyalakan flash',
+                    tooltip: !_cameraReady
+                        ? 'Flash tidak tersedia'
+                        : _flashOn
+                        ? 'Matikan flash'
+                        : 'Nyalakan flash',
                     label: 'Flash',
                     icon: _flashOn ? Icons.flash_on : Icons.flash_off,
-                    onTap: _toggleFlash,
+                    onTap: _cameraReady ? _toggleFlash : null,
                   ),
                 ],
               ),
@@ -952,11 +966,18 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
 
   Widget _buildRowCard(int index) {
     final row = _rows[index];
-    return TakarCard(
-      borderColor: row.error == null ? AppColors.border : AppColors.danger,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+    final needsAiReview = row.method == 'ai_foto_perlu_periksa';
+    return StaggeredFadeSlide(
+      index: index,
+      child: TakarCard(
+        borderColor: row.error != null
+            ? AppColors.danger
+            : needsAiReview
+            ? AppColors.warn
+            : AppColors.border,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
           Row(
             children: [
               Text(
@@ -1011,8 +1032,10 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
               const SizedBox(width: 10),
               Expanded(
                 child: PopupMenuButton<int>(
-                  onSelected: (k) =>
-                      setState(() => row.unit = PantryOptions.units[k]),
+                  onSelected: (k) => setState(() {
+                    row.unit = PantryOptions.units[k];
+                    if (row.error == 'Pilih satuan') row.error = null;
+                  }),
                   itemBuilder: (_) => [
                     for (var k = 0; k < PantryOptions.units.length; k++)
                       PopupMenuItem(
@@ -1038,13 +1061,15 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
                       children: [
                         Expanded(
                           child: Text(
-                            row.unit.label,
+                            row.unit?.label ?? 'Pilih satuan',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.green,
+                              color: row.unit == null
+                                  ? AppColors.muted
+                                  : AppColors.green,
                             ),
                           ),
                         ),
@@ -1060,6 +1085,17 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
               ),
             ],
           ),
+          if (needsAiReview) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Dibaca AI dari “${row.originalName}”. Periksa lagi.',
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: AppColors.warn,
+              ),
+            ),
+          ],
           if (row.error != null) ...[
             const SizedBox(height: 8),
             Text(
@@ -1073,6 +1109,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
           ],
         ],
       ),
+    ),
     );
   }
 }
@@ -1120,38 +1157,46 @@ class _CameraActionButton extends StatelessWidget {
   final String tooltip;
   final String label;
   final IconData icon;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final enabled = onTap != null;
     return Tooltip(
       message: tooltip,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Material(
-            color: AppColors.cameraButton,
-            shape: const CircleBorder(),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: onTap,
-              child: SizedBox(
-                width: 54,
-                height: 54,
-                child: Icon(icon, color: AppColors.green, size: 24),
+      child: Opacity(
+        opacity: enabled ? 1.0 : 0.45,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Material(
+              color: AppColors.cameraButton,
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: onTap,
+                child: SizedBox(
+                  width: 54,
+                  height: 54,
+                  child: Icon(
+                    icon,
+                    color: enabled ? AppColors.green : AppColors.muted,
+                    size: 24,
+                  ),
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: AppColors.ink,
+            const SizedBox(height: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: enabled ? AppColors.ink : AppColors.muted,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

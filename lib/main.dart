@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
@@ -95,6 +96,9 @@ class _TakarKuyAppState extends State<TakarKuyApp> {
       child: MaterialApp.router(
         title: 'TAKARKUY',
         debugShowCheckedModeBanner: false,
+        locale: const Locale('id', 'ID'),
+        supportedLocales: const [Locale('id', 'ID')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
         themeMode: _appearance.themeMode,

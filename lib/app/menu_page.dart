@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:takarkuy_apk/core/router/app_navigation.dart';
 import 'package:takarkuy_apk/core/router/app_router.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/theme/app_theme.dart';
 import 'package:takarkuy_apk/core/widgets/brand_avatar.dart';
 
 /// Halaman awal tamu (`/`): editorial welcome dengan ilustrasi bahan segar
@@ -232,6 +233,7 @@ class _MenuPageState extends State<MenuPage>
                                             ),
                                             elevation: 0,
                                             textStyle: const TextStyle(
+                          fontFamily: AppTheme.fontFamily,
                                               fontSize: 16,
                                               fontWeight: FontWeight.w700,
                                             ),

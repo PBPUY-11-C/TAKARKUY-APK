@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/utils/format_utils.dart';
 import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
 
 import '../data/recipe_models.dart';
@@ -298,7 +299,7 @@ class _CookingModePageState extends State<CookingModePage> {
                             activeColor: AppColors.green,
                             controlAffinity: ListTileControlAffinity.leading,
                             title: Text(
-                              '${ingredient.name} • ${formatGrams(ingredient.grams)} g',
+                              '${ingredient.name} • ${formatAmount(ingredient.grams)} g',
                               style: TextStyle(
                                 fontSize: 13,
                                 color: AppColors.ink,

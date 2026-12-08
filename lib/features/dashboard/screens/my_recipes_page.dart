@@ -42,7 +42,9 @@ class _MyRecipesView extends StatelessWidget {
         await recipes.create(input);
       },
     );
-    if (saved && context.mounted) showAppSnackBar(context, 'Resep tersimpan.');
+    if (saved && context.mounted) {
+      showAppSnackBar(context, 'Resep tersimpan.', success: true);
+    }
   }
 
   Future<void> _edit(BuildContext context, MyRecipe recipe) async {
@@ -54,7 +56,9 @@ class _MyRecipesView extends StatelessWidget {
         await recipes.update(recipe.id, input);
       },
     );
-    if (saved && context.mounted) showAppSnackBar(context, 'Resep diperbarui.');
+    if (saved && context.mounted) {
+      showAppSnackBar(context, 'Resep diperbarui.', success: true);
+    }
   }
 
   Future<void> _delete(BuildContext context, MyRecipe recipe) async {
@@ -80,7 +84,9 @@ class _MyRecipesView extends StatelessWidget {
     if (confirmed != true) return;
     try {
       await recipes.delete(recipe.id);
-      if (context.mounted) showAppSnackBar(context, 'Resep dihapus.');
+      if (context.mounted) {
+        showAppSnackBar(context, 'Resep dihapus.', success: true);
+      }
     } on ApiException catch (error) {
       if (context.mounted) showAppSnackBar(context, error.message, error: true);
     }
@@ -89,6 +95,7 @@ class _MyRecipesView extends StatelessWidget {
   void _open(BuildContext context, MyRecipe recipe) {
     showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       showDragHandle: true,
       useSafeArea: true,
@@ -112,13 +119,15 @@ class _MyRecipesView extends StatelessWidget {
     final recipes = context.watch<MyRecipesProvider>();
     return Scaffold(
       appBar: AppBar(title: const Text('Resepku')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _add(context),
-        backgroundColor: AppColors.green,
-        foregroundColor: AppColors.surface,
-        icon: const Icon(Icons.add),
-        label: const Text('Tambah Resep'),
-      ),
+      floatingActionButton: recipes.recipes.isEmpty
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => _add(context),
+              backgroundColor: AppColors.green,
+              foregroundColor: AppColors.surface,
+              icon: const Icon(Icons.add),
+              label: const Text('Tambah Resep'),
+            ),
       body: AsyncStateView(
         loading: recipes.loading,
         hasData: recipes.recipes.isNotEmpty,
@@ -234,7 +243,7 @@ class _EmptyRecipes extends StatelessWidget {
           child: OutlinedButton.icon(
             onPressed: onAdd,
             icon: const Icon(Icons.add),
-            label: const Text('Buat Resep Baru'),
+            label: const Text('Tambah Resep'),
           ),
         ),
       ],

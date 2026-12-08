@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/utils/format_utils.dart';
 
 import '../data/recipe_models.dart';
 
@@ -161,7 +162,9 @@ class _MacroBarRow extends StatelessWidget {
             Text(
               val == null
                   ? 'Belum tersedia'
-                  : '${val.toStringAsFixed(1)} $unit$percentText',
+                  : unit == 'kkal'
+                  ? '${val.round()} $unit$percentText'
+                  : '${formatDecimalId(val, decimals: 1)} $unit$percentText',
               style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: val == null ? FontWeight.w500 : FontWeight.w700,

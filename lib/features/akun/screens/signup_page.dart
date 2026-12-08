@@ -100,7 +100,11 @@ class _SignupPageState extends State<SignupPage> {
     });
     if (!mounted) return;
     if (success) {
-      showAppSnackBar(context, 'Akun berhasil dibuat! Yuk, masuk sekarang.');
+      showAppSnackBar(
+        context,
+        'Akun berhasil dibuat! Yuk, masuk sekarang.',
+        success: true,
+      );
       context.go(AppRoutes.login);
       return;
     }

@@ -10,6 +10,7 @@ Future<bool?> showDeleteItemSheet(
 }) {
   return showModalBottomSheet<bool>(
     context: context,
+      useRootNavigator: true,
     isScrollControlled: true,
     showDragHandle: true,
     useSafeArea: true,

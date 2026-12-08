@@ -70,6 +70,7 @@ class _InputManualPageState extends State<InputManualPage> {
     if (_saving) return;
     final selected = await showModalBottomSheet<PantryOption>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
@@ -222,7 +223,7 @@ class _InputManualPageState extends State<InputManualPage> {
         'items': [itemPayload],
       });
       if (!mounted) return;
-      showAppSnackBar(context, 'Bahan ditambahkan.');
+      showAppSnackBar(context, 'Bahan ditambahkan.', success: true);
       Navigator.pop(context);
     } on ApiException catch (e) {
       if (!mounted) return;

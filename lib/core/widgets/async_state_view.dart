@@ -84,7 +84,14 @@ class _Message extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 40, color: AppColors.muted),
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0.8, end: 1.0),
+              duration: TakarMotion.of(context, const Duration(milliseconds: 260)),
+              curve: Curves.easeOutBack,
+              builder: (_, scale, child) =>
+                  Transform.scale(scale: scale, child: child),
+              child: Icon(icon, size: 40, color: AppColors.muted),
+            ),
             const SizedBox(height: 12),
             Text(
               message,

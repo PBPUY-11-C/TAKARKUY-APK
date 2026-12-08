@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/router/app_router.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/theme/app_theme.dart';
 import 'package:takarkuy_apk/core/utils/debouncer.dart';
 import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
 import 'package:takarkuy_apk/core/widgets/async_state_view.dart';
@@ -112,6 +113,7 @@ class _PlannerViewState extends State<_PlannerView> {
     showAppSnackBar(
       context,
       'Rencana dihapus.',
+      success: true,
       actionLabel: 'Urungkan',
       onAction: () => planner.undoDelete(plan.id),
     );
@@ -224,6 +226,7 @@ class _PlannerViewState extends State<_PlannerView> {
                         elevation: 2,
                         shadowColor: AppColors.green.withValues(alpha: 0.25),
                         textStyle: const TextStyle(
+                    fontFamily: AppTheme.fontFamily,
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.1,

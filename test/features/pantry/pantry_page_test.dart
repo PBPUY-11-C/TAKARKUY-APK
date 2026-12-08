@@ -198,7 +198,7 @@ void main() {
       expect(find.text('Kulkas (3)'), findsOneWidget);
       expect(find.text('Freezer (0)'), findsOneWidget);
       expect(find.text('Rak (1)'), findsOneWidget);
-      expect(find.text('Belum ada bahan di sini'), findsOneWidget);
+      expect(find.text('Belum ada bahan di Freezer'), findsOneWidget);
 
       await tester.tap(find.textContaining('Urutkan:'));
       await tester.pump();

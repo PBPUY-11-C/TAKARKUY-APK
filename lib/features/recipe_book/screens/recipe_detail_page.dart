@@ -341,18 +341,18 @@ class _DetailBody extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 18),
-        _ServingsInput(
+        _ServingsStepper(
           selected: detail.servings,
           changing: provider.changingServings,
           onSelected: provider.updateServings,
         ),
         const SizedBox(height: 16),
+        _IngredientsAndSteps(detail: detail),
+        const SizedBox(height: 16),
         RecipeNutritionPanel(
           nutrition: detail.nutrition,
           servings: detail.servings,
         ),
-        const SizedBox(height: 16),
-        _IngredientsAndSteps(detail: detail),
       ],
     );
   }
@@ -402,9 +402,10 @@ class _Notice extends StatelessWidget {
   }
 }
 
-/// Input angka jumlah porsi (1–10) yang langsung bisa diketik pengguna.
-class _ServingsInput extends StatefulWidget {
-  const _ServingsInput({
+/// Stepper jumlah porsi (1–10) dengan tombol −/+ berarea sentuh 48×48dp,
+/// seragam dengan Buat Rencana.
+class _ServingsStepper extends StatelessWidget {
+  const _ServingsStepper({
     required this.selected,
     required this.changing,
     required this.onSelected,
@@ -415,50 +416,9 @@ class _ServingsInput extends StatefulWidget {
   final ValueChanged<int> onSelected;
 
   @override
-  State<_ServingsInput> createState() => _ServingsInputState();
-}
-
-class _ServingsInputState extends State<_ServingsInput> {
-  late final TextEditingController _controller = TextEditingController(
-    text: '${widget.selected}',
-  );
-  String? _error;
-
-  @override
-  void didUpdateWidget(covariant _ServingsInput oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.selected != widget.selected &&
-        _controller.text.trim() != '${widget.selected}') {
-      _controller.text = '${widget.selected}';
-      _error = null;
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _apply(String raw) {
-    final trimmed = raw.trim();
-    if (trimmed.isEmpty) {
-      setState(() => _error = 'Isi 1–10 porsi');
-      return;
-    }
-    final parsed = int.tryParse(trimmed);
-    if (parsed == null || parsed < 1 || parsed > 10) {
-      setState(() => _error = 'Isi angka 1–10');
-      return;
-    }
-    setState(() => _error = null);
-    if (parsed != widget.selected) {
-      widget.onSelected(parsed);
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
+    final canDec = !changing && selected > 1;
+    final canInc = !changing && selected < 10;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -477,75 +437,94 @@ class _ServingsInputState extends State<_ServingsInput> {
                     ),
                   ),
                   Text(
-                    'Ketik 1–10 porsi untuk menyesuaikan takaran',
+                    'Sesuaikan takaran bahan (1–10 porsi)',
                     style: TextStyle(fontSize: 12, color: AppColors.muted),
                   ),
                 ],
               ),
             ),
-            const SizedBox(width: 12),
-            SizedBox(
-              width: 124,
-              child: TextField(
-                key: const ValueKey('recipe-servings-input'),
-                controller: _controller,
-                enabled: !widget.changing,
-                keyboardType: TextInputType.number,
-                textInputAction: TextInputAction.done,
-                textAlign: TextAlign.center,
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(2),
-                ],
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.ink,
+            const SizedBox(width: 8),
+            Row(
+              key: const ValueKey('recipe-servings-input'),
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _ServingsCircleButton(
+                  icon: Icons.remove_rounded,
+                  tooltip: 'Kurangi porsi',
+                  onPressed: canDec ? () => onSelected(selected - 1) : null,
                 ),
-                decoration: InputDecoration(
-                  isDense: true,
-                  suffixText: 'porsi',
-                  suffixStyle: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.muted,
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: 68),
+                  child: Text(
+                    '$selected porsi',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.ink,
+                    ),
                   ),
                 ),
-                onChanged: (value) {
-                  final parsed = int.tryParse(value.trim());
-                  if (parsed != null && parsed >= 1 && parsed <= 10) {
-                    setState(() => _error = null);
-                    if (parsed != widget.selected) {
-                      widget.onSelected(parsed);
-                    }
-                  }
-                },
-                onSubmitted: _apply,
-              ),
+                _ServingsCircleButton(
+                  icon: Icons.add_rounded,
+                  tooltip: 'Tambah porsi',
+                  onPressed: canInc ? () => onSelected(selected + 1) : null,
+                ),
+              ],
             ),
           ],
         ),
-        if (_error != null) ...[
-          const SizedBox(height: 6),
-          Text(
-            _error!,
-            textAlign: TextAlign.right,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: AppColors.danger,
-            ),
-          ),
-        ],
-        if (widget.changing) ...[
+        if (changing) ...[
           const SizedBox(height: 8),
           const LinearProgressIndicator(minHeight: 3),
         ],
       ],
+    );
+  }
+}
+
+class _ServingsCircleButton extends StatelessWidget {
+  const _ServingsCircleButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onPressed != null;
+    return Tooltip(
+      message: tooltip,
+      child: SizedBox(
+        width: 48,
+        height: 48,
+        child: InkWell(
+          onTap: onPressed,
+          customBorder: const CircleBorder(),
+          child: Center(
+            child: Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: enabled ? AppColors.soft : AppColors.canvas,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: enabled ? AppColors.green : AppColors.border,
+                ),
+              ),
+              child: Icon(
+                icon,
+                size: 18,
+                color: enabled ? AppColors.green : AppColors.muted,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -652,7 +631,7 @@ class _IngredientRow extends StatelessWidget {
         : !item.tracked
         ? (item.commonStaple ? 'Bumbu dapur pokok' : 'Tidak dilacak')
         : item.hasShortage
-        ? 'Kurang ${formatGrams(item.missingGrams)} g di Pantry'
+        ? 'Kurang ${formatAmount(item.missingGrams)} g di Pantry'
         : 'Tersedia di Pantry';
 
     final (icon, color) = item.hasShortage
@@ -691,7 +670,7 @@ class _IngredientRow extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         Text(
-          '${formatGrams(item.grams)} g',
+          '${formatAmount(item.grams)} g',
           style: TextStyle(
             fontWeight: FontWeight.w800,
             color: AppColors.ink,

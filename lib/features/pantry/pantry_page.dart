@@ -9,7 +9,6 @@ import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
 import 'package:takarkuy_apk/core/widgets/async_state_view.dart';
 import 'package:takarkuy_apk/core/widgets/motion.dart';
 import 'package:takarkuy_apk/core/widgets/status_pill.dart';
-import 'package:takarkuy_apk/core/widgets/takar_card.dart';
 
 import 'data/pantry_models.dart';
 import 'data/pantry_repository.dart';
@@ -102,6 +101,7 @@ class _PantryViewState extends State<_PantryView> {
     showAppSnackBar(
       context,
       '${it.name} dihapus.',
+      success: true,
       actionLabel: 'Urungkan',
       onAction: () => pantry.undoDelete(it.id),
     );
@@ -119,8 +119,8 @@ class _PantryViewState extends State<_PantryView> {
 
   Future<void> _edit(PantryItem it) async {
     final pantry = context.read<PantryProvider>();
-    final result = await Navigator.push<Map<String, dynamic>>(
-      context,
+    final result = await Navigator.of(context, rootNavigator: true)
+        .push<Map<String, dynamic>>(
       MaterialPageRoute(
         builder: (_) => EditItemPage(
           name: it.name,
@@ -148,7 +148,9 @@ class _PantryViewState extends State<_PantryView> {
       expiresOn: result['expiresOn'] as DateTime?,
     );
     final ok = await pantry.update(updated);
-    if (ok && mounted) showAppSnackBar(context, '${updated.name} diperbarui.');
+    if (ok && mounted) {
+      showAppSnackBar(context, '${updated.name} diperbarui.', success: true);
+    }
   }
 
   Future<void> _openScan(PantryProvider pantry) async {
@@ -158,8 +160,8 @@ class _PantryViewState extends State<_PantryView> {
       if (mounted) await pantry.load();
       return;
     }
-    final result = await Navigator.push<Map<String, dynamic>>(
-      context,
+    final result = await Navigator.of(context, rootNavigator: true)
+        .push<Map<String, dynamic>>(
       MaterialPageRoute(
         builder: (_) => ScanReceiptPage(
           repository: pantry.repository,
@@ -169,7 +171,9 @@ class _PantryViewState extends State<_PantryView> {
     );
     if (result == null || !mounted) return;
     final ok = await pantry.add(result);
-    if (ok && mounted) showAppSnackBar(context, 'Bahan ditambahkan.');
+    if (ok && mounted) {
+      showAppSnackBar(context, 'Bahan ditambahkan.', success: true);
+    }
   }
 
   Future<void> _openManual(PantryProvider pantry) async {
@@ -179,8 +183,8 @@ class _PantryViewState extends State<_PantryView> {
       if (mounted) await pantry.load();
       return;
     }
-    final result = await Navigator.push<Map<String, dynamic>>(
-      context,
+    final result = await Navigator.of(context, rootNavigator: true)
+        .push<Map<String, dynamic>>(
       MaterialPageRoute(
         builder: (_) => const InputManualPage(returnPayloadOnly: true),
       ),
@@ -190,7 +194,9 @@ class _PantryViewState extends State<_PantryView> {
       'source': 'manual',
       'items': [result],
     });
-    if (ok && mounted) showAppSnackBar(context, 'Bahan ditambahkan.');
+    if (ok && mounted) {
+      showAppSnackBar(context, 'Bahan ditambahkan.', success: true);
+    }
   }
 
   @override
@@ -448,26 +454,15 @@ class _PantryViewState extends State<_PantryView> {
       );
       if (bucket.isEmpty) {
         widgets.add(
-          TakarCard(
-            padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.inbox_outlined,
-                  size: 30,
-                  color: AppColors.muted.withValues(alpha: 0.65),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Belum ada bahan di sini',
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.muted,
-                  ),
-                ),
-              ],
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 4),
+            child: Text(
+              'Belum ada bahan di ${section.title}',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: AppColors.muted,
+              ),
             ),
           ),
         );
