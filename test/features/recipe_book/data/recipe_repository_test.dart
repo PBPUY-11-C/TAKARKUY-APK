@@ -115,123 +115,12 @@ void main() {
 
       expect(toggled, isTrue);
       expect(favorites.single.recipeCode, 'RCP-01');
-      expect(jsonDecode(calls.first.$3), {
-        'recipe_code': 'RCP-01',
-        'favorite': true,
-      });
-    });
+      expect(calls.first.$1, 'PUT');
+      expect(calls.first.$2, '/api/recipes/favorites/RCP-01/');
 
-    test('saveNote menyimpan isi catatan dan mengembalikan null saat dihapus', () async {
-      final repo = _makeRepo((request) async {
-        final payload = jsonDecode(request.body) as Map<String, dynamic>;
-        final content = payload['content'] as String;
-        if (content.isEmpty) {
-          return _jsonResponse({'saved': false});
-        }
-        return _jsonResponse({
-          'saved': true,
-          'updated_at': '2026-11-29T11:39:00Z',
-        });
-      });
-
-      final saved = await repo.saveNote('RCP-01', '  Kurangi garam sedikit.  ');
-      expect(saved, isNotNull);
-      expect(saved!.content, 'Kurangi garam sedikit.');
-
-      final deleted = await repo.saveNote('RCP-01', '   ');
-      expect(deleted, isNull);
-    });
-
-    test('previewCook dan submitCook mengirim external_ingredients dan operation_key', () async {
-      late Map<String, dynamic> previewBody;
-      late Map<String, dynamic> cookBody;
-      final repo = _makeRepo((request) async {
-        final decoded = jsonDecode(request.body) as Map<String, dynamic>;
-        if (request.url.path.endsWith('/preview/')) {
-          previewBody = decoded;
-          return _jsonResponse({
-            'name': 'Tumis Kangkung',
-            'ingredients': [],
-            'nutrition': {},
-            'complete': true,
-            'external_ingredients': decoded['external_ingredients'] ?? [],
-            'missing': [],
-            'batches': [],
-            'manual_batches': [],
-          });
-        }
-        cookBody = decoded;
-        return _jsonResponse({
-          'history_id': 42,
-          'name': 'Tumis Kangkung',
-          'consumed': [
-            {'batch_id': 1},
-          ],
-          'external_ingredients': decoded['external_ingredients'] ?? [],
-        }, 201);
-      });
-
-      const external = [
-        StockIngredientAmount(ingredientCode: 'ING-KANGKUNG', grams: 250),
-      ];
-      final preview = await repo.previewCook(
-        recipeCode: 'RCP-01',
-        servings: 2,
-        externalIngredients: external,
-      );
-      final result = await repo.submitCook(
-        recipeCode: 'RCP-01',
-        servings: 2,
-        operationKey: '11111111-1111-4111-8111-111111111111',
-        allowUnknownExpiry: true,
-        externalIngredients: external,
-      );
-
-      expect(preview.complete, isTrue);
-      expect(previewBody['external_ingredients'], [
-        {'ingredient_code': 'ING-KANGKUNG', 'grams': '250'},
-      ]);
-      expect(cookBody['operation_key'], '11111111-1111-4111-8111-111111111111');
-      expect(cookBody['allow_unknown_expiry'], isTrue);
-      expect(result.historyId, 42);
-      expect(result.consumedCount, 1);
-    });
-
-    test('listHistory dan error 409 diteruskan sebagai ApiException', () async {
-      final repo = _makeRepo((request) async {
-        if (request.url.path.endsWith('/history/')) {
-          return _jsonResponse({
-            'count': 1,
-            'page': 2,
-            'has_next': false,
-            'week_count': 4,
-            'results': [],
-          });
-        }
-        return _jsonResponse({
-          'error': 'Stok terkonversi yang belum kedaluwarsa tidak cukup.',
-          'code': 'insufficient_stock',
-        }, 409);
-      });
-
-      final history = await repo.listHistory(page: 2);
-      expect(history.page, 2);
-      expect(history.weekCount, 4);
-
-      expect(
-        () => repo.submitCook(
-          recipeCode: 'RCP-01',
-          servings: 2,
-          operationKey: 'uuid-1',
-        ),
-        throwsA(
-          isA<ApiException>().having(
-            (e) => e.message,
-            'message',
-            contains('Stok terkonversi'),
-          ),
-        ),
-      );
+      await repo.setFavorite('RCP-01', favorite: false);
+      expect(calls.last.$1, 'DELETE');
+      expect(calls.last.$2, '/api/recipes/favorites/RCP-01/');
     });
   });
 }

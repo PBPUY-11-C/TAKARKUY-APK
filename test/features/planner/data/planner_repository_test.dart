@@ -66,7 +66,8 @@ void main() {
   test('delete mengirim versi rencana', () async {
     await repoReplying({'deleted': true}).delete('abc', version: 3);
 
-    expect(requests.single.url.path, '/api/planner/plans/abc/delete/');
+    expect(requests.single.method, 'DELETE');
+    expect(requests.single.url.path, '/api/planner/plans/abc/');
     expect(jsonDecode(requests.single.body), {'version': 3});
   });
 

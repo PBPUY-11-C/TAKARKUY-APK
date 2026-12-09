@@ -228,7 +228,7 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
       expect(
-        log.where((r) => r.url.path.endsWith('/delete/')),
+        log.where((r) => r.method == 'DELETE'),
         hasLength(1),
       );
     });
@@ -247,7 +247,7 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
 
       expect(find.text(targetName), findsOneWidget);
-      expect(log.where((r) => r.url.path.endsWith('/delete/')), isEmpty);
+      expect(log.where((r) => r.method == 'DELETE'), isEmpty);
     });
   });
 

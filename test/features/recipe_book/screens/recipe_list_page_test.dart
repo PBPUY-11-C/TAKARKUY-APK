@@ -169,7 +169,7 @@ void main() {
       expect(find.text('Siang'), findsOneWidget);
       expect(find.text('Rp 26.500'), findsOneWidget);
       expect(find.text('Kurang 3 bahan'), findsOneWidget);
-      expect(find.byIcon(Icons.add_circle), findsOneWidget);
+      expect(find.byIcon(Icons.cancel), findsOneWidget);
       // Tidak ada hamburger drawer (navigasi memakai FloatingPillNavBar global).
       expect(find.byIcon(Icons.menu), findsNothing);
       // Harga null tidak berubah menjadi Rp 0; tanpa stock_match, pill status disembunyikan.

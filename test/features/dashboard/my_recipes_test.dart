@@ -42,10 +42,10 @@ void main() {
         if (request.method == 'POST' && request.url.path == '/api/dashboard/recipes/') {
           return _json(_recipeJson(id: 2, nama: 'Tempe Orek'), 201);
         }
-        if (request.method == 'POST' && request.url.path == '/api/dashboard/recipes/2/update/') {
+        if (request.method == 'PUT' && request.url.path == '/api/dashboard/recipes/2/') {
           return _json(_recipeJson(id: 2, nama: 'Tempe Orek Pedas', porsi: 4));
         }
-        if (request.method == 'POST' && request.url.path == '/api/dashboard/recipes/2/delete/') {
+        if (request.method == 'DELETE' && request.url.path == '/api/dashboard/recipes/2/') {
           return _json({'deleted': true});
         }
         return _json({'error': 'Not found'}, 404);

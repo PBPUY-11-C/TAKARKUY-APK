@@ -92,7 +92,7 @@ void main() {
     testWidgets('simpan ${setting.title} dengan token', (tester) async {
       http.Request? sent;
       await pumpSetting(tester, setting, (request) async {
-        if (request.method == 'POST') sent = request;
+        if (request.method != 'GET') sent = request;
         return json(profileWith(version: 4));
       });
       if (setting == AccountSetting.account) {
@@ -197,6 +197,10 @@ void main() {
         AccountSetting.account => 'Simpan Profil',
       });
       expect(sent?.url.path, '/api/auth/${setting.endpoint}/');
+      expect(
+        sent?.method,
+        setting == AccountSetting.password ? 'POST' : 'PATCH',
+      );
       expect(sent?.headers['authorization'], 'Token test-token');
       final body = jsonDecode(sent!.body) as Map<String, dynamic>;
       switch (setting) {
@@ -258,7 +262,7 @@ void main() {
 
       await tapText(tester, 'Makan Malam');
       await tapText(tester, 'Simpan');
-      final post = requests.lastWhere((request) => request.method == 'POST');
+      final post = requests.lastWhere((request) => request.method != 'GET');
       final body = jsonDecode(post.body) as Map<String, dynamic>;
       expect(body['version'], 4);
       expect(body['targets'], ['rendah_kalori']);
@@ -282,7 +286,7 @@ void main() {
     expect(find.byType(AccountSettingsPage), findsOneWidget);
     expect(inField('full_name', 'Nama Baru'), findsOneWidget);
     await tapText(tester, 'Simpan Profil');
-    final post = requests.lastWhere((request) => request.method == 'POST');
+    final post = requests.lastWhere((request) => request.method != 'GET');
     expect(jsonDecode(post.body)['version'], 7);
   });
 
@@ -389,7 +393,7 @@ void main() {
       tester,
       AccountSetting.preferences,
       (request) async {
-        if (request.method == 'POST') sent = request;
+        if (request.method != 'GET') sent = request;
         return json(profileWith());
       },
       profile: profileWith(

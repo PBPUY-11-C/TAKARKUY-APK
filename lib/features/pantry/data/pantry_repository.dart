@@ -33,7 +33,7 @@ class PantryRepository {
     final body = item.updateBody(before);
     if (body.isEmpty) return item;
     final res =
-        await _api.post('$_base${item.id}/update/', {
+        await _api.patch('$_base${item.id}/', {
               'version': before.version,
               'operation_key': newOperationKey(),
               ...body,
@@ -42,7 +42,7 @@ class PantryRepository {
     return item.withSaved(res);
   }
 
-  Future<void> delete(PantryItem item) => _api.post('$_base${item.id}/delete/', {
+  Future<void> delete(PantryItem item) => _api.delete('$_base${item.id}/', {
     'version': item.version,
     'operation_key': newOperationKey(),
   });
@@ -86,6 +86,8 @@ class PantryRepository {
       bytes: bytes,
       filename: filename,
       contentType: contentType,
+      // OCR AI lewat GATER bisa 5–60 dtk karena antrean; server memberi batas 90 dtk.
+      requestTimeout: const Duration(seconds: 100),
     );
     final rows = data is Map && data['items'] is List
         ? data['items'] as List
