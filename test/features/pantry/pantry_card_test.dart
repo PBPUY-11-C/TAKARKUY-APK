@@ -129,8 +129,7 @@ void main() {
       expect(PantryOptions.units.length, 13);
     });
 
-    test('quantityLabel dan shortQuantityLabel memformat bulat & desimal', () {
-      expect(item(q: 620).quantityLabel, 'Jumlah: 620 gram (g)');
+    test('shortQuantityLabel memformat bulat & desimal', () {
       expect(item(q: 1.5, unit: 'liter').shortQuantityLabel, '1.5 liter');
     });
 

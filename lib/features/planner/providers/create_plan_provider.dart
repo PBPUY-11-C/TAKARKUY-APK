@@ -92,8 +92,6 @@ class CreatePlanProvider extends ChangeNotifier {
 
   void setDays(int value) => _update(() => days = value.clamp(1, 7));
 
-  void changeDays(int delta) => _update(() => days = (days + delta).clamp(1, 7));
-
   void changeServings(int delta) => _update(() => servings = (servings + delta).clamp(1, 10));
 
   void toggleMeal(String code) => _update(() => mealTypes.contains(code) ? mealTypes.remove(code) : mealTypes.add(code));

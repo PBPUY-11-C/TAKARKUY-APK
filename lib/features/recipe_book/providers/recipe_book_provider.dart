@@ -9,27 +9,22 @@ import '../data/recipe_models.dart';
 import '../data/recipe_repository.dart';
 
 /// State utama halaman Buku Resep: pencarian berfilter, daftar favorit dengan
-/// sinkronisasi dari Detail Resep, riwayat masak mingguan, serta fallback cache offline.
+/// sinkronisasi dari Detail Resep, serta fallback cache offline.
 class RecipeBookProvider extends ChangeNotifier {
   RecipeBookProvider(this._repo);
 
   static const _catalogCacheKey = 'takarkuy.recipes.catalog';
   static const _favoritesCacheKey = 'takarkuy.recipes.favorites';
-  static const _historyCacheKey = 'takarkuy.recipes.history';
 
   final RecipeRepository _repo;
 
   RecipeQuery _query = const RecipeQuery();
   List<RecipeSummary> _recipes = [];
-  List<FavoriteRecipeItem> _favoriteItems = [];
   Set<String> _favoriteCodes = {};
-  CookingHistoryPage? _history;
   bool _disposed = false;
 
   bool loading = false;
   bool loadingMore = false;
-  bool historyLoading = false;
-  bool historyLoadingMore = false;
   bool offline = false;
   String? error;
   String? actionError;
@@ -41,18 +36,13 @@ class RecipeBookProvider extends ChangeNotifier {
 
   RecipeQuery get query => _query;
   List<RecipeSummary> get recipes => List.unmodifiable(_recipes);
-  List<FavoriteRecipeItem> get favoriteItems =>
-      List.unmodifiable(_favoriteItems);
   Set<String> get favoriteCodes => Set.unmodifiable(_favoriteCodes);
-  CookingHistoryPage? get history => _history;
-
-  bool isFavorite(String recipeCode) => _favoriteCodes.contains(recipeCode);
 
   void clearActionError() => actionError = null;
 
-  /// Memuat katalog awal sekaligus menyinkronkan daftar favorit dan riwayat masak.
+  /// Memuat katalog awal sekaligus menyinkronkan daftar favorit.
   Future<void> loadInitial() async {
-    await Future.wait([loadRecipes(), loadFavorites(), loadHistory()]);
+    await Future.wait([loadRecipes(), loadFavorites()]);
   }
 
   /// Memuat ulang daftar resep berdasarkan [_query] mulai halaman pertama.
@@ -120,12 +110,6 @@ class RecipeBookProvider extends ChangeNotifier {
     return loadRecipes(newQuery: _query.copyWith(favoritesOnly: enabled));
   }
 
-  /// Mengaktifkan atau mematikan filter hanya resep berpanduan lengkap.
-  Future<void> setGuidanceOnly(bool enabled) {
-    if (enabled == _query.guidanceOnly) return Future.value();
-    return loadRecipes(newQuery: _query.copyWith(guidanceOnly: enabled));
-  }
-
   /// Mengatur filter kecocokan stok Pantry (`complete`, `soon`, `best`, atau `null`).
   Future<void> setStockFilter(String? stock) {
     if (stock == _query.stock) return Future.value();
@@ -186,73 +170,10 @@ class RecipeBookProvider extends ChangeNotifier {
     _notify();
   }
 
-  /// Memuat semua halaman resep yang tersisa sekaligus.
-  Future<void> loadAllRemaining() async {
-    if (loading || loadingMore || !hasNext || offline) return;
-    loadingMore = true;
-    _notify();
-    final existingCodes = {for (final r in _recipes) r.recipeCode};
-    final added = <RecipeSummary>[];
-    var guard = 0;
-    try {
-      while (hasNext && guard < 25) {
-        guard++;
-        final nextQuery = _query.copyWith(page: currentPage + 1);
-        final page = await _repo.list(nextQuery);
-        for (final item in page.results) {
-          if (existingCodes.add(item.recipeCode)) {
-            added.add(item);
-          }
-        }
-        currentPage = page.page;
-        hasNext = page.hasNext;
-        totalCount = page.count;
-        _query = nextQuery;
-      }
-      if (added.isNotEmpty) {
-        added.shuffle(Random());
-        _recipes = [..._recipes, ...added];
-      }
-    } on ApiException catch (e) {
-      if (added.isNotEmpty) {
-        _recipes = [..._recipes, ...added];
-      }
-      actionError = e.message;
-    }
-    loadingMore = false;
-    _notify();
-  }
-
-  /// Memuat halaman berikutnya untuk daftar resep panjang.
-  Future<void> loadMore() async {
-    if (loading || loadingMore || !hasNext || offline) return;
-    loadingMore = true;
-    _notify();
-    final nextQuery = _query.copyWith(page: currentPage + 1);
-    try {
-      final page = await _repo.list(nextQuery);
-      final existingCodes = {for (final r in _recipes) r.recipeCode};
-      _recipes = [
-        ..._recipes,
-        for (final item in page.results)
-          if (!existingCodes.contains(item.recipeCode)) item,
-      ];
-      currentPage = page.page;
-      hasNext = page.hasNext;
-      totalCount = page.count;
-      _query = nextQuery;
-    } on ApiException catch (e) {
-      actionError = e.message;
-    }
-    loadingMore = false;
-    _notify();
-  }
-
   /// Memuat daftar favorit pengguna dengan fallback cache saat offline.
   Future<void> loadFavorites() async {
     try {
       final items = await _repo.listFavorites();
-      _favoriteItems = items;
       _favoriteCodes = {for (final item in items) item.recipeCode};
       // Favorit bisa dilepas di halaman detail (rute tanpa callback): rapikan daftar filter Favorit.
       if (_query.favoritesOnly) {
@@ -266,7 +187,6 @@ class RecipeBookProvider extends ChangeNotifier {
       if (e.code == 'network') {
         final cached = await _readFavoritesCache();
         if (cached != null) {
-          _favoriteItems = cached;
           _favoriteCodes = {for (final item in cached) item.recipeCode};
           _notify();
         }
@@ -274,70 +194,12 @@ class RecipeBookProvider extends ChangeNotifier {
     }
   }
 
-  /// Memuat riwayat "Sudah Masak" pengguna dengan fallback cache saat offline.
-  Future<void> loadHistory() async {
-    historyLoading = true;
-    _notify();
-    try {
-      final page = await _repo.listHistory();
-      _history = page;
-      await _writeHistoryCache(page);
-    } on ApiException catch (e) {
-      if (e.code == 'network') {
-        final cached = await _readHistoryCache();
-        if (cached != null) _history = cached;
-      }
-    }
-    historyLoading = false;
-    _notify();
-  }
-
-  /// Memuat halaman riwayat berikutnya ("Muat lebih banyak") selama `has_next` masih true.
-  Future<void> loadMoreHistory() async {
-    final current = _history;
-    if (current == null || !current.hasNext || historyLoadingMore) return;
-    historyLoadingMore = true;
-    _notify();
-    try {
-      final next = await _repo.listHistory(page: current.page + 1);
-      _history = CookingHistoryPage(
-        count: next.count,
-        page: next.page,
-        hasNext: next.hasNext,
-        weekCount: next.weekCount,
-        results: [...current.results, ...next.results],
-      );
-    } on ApiException catch (e) {
-      actionError = e.message;
-    }
-    historyLoadingMore = false;
-    _notify();
-  }
-
   /// Sinkronisasi status favorit yang diubah dari layar Detail Resep tanpa panggilan ulang.
-  void syncFavoriteState(
-    String recipeCode, {
-    required bool favorite,
-    String? recipeName,
-  }) {
+  void syncFavoriteState(String recipeCode, {required bool favorite}) {
     if (favorite) {
       _favoriteCodes.add(recipeCode);
-      if (!_favoriteItems.any((item) => item.recipeCode == recipeCode)) {
-        _favoriteItems = [
-          FavoriteRecipeItem(
-            recipeCode: recipeCode,
-            name: recipeName ?? recipeCode,
-            available: true,
-            createdAt: DateTime.now(),
-          ),
-          ..._favoriteItems,
-        ];
-      }
     } else {
       _favoriteCodes.remove(recipeCode);
-      _favoriteItems = _favoriteItems
-          .where((item) => item.recipeCode != recipeCode)
-          .toList();
       if (_query.favoritesOnly) {
         _recipes = _recipes
             .where((item) => item.recipeCode != recipeCode)
@@ -414,21 +276,6 @@ class RecipeBookProvider extends ChangeNotifier {
       for (final row in jsonDecode(raw) as List)
         FavoriteRecipeItem.fromJson(Map<String, dynamic>.from(row as Map)),
     ];
-  }
-
-  Future<void> _writeHistoryCache(CookingHistoryPage page) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_historyCacheKey, jsonEncode(page.toJson()));
-  }
-
-  Future<CookingHistoryPage?> _readHistoryCache() async {
-    final raw = (await SharedPreferences.getInstance()).getString(
-      _historyCacheKey,
-    );
-    if (raw == null) return null;
-    return CookingHistoryPage.fromJson(
-      Map<String, dynamic>.from(jsonDecode(raw) as Map),
-    );
   }
 
   void _notify() {

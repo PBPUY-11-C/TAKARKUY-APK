@@ -23,18 +23,12 @@ class RecipeDetailPage extends StatelessWidget {
     required this.recipeCode,
     this.embedded = false,
     this.onFavoriteChanged,
-    this.onOpenCookTracker,
-    this.onCooked,
   });
 
   final String recipeCode;
   final bool embedded;
   final void Function(String code, bool favorite, String name)?
   onFavoriteChanged;
-  final ValueChanged<RecipeDetail>? onOpenCookTracker;
-
-  /// Dipanggil setelah "Sudah Masak" tercatat (mis. agar daftar memuat ulang riwayat).
-  final VoidCallback? onCooked;
 
   @override
   Widget build(BuildContext context) {
@@ -44,25 +38,15 @@ class RecipeDetailPage extends StatelessWidget {
         recipeCode: recipeCode,
         onFavoriteChanged: onFavoriteChanged,
       )..load(),
-      child: _RecipeDetailView(
-        embedded: embedded,
-        onOpenCookTracker: onOpenCookTracker,
-        onCooked: onCooked,
-      ),
+      child: _RecipeDetailView(embedded: embedded),
     );
   }
 }
 
 class _RecipeDetailView extends StatelessWidget {
-  const _RecipeDetailView({
-    required this.embedded,
-    this.onOpenCookTracker,
-    this.onCooked,
-  });
+  const _RecipeDetailView({required this.embedded});
 
   final bool embedded;
-  final ValueChanged<RecipeDetail>? onOpenCookTracker;
-  final VoidCallback? onCooked;
 
   @override
   Widget build(BuildContext context) {

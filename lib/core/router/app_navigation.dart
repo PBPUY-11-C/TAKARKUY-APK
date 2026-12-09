@@ -14,13 +14,3 @@ Future<T?> openRoute<T extends Object?>(
   }
   return Navigator.pushNamed<T>(context, path, arguments: extra);
 }
-
-/// Mengganti halaman sekarang dengan halaman lain, dengan aturan router yang sama seperti openRoute.
-void replaceRoute(BuildContext context, String path) {
-  final router = GoRouter.maybeOf(context);
-  if (router != null) {
-    router.pushReplacement(path);
-  } else {
-    Navigator.pushReplacementNamed(context, path);
-  }
-}
