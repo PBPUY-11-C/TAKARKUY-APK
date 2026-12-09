@@ -1382,7 +1382,7 @@ class _ScanProgressCardState extends State<_ScanProgressCard>
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Biasanya 10–30 detik. Hasil bisa kamu cek dulu sebelum disimpan.',
+                  'Biasanya 5–30 detik, bisa lebih saat ramai. Hasil bisa kamu cek dulu sebelum disimpan.',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 13, color: AppColors.muted),
                 ),
