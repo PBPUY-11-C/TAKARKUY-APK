@@ -161,7 +161,6 @@ class RecipeDetailProvider extends ChangeNotifier {
       steps: base.steps,
       sourceUrl: base.sourceUrl,
       favorite: base.favorite,
-      note: base.note,
     );
   }
 
