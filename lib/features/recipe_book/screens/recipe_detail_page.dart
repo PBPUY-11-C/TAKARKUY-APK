@@ -305,8 +305,8 @@ class _DetailBody extends StatelessWidget {
                   )
                 : StatusPill(
                     label: 'Kurang $missing bahan',
-                    tone: StatusPillTone.warn,
-                    icon: Icons.add_circle,
+                    tone: StatusPillTone.danger,
+                    icon: Icons.cancel,
                   ),
             if (calories != null)
               StatusPill(
@@ -619,9 +619,10 @@ class _IngredientRow extends StatelessWidget {
         ? 'Kurang ${formatAmount(item.missingGrams)} g di Pantry'
         : 'Tersedia di Pantry';
 
+    // Bumbu dapur pokok dianggap sudah ada di dapur, jadi ikut bertanda centang.
     final (icon, color) = item.hasShortage
-        ? (Icons.add_circle, AppColors.warn)
-        : item.tracked
+        ? (Icons.cancel, AppColors.danger)
+        : item.tracked || item.commonStaple
         ? (Icons.check_circle, AppColors.green)
         : (Icons.circle_outlined, AppColors.muted);
 
