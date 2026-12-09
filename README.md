@@ -6,7 +6,7 @@
 **Aplikasi web:** [alfredo-nathaniel-takarkuy.pws.cs.ui.ac.id](https://alfredo-nathaniel-takarkuy.pws.cs.ui.ac.id)\
 **Desain:** [Figma](https://www.figma.com/design/EwuNvVKhBjAzQH1OYC6Cs7/Untitled?node-id=0-1&t=b5W2dmy5bpgVoPdF-1)\
 **Video Promosi:** [Youtube](https://youtu.be/Xs3A8yEGhLc)\
-**File Tes Struk Belanja:** _(akan ditambahkan)_
+**File Tes Struk Belanja:** [Struk]([https://youtu.be/Xs3A8yEGhLc](https://drive.google.com/drive/folders/1RYOWdrWFjpkpGFtOAALVlSm5-ZYVcHYS))
 
 ## Anggota Kelompok
 
