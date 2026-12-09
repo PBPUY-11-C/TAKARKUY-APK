@@ -96,8 +96,8 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
         MaterialPageRoute(
           builder: (_) => RecipeDetailPage(
             recipeCode: code,
-            onFavoriteChanged: (recipeCode, fav, name) => provider
-                .syncFavoriteState(recipeCode, favorite: fav, recipeName: name),
+            onFavoriteChanged: (recipeCode, fav, _) =>
+                provider.syncFavoriteState(recipeCode, favorite: fav),
           ),
         ),
       );
@@ -176,13 +176,8 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
                         key: ValueKey<String>(selectedCode),
                         recipeCode: selectedCode,
                         embedded: true,
-                        onFavoriteChanged: (code, fav, name) =>
-                            provider.syncFavoriteState(
-                              code,
-                              favorite: fav,
-                              recipeName: name,
-                            ),
-                        onCooked: provider.loadHistory,
+                        onFavoriteChanged: (code, fav, _) =>
+                            provider.syncFavoriteState(code, favorite: fav),
                       ),
               ),
             ],

@@ -181,28 +181,27 @@ Dokumentasi lengkap yang dibuat otomatis dari kode tersedia di [Swagger](https:/
 
 - **Autentikasi:** menggunakan token DRF seperti pada Tutorial 10. `POST /api/auth/login/` membalas `{"status": true, "username": ..., "token": ...}`, lalu aplikasi mengirim `Authorization: Token <token>` pada setiap permintaan. `POST /api/auth/logout/` mencabut token tersebut (status 204).
 - **Hak akses:** semua *endpoint*, kecuali masuk, keluar, dan daftar, mewajibkan pengguna masuk dan hanya mengembalikan data milik pengguna itu sendiri.
-- **Format permintaan:** aksi ubah dan hapus memakai POST ke URL aksi (`.../update/` dan `.../delete/`). Isi (*body*) POST berupa JSON.
+- **Format permintaan:** mengikuti semantik HTTP: `PATCH` untuk mengubah sebagian data, `PUT` untuk mengganti seluruh isi, `DELETE` untuk menghapus, dan `POST` untuk membuat data atau menjalankan aksi (masuk, simpan rencana, ganti kata sandi, pindai struk). Isi (*body*) berupa JSON; `version` dan `operation_key` ikut dikirim agar perubahan dari perangkat lain tidak tertimpa. Rute POST lama (`.../update/`, `.../delete/`) masih dilayani server agar APK versi awal tetap berfungsi.
 - **Format galat:** setiap galat berbentuk `{"error": "pesan", "code": "kode"}`, ditambah `fields` untuk galat per kolom.
 
 | Modul | Method | Endpoint | Fungsi |
 | --- | --- | --- | --- |
 | 1 Planner | GET, POST | `/api/planner/plans/` | Daftar rencana; membuat rencana (draf) dari anggaran |
-| | GET | `/api/planner/plans/<id>/` | Detail rencana: jadwal, daftar belanja, dan gizi |
+| | GET, DELETE | `/api/planner/plans/<id>/` | Detail rencana (jadwal, daftar belanja, gizi); menghapus rencana |
 | | POST | `/api/planner/plans/<id>/save/` | Menyimpan draf atau mengubah judul dan tanggal |
-| | POST | `/api/planner/plans/<id>/delete/` | Menghapus rencana |
 | 2 Pantry | GET, POST | `/api/pantry/items/` | Daftar stok (dengan filter kedaluwarsa); menambah bahan |
-| | POST | `/api/pantry/items/<id>/update/` | Mengubah bahan |
-| | POST | `/api/pantry/items/<id>/delete/` | Menghapus bahan |
+| | GET, PATCH, DELETE | `/api/pantry/items/<id>/` | Detail bahan; mengubah bahan; menghapus (membuang) bahan |
 | | POST | `/api/pantry/receipt/scan/` | Membaca struk belanja |
 | 3 Akun | POST | `/api/auth/login/`, `/api/auth/logout/`, `/api/auth/register/` | Masuk (menerbitkan token), keluar (mencabut token), dan daftar |
-| | GET | `/api/auth/profile/` | Profil dan preferensi makanan |
-| | POST | `/api/auth/profile/update/`, `/api/auth/preferences/update/`, `/api/auth/password/` | Mengubah profil, preferensi, dan kata sandi |
+| | GET, PATCH | `/api/auth/profile/` | Profil dan preferensi makanan; mengubah profil |
+| | PATCH | `/api/auth/preferences/` | Mengubah preferensi makanan dan alergi |
+| | POST | `/api/auth/password/` | Mengganti kata sandi |
 | 4 Resep | GET | `/api/recipes/`, `/api/recipes/<kode>/` | Mencari resep; detail resep |
-| | GET, POST | `/api/recipes/favorites/` | Daftar favorit; menambah atau menghapus favorit |
+| | GET | `/api/recipes/favorites/` | Daftar favorit |
+| | PUT, DELETE | `/api/recipes/favorites/<kode>/` | Menandai atau melepas favorit |
 | 5 Dashboard | GET | `/api/dashboard/summary/` | Ringkasan Dashboard |
 | | GET, POST | `/api/dashboard/recipes/` | Daftar dan pembuatan Resep Saya |
-| | GET | `/api/dashboard/recipes/<id>/` | Detail Resep Saya |
-| | POST | `/api/dashboard/recipes/<id>/update/`, `/api/dashboard/recipes/<id>/delete/` | Mengubah dan menghapus Resep Saya |
+| | GET, PUT, DELETE | `/api/dashboard/recipes/<id>/` | Detail, mengubah, dan menghapus Resep Saya |
 | | GET | `/api/dashboard/markets/` | Pasar terdekat (parameter `lat` dan `lon`) |
 
 Untuk memastikan semua *endpoint* aktif, jalankan perintah berikut dari folder proyek web:
@@ -296,7 +295,7 @@ Django sudah mengizinkan Flutter dari `localhost` untuk memanggil `/api/` (CORS)
 
 ### AI di dalam Aplikasi
 
-Aplikasi mobile tidak memanggil layanan AI secara langsung. Fitur **Pindai Struk** di Modul 2 mengirim foto struk ke *endpoint* `POST /api/pantry/receipt/scan/` milik aplikasi web, lalu server membacanya menggunakan **Gemini** (`gemini-3.5-flash-lite`, diatur melalui *environment variable* `PANTRY_LLM_MODEL`). Berbeda dari versi web yang membaca struk dengan Tesseract.js terlebih dahulu dan hanya memakai Gemini sebagai cadangan, versi mobile langsung memakai Gemini di server. AI tidak pernah menjadi sumber kebenaran:
+Aplikasi mobile tidak memanggil layanan AI secara langsung. Fitur **Pindai Struk** di Modul 2 mengirim foto struk ke *endpoint* `POST /api/pantry/receipt/scan/` milik aplikasi web, lalu server membacanya dengan AI lewat **GATER** (gateway berformat OpenAI) memakai model **`gemini-3.8-flash`**; tugas teks seperti pencocokan nama bahan memakai **`deepseek-v4-flash`** (diatur melalui *environment variable* `PANTRY_LLM_PROVIDER`, `PANTRY_LLM_MODEL`, dan `PANTRY_LLM_TEXT_MODEL`). Berbeda dari versi web yang membaca struk dengan Tesseract.js terlebih dahulu dan hanya memakai AI sebagai cadangan, versi mobile langsung memakai AI di server. Karena model *vision* butuh 10–30 detik, aplikasi menunggu hingga 60 detik untuk unggahan struk. AI tidak pernah menjadi sumber kebenaran:
 
 - Hasil pindai tidak langsung disimpan. Pengguna selalu memeriksa dan mengedit daftar bahan di layar sebelum menyimpannya ke Pantry.
 - Kode bahan dari AI dicocokkan ulang dengan katalog; kode yang tidak dikenal dibuang lalu dicocokkan secara lokal tanpa AI.

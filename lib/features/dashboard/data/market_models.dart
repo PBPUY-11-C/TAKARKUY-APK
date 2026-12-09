@@ -87,8 +87,6 @@ class MarketSearchResult {
   final String? reviewedOn;
   final bool cached;
 
-  bool get isOsm => source == 'osm';
-
   factory MarketSearchResult.fromJson(Map<String, dynamic> json) {
     final rawPlaces = json['places'];
     final places = rawPlaces is List
