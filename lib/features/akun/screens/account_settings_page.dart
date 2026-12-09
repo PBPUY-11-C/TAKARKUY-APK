@@ -15,7 +15,7 @@ import '../signup_validation.dart';
 import 'food_preference_fields.dart';
 
 enum AccountSetting {
-  account('Edit Profil', 'Nama, username, email & avatar', 'profile/update', {
+  account('Edit Profil', 'Nama, username, email & avatar', 'profile', {
     'full_name',
     'username',
     'email',
@@ -25,7 +25,7 @@ enum AccountSetting {
   preferences(
     'Preferensi Makanan & Alergi',
     'Biar rekomendasi menu & rencana makan pas buat kamu.',
-    'preferences/update',
+    'preferences',
     {'targets', 'meal_types', 'servings', 'allergens', 'avoided_ingredients'},
   ),
   password(
@@ -246,7 +246,11 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
     final auth = Provider.of<AuthState?>(context, listen: false);
     setState(() => _saving = true);
     try {
-      await api.post('/api/auth/${_setting.endpoint}/', body);
+      final path = '/api/auth/${_setting.endpoint}/';
+      // Ganti kata sandi adalah aksi (POST); profil & preferensi diubah sebagian (PATCH).
+      await (_setting == AccountSetting.password
+          ? api.post(path, body)
+          : api.patch(path, body));
       // Server menaikkan `version` setiap simpan, termasuk ganti kata sandi.
       await auth?.loadProfile();
       if (mounted) Navigator.maybePop(context, true);
