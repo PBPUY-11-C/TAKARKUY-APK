@@ -215,12 +215,11 @@ void main() {
   testWidgets('tombol bulat Kembali & Favorit di atas foto hero', (
     tester,
   ) async {
-    final favoritePosts = <Map<String, dynamic>>[];
+    final favoriteCalls = <(String, String)>[];
     final client = MockClient((request) async {
-      if (request.method == 'POST') {
-        final body = jsonDecode(request.body) as Map<String, dynamic>;
-        favoritePosts.add(body);
-        return _json({'favorite': body['favorite']});
+      if (request.method == 'PUT' || request.method == 'DELETE') {
+        favoriteCalls.add((request.method, request.url.path));
+        return _json({'favorite': request.method == 'PUT'});
       }
       return _json(_detailPayload());
     });
@@ -258,7 +257,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Simpan ke favorit'));
     await tester.pumpAndSettle();
-    expect(favoritePosts.single, {'recipe_code': 'RCP-01', 'favorite': true});
+    expect(favoriteCalls.single, ('PUT', '/api/recipes/favorites/RCP-01/'));
     expect(find.byTooltip('Hapus dari favorit'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Kembali'));
@@ -285,7 +284,7 @@ void main() {
       ),
     );
     final client = MockClient((request) async {
-      if (request.method == 'POST') return _json({'favorite': true});
+      if (request.method == 'PUT') return _json({'favorite': true});
       return _json(_detailPayload());
     });
     await tester.pumpWidget(

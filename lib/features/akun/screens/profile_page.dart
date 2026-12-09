@@ -202,7 +202,7 @@ class _AccountProfilePageState extends State<AccountProfilePage> {
     final auth = context.read<AuthState>();
     setState(() => _updatingAvatar = true);
     try {
-      await api.post('/api/auth/profile/update/', {
+      await api.patch('/api/auth/profile/', {
         'full_name': profile['full_name'] ?? '',
         'username': profile['username'] ?? '',
         'email': profile['email'] ?? '',

@@ -33,7 +33,7 @@ class PantryRepository {
     final body = item.updateBody(before);
     if (body.isEmpty) return item;
     final res =
-        await _api.post('$_base${item.id}/update/', {
+        await _api.patch('$_base${item.id}/', {
               'version': before.version,
               'operation_key': newOperationKey(),
               ...body,
@@ -42,7 +42,7 @@ class PantryRepository {
     return item.withSaved(res);
   }
 
-  Future<void> delete(PantryItem item) => _api.post('$_base${item.id}/delete/', {
+  Future<void> delete(PantryItem item) => _api.delete('$_base${item.id}/', {
     'version': item.version,
     'operation_key': newOperationKey(),
   });

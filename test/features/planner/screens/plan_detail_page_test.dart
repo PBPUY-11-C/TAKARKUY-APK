@@ -153,7 +153,7 @@ void main() {
     final requests = <http.Request>[];
     final results = await pumpDetail(
       tester,
-      (request) => request.method == 'POST' ? ok({'deleted': true}) : ok(detailJson),
+      (request) => request.method == 'DELETE' ? ok({'deleted': true}) : ok(detailJson),
       requests: requests,
     );
 
@@ -165,7 +165,7 @@ void main() {
     await tester.tap(find.text('Hapus'));
     await tester.pumpAndSettle();
 
-    expect(requests.last.url.path, endsWith('/delete/'));
+    expect(requests.last.method, 'DELETE');
     expect(results.single, isTrue);
     expect(find.byType(PlanDetailPage), findsNothing);
   });

@@ -91,7 +91,8 @@ void main() {
     server.reply = (_) => http.Response(jsonEncode({'deleted': true}), 200);
 
     expect(await detail.delete(), isTrue);
-    expect(server.requests.last.url.path, '/api/planner/plans/f485e609-87f8-4ac3-bc2d-c0f5d3c51c76/delete/');
+    expect(server.requests.last.method, 'DELETE');
+    expect(server.requests.last.url.path, '/api/planner/plans/f485e609-87f8-4ac3-bc2d-c0f5d3c51c76/');
     expect(jsonDecode(server.requests.last.body), {'version': 1});
   });
 }

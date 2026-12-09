@@ -108,8 +108,8 @@ class MyRecipeRepository {
       MyRecipe.fromJson(await _api.post(_base, input.toJson()) as Map<String, dynamic>);
 
   Future<MyRecipe> update(int id, MyRecipeInput input) async => MyRecipe.fromJson(
-    await _api.post('$_base$id/update/', input.toJson()) as Map<String, dynamic>,
+    await _api.put('$_base$id/', input.toJson()) as Map<String, dynamic>,
   );
 
-  Future<void> delete(int id) => _api.post('$_base$id/delete/', <String, dynamic>{});
+  Future<void> delete(int id) => _api.delete('$_base$id/');
 }
