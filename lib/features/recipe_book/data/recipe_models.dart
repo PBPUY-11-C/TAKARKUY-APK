@@ -529,6 +529,7 @@ class FavoriteRecipeItem {
     required this.name,
     required this.available,
     this.createdAt,
+    this.photo,
   });
 
   factory FavoriteRecipeItem.fromJson(Map<String, dynamic> json) =>
@@ -539,17 +540,22 @@ class FavoriteRecipeItem {
         createdAt: json['created_at'] is String
             ? DateTime.tryParse(json['created_at'] as String)
             : null,
+        photo: json['photo'] is Map
+            ? RecipePhoto.fromJson(Map<String, dynamic>.from(json['photo'] as Map))
+            : null,
       );
 
   final String recipeCode;
   final String name;
   final bool available;
   final DateTime? createdAt;
+  final RecipePhoto? photo;
 
   Map<String, dynamic> toJson() => {
     'recipe_code': recipeCode,
     'name': name,
     'available': available,
     if (createdAt != null) 'created_at': createdAt!.toIso8601String(),
+    if (photo != null) 'photo': photo!.toJson(),
   };
 }

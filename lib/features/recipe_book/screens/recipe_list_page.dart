@@ -466,12 +466,12 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
         ? StatusPillTone.neutral
         : stock.complete
         ? StatusPillTone.safe
-        : StatusPillTone.warn;
+        : StatusPillTone.danger;
     final IconData? icon = stock == null
         ? null
         : stock.complete
         ? Icons.check_circle
-        : Icons.add_circle;
+        : Icons.cancel;
     final visual = RecipeVisual(
       recipeName: recipe.name,
       mealType: recipe.mealType,

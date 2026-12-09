@@ -1634,6 +1634,7 @@ class _FavoriteRecipesSheetState extends State<_FavoriteRecipesSheet> {
                                   height: 52,
                                   child: RecipeVisual(
                                     recipeName: item.name,
+                                    apiPhoto: item.photo,
                                     compact: true,
                                   ),
                                 ),
