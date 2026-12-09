@@ -390,9 +390,7 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
         Expanded(
           child: TakarAnimatedSwitcher(
             child: KeyedSubtree(
-              key: ValueKey(
-                '$activeMeal|${provider.query.favoritesOnly}|${provider.query.guidanceOnly}',
-              ),
+              key: ValueKey('$activeMeal|${provider.query.favoritesOnly}'),
               child: AsyncStateView(
                 loading: provider.loading,
                 hasData: recipes.isNotEmpty,
@@ -478,6 +476,7 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
       recipeName: recipe.name,
       mealType: recipe.mealType,
       apiPhoto: recipe.photo,
+      recipeCode: recipe.recipeCode,
       compact: true,
     );
     final price = recipe.cost == null
