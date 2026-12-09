@@ -138,7 +138,7 @@ void main() {
 
   group('RecipeDetail & StockIngredientAmount', () {
     test(
-      'RecipeDetail memetakan bahan, gizi, langkah, catatan, dan copyWith',
+      'RecipeDetail memetakan bahan, gizi, langkah, favorit, dan copyWith',
       () {
         final detail = RecipeDetail.fromJson({
           'recipe_code': 'RCP-MDL-0790',
@@ -181,7 +181,7 @@ void main() {
           'source_url': 'https://data.mendeley.com/datasets/example',
           'favorite': false,
           'note': {
-            'content': 'Tambah cabai rawit.',
+            'content': 'Catatan lama diabaikan.',
             'updated_at': '2026-11-29T11:39:00Z',
           },
         });
@@ -191,15 +191,13 @@ void main() {
         expect(detail.nutrition.calories, 892.8);
         expect(detail.nutrition.fat, isNull);
         expect(detail.nutrition.hasAnyData, isTrue);
-        expect(detail.note?.content, 'Tambah cabai rawit.');
 
-        final toggled = detail.copyWith(favorite: true, clearNote: true);
+        final toggled = detail.copyWith(favorite: true);
         expect(toggled.favorite, isTrue);
-        expect(toggled.note, isNull);
 
         final cached = RecipeDetail.fromJson(detail.toJson());
         expect(cached.steps, ['Langkah 1', 'Langkah 2']);
-        expect(cached.note?.content, 'Tambah cabai rawit.');
+        expect(cached.favorite, isFalse);
       },
     );
 
