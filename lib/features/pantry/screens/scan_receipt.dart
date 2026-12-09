@@ -474,32 +474,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
             child: ColoredBox(
               color: Colors.black54,
               child: Center(
-                child: TakarCard(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 28,
-                    vertical: 24,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      CircularProgressIndicator(),
-                      SizedBox(height: 16),
-                      Text(
-                        'Membaca struk…',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.ink,
-                        ),
-                      ),
-                      SizedBox(height: 4),
-                      Text(
-                        'Mendeteksi nama dan jumlah bahan belanjamu.',
-                        style: TextStyle(fontSize: 13, color: AppColors.muted),
-                      ),
-                    ],
-                  ),
-                ),
+                child: const _ScanProgressCard(),
               ),
             ),
           ),
@@ -1329,4 +1304,93 @@ class _ReceiptBracketPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Kartu progres pindai struk berpersen. AI tidak melaporkan progres, jadi persentase adalah
+/// perkiraan yang melambat menuju 92% dan kartu hilang begitu hasil datang.
+class _ScanProgressCard extends StatefulWidget {
+  const _ScanProgressCard();
+
+  @override
+  State<_ScanProgressCard> createState() => _ScanProgressCardState();
+}
+
+class _ScanProgressCardState extends State<_ScanProgressCard>
+    with SingleTickerProviderStateMixin {
+  static const _stages = [
+    (0.0, 'Mengunggah foto struk…'),
+    (0.15, 'AI membaca struk…'),
+    (0.6, 'Merapikan nama bahan…'),
+  ];
+
+  // Satu kali jalan (tidak repeat) agar test dan "kurangi gerakan" tetap aman.
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 20),
+  )..forward();
+  late final Animation<double> _progress = Tween(begin: 0.03, end: 0.92)
+      .animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TakarCard(
+      padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+      child: SizedBox(
+        width: 260,
+        child: AnimatedBuilder(
+          animation: _progress,
+          builder: (context, _) {
+            final value = _progress.value;
+            final percent = (value * 100).round();
+            final label = _stages.lastWhere((stage) => value >= stage.$1).$2;
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '$percent%',
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.green,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                  child: LinearProgressIndicator(
+                    value: value,
+                    minHeight: 8,
+                    color: AppColors.green,
+                    backgroundColor: AppColors.soft,
+                    semanticsLabel: 'Progres pindai struk',
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Biasanya 10–30 detik. Hasil bisa kamu cek dulu sebelum disimpan.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 13, color: AppColors.muted),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
 }
