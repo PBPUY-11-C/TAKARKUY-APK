@@ -32,8 +32,6 @@ class RecipeDetailProvider extends ChangeNotifier {
   String? actionError;
 
   RecipeDetail? get detail => _detail;
-  int get selectedServings => _detail?.servings ?? 2;
-
   String get _cacheKey => 'takarkuy.recipes.detail.$recipeCode';
 
   void clearActionError() => actionError = null;
@@ -163,7 +161,6 @@ class RecipeDetailProvider extends ChangeNotifier {
       steps: base.steps,
       sourceUrl: base.sourceUrl,
       favorite: base.favorite,
-      note: base.note,
     );
   }
 

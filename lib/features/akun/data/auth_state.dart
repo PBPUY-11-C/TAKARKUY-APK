@@ -159,12 +159,6 @@ class AuthState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void clearError() {
-    error = null;
-    fieldErrors = {};
-    notifyListeners();
-  }
-
   Future<void> restoreSession() async {
     if (isAuthenticated) return;
     final preferences = await _preferences();

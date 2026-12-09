@@ -104,13 +104,13 @@ void main() {
 
     provider.deleteWithUndo(provider.plans.first);
     expect(provider.plans.map((p) => p.id), ['b2']);
-    expect(server.requests.where((r) => r.method == 'POST'), isEmpty);
+    expect(server.requests.where((r) => r.method == 'DELETE'), isEmpty);
 
     await tester.pump(PlannerProvider.undoWindow);
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
 
-    final delete = server.requests.singleWhere((r) => r.method == 'POST');
-    expect(delete.url.path, '/api/planner/plans/${summaryJson['id']}/delete/');
+    final delete = server.requests.singleWhere((r) => r.method == 'DELETE');
+    expect(delete.url.path, '/api/planner/plans/${summaryJson['id']}/');
     expect(jsonDecode(delete.body), {'version': 1});
   });
 
@@ -125,7 +125,7 @@ void main() {
     await tester.pump(PlannerProvider.undoWindow * 2);
 
     expect(provider.plans.map((p) => p.id), [plan.id, 'b2']);
-    expect(server.requests.where((r) => r.method == 'POST'), isEmpty);
+    expect(server.requests.where((r) => r.method == 'DELETE'), isEmpty);
   });
 
   testWidgets('hapus yang ditolak server mengembalikan kartu dan memberi pesan', (tester) async {

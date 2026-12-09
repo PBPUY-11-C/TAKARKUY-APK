@@ -96,8 +96,8 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
         MaterialPageRoute(
           builder: (_) => RecipeDetailPage(
             recipeCode: code,
-            onFavoriteChanged: (recipeCode, fav, name) => provider
-                .syncFavoriteState(recipeCode, favorite: fav, recipeName: name),
+            onFavoriteChanged: (recipeCode, fav, _) =>
+                provider.syncFavoriteState(recipeCode, favorite: fav),
           ),
         ),
       );
@@ -176,13 +176,8 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
                         key: ValueKey<String>(selectedCode),
                         recipeCode: selectedCode,
                         embedded: true,
-                        onFavoriteChanged: (code, fav, name) =>
-                            provider.syncFavoriteState(
-                              code,
-                              favorite: fav,
-                              recipeName: name,
-                            ),
-                        onCooked: provider.loadHistory,
+                        onFavoriteChanged: (code, fav, _) =>
+                            provider.syncFavoriteState(code, favorite: fav),
                       ),
               ),
             ],
@@ -395,9 +390,7 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
         Expanded(
           child: TakarAnimatedSwitcher(
             child: KeyedSubtree(
-              key: ValueKey(
-                '$activeMeal|${provider.query.favoritesOnly}|${provider.query.guidanceOnly}',
-              ),
+              key: ValueKey('$activeMeal|${provider.query.favoritesOnly}'),
               child: AsyncStateView(
                 loading: provider.loading,
                 hasData: recipes.isNotEmpty,
@@ -473,16 +466,17 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
         ? StatusPillTone.neutral
         : stock.complete
         ? StatusPillTone.safe
-        : StatusPillTone.warn;
+        : StatusPillTone.danger;
     final IconData? icon = stock == null
         ? null
         : stock.complete
         ? Icons.check_circle
-        : Icons.add_circle;
+        : Icons.cancel;
     final visual = RecipeVisual(
       recipeName: recipe.name,
       mealType: recipe.mealType,
       apiPhoto: recipe.photo,
+      recipeCode: recipe.recipeCode,
       compact: true,
     );
     final price = recipe.cost == null

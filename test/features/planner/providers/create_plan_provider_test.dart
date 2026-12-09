@@ -84,12 +84,12 @@ void main() {
     final form = _Server().provider();
 
     for (var i = 0; i < 10; i++) {
-      form.changeDays(1);
+      form.setDays(form.days + 1);
       form.changeServings(1);
     }
     expect((form.days, form.servings), (7, 10));
     for (var i = 0; i < 12; i++) {
-      form.changeDays(-1);
+      form.setDays(form.days - 1);
       form.changeServings(-1);
     }
     expect((form.days, form.servings), (1, 1));

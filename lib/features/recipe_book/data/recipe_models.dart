@@ -103,12 +103,6 @@ class StockIngredientAmount {
 
   String get _gramsPayload => rawGrams ?? formatGrams(grams);
 
-  /// Payload yang dikirim ke `external_ingredients` pada `/api/recipes/cook/preview/` dan `/api/recipes/cook/`.
-  Map<String, dynamic> toExternalPayload() => {
-    'ingredient_code': ingredientCode,
-    'grams': _gramsPayload,
-  };
-
   Map<String, dynamic> toJson() => {
     'ingredient_code': ingredientCode,
     if (name != null) 'name': name,
@@ -384,8 +378,6 @@ class RecipeIngredient {
 
   bool get hasShortage => tracked && missingGrams > 0;
 
-  double get coveredGrams => (grams - missingGrams).clamp(0, grams);
-
   Map<String, dynamic> toJson() => {
     'ingredient_code': ingredientCode,
     'name': name,
@@ -426,26 +418,6 @@ class RecipeNutrition {
   };
 }
 
-/// Catatan pribadi pengguna pada sebuah resep (maksimal 2000 karakter).
-class RecipeNote {
-  const RecipeNote({required this.content, this.updatedAt});
-
-  factory RecipeNote.fromJson(Map<String, dynamic> json) => RecipeNote(
-    content: json['content'] as String? ?? '',
-    updatedAt: json['updated_at'] is String
-        ? DateTime.tryParse(json['updated_at'] as String)
-        : null,
-  );
-
-  final String content;
-  final DateTime? updatedAt;
-
-  Map<String, dynamic> toJson() => {
-    'content': content,
-    if (updatedAt != null) 'updated_at': updatedAt!.toIso8601String(),
-  };
-}
-
 /// Detail lengkap satu resep dari `GET /api/recipes/{code}/`.
 class RecipeDetail {
   const RecipeDetail({
@@ -463,7 +435,6 @@ class RecipeDetail {
     this.photo,
     this.cost,
     this.sourceUrl,
-    this.note,
   });
 
   factory RecipeDetail.fromJson(Map<String, dynamic> json) => RecipeDetail(
@@ -493,9 +464,6 @@ class RecipeDetail {
     ].where((step) => step.isNotEmpty).toList(),
     sourceUrl: json['source_url'] as String?,
     favorite: json['favorite'] as bool? ?? false,
-    note: json['note'] is Map
-        ? RecipeNote.fromJson(Map<String, dynamic>.from(json['note'] as Map))
-        : null,
   );
 
   final String recipeCode;
@@ -512,7 +480,6 @@ class RecipeDetail {
   final List<String> steps;
   final String? sourceUrl;
   final bool favorite;
-  final RecipeNote? note;
 
   String get mealLabel => mealTypeLabel(mealType);
 
@@ -520,11 +487,7 @@ class RecipeDetail {
   int get missingIngredientCount =>
       ingredients.where((item) => item.hasShortage).length;
 
-  RecipeDetail copyWith({
-    bool? favorite,
-    RecipeNote? note,
-    bool clearNote = false,
-  }) => RecipeDetail(
+  RecipeDetail copyWith({bool? favorite}) => RecipeDetail(
     recipeCode: recipeCode,
     name: name,
     mealType: mealType,
@@ -539,7 +502,6 @@ class RecipeDetail {
     steps: steps,
     sourceUrl: sourceUrl,
     favorite: favorite ?? this.favorite,
-    note: clearNote ? null : (note ?? this.note),
   );
 
   Map<String, dynamic> toJson() => {
@@ -557,7 +519,6 @@ class RecipeDetail {
     'steps': steps,
     'source_url': sourceUrl,
     'favorite': favorite,
-    'note': note?.toJson(),
   };
 }
 
@@ -568,6 +529,7 @@ class FavoriteRecipeItem {
     required this.name,
     required this.available,
     this.createdAt,
+    this.photo,
   });
 
   factory FavoriteRecipeItem.fromJson(Map<String, dynamic> json) =>
@@ -578,296 +540,22 @@ class FavoriteRecipeItem {
         createdAt: json['created_at'] is String
             ? DateTime.tryParse(json['created_at'] as String)
             : null,
+        photo: json['photo'] is Map
+            ? RecipePhoto.fromJson(Map<String, dynamic>.from(json['photo'] as Map))
+            : null,
       );
 
   final String recipeCode;
   final String name;
   final bool available;
   final DateTime? createdAt;
+  final RecipePhoto? photo;
 
   Map<String, dynamic> toJson() => {
     'recipe_code': recipeCode,
     'name': name,
     'available': available,
     if (createdAt != null) 'created_at': createdAt!.toIso8601String(),
-  };
-}
-
-/// Batch stok Pantry yang akan dipakai saat memasak.
-class CookAllocatedBatch {
-  const CookAllocatedBatch({
-    required this.id,
-    required this.name,
-    required this.quantity,
-    required this.unit,
-    required this.grams,
-    this.manual = false,
-  });
-
-  factory CookAllocatedBatch.fromJson(Map<String, dynamic> json) =>
-      CookAllocatedBatch(
-        id: _int(json['id']),
-        name: json['name'] as String? ?? '',
-        quantity: _double(json['quantity']),
-        unit: json['unit'] as String? ?? '',
-        grams: _double(json['grams']),
-        manual: json['manual'] as bool? ?? false,
-      );
-
-  final int id;
-  final String name;
-  final double quantity;
-  final String unit;
-  final double grams;
-  final bool manual;
-}
-
-/// Batch Pantry yang satuannya belum punya konversi gram otomatis sehingga perlu input manual.
-class CookManualBatch {
-  const CookManualBatch({
-    required this.batchId,
-    required this.version,
-    required this.name,
-    required this.quantity,
-    required this.unit,
-  });
-
-  factory CookManualBatch.fromJson(Map<String, dynamic> json) =>
-      CookManualBatch(
-        batchId: _int(json['batch_id']),
-        version: _int(json['version']),
-        name: json['name'] as String? ?? '',
-        quantity: _double(json['quantity']),
-        unit: json['unit'] as String? ?? '',
-      );
-
-  final int batchId;
-  final int version;
-  final String name;
-  final double quantity;
-  final String unit;
-}
-
-/// Hasil pratinjau pemakaian stok Pantry dari `POST /api/recipes/cook/preview/`.
-class CookPreview {
-  const CookPreview({
-    required this.name,
-    required this.ingredients,
-    required this.nutrition,
-    required this.complete,
-    this.externalIngredients = const [],
-    this.missing = const [],
-    this.batches = const [],
-    this.manualBatches = const [],
-  });
-
-  factory CookPreview.fromJson(Map<String, dynamic> json) {
-    final ingredientNames = <String, String>{};
-    final ingredients = [
-      for (final row in (json['ingredients'] as List? ?? const []))
-        RecipeIngredient.fromJson(Map<String, dynamic>.from(row as Map)),
-    ];
-    for (final item in ingredients) {
-      ingredientNames[item.ingredientCode] = item.name;
-    }
-    return CookPreview(
-      name: json['name'] as String? ?? '',
-      ingredients: ingredients,
-      nutrition: json['nutrition'] is Map
-          ? RecipeNutrition.fromJson(
-              Map<String, dynamic>.from(json['nutrition'] as Map),
-            )
-          : const RecipeNutrition(),
-      complete: json['complete'] as bool? ?? false,
-      externalIngredients: [
-        for (final row in (json['external_ingredients'] as List? ?? const []))
-          StockIngredientAmount.fromJson(Map<String, dynamic>.from(row as Map)),
-      ],
-      missing: [
-        for (final row in (json['missing'] as List? ?? const []))
-          () {
-            final parsed = StockIngredientAmount.fromJson(
-              Map<String, dynamic>.from(row as Map),
-            );
-            return StockIngredientAmount(
-              ingredientCode: parsed.ingredientCode,
-              name: parsed.name ?? ingredientNames[parsed.ingredientCode],
-              grams: parsed.grams,
-              rawGrams: parsed.rawGrams,
-              requiredGrams: parsed.requiredGrams,
-            );
-          }(),
-      ],
-      batches: [
-        for (final row in (json['batches'] as List? ?? const []))
-          CookAllocatedBatch.fromJson(Map<String, dynamic>.from(row as Map)),
-      ],
-      manualBatches: [
-        for (final row in (json['manual_batches'] as List? ?? const []))
-          CookManualBatch.fromJson(Map<String, dynamic>.from(row as Map)),
-      ],
-    );
-  }
-
-  final String name;
-  final List<RecipeIngredient> ingredients;
-  final RecipeNutrition nutrition;
-  final bool complete;
-  final List<StockIngredientAmount> externalIngredients;
-  final List<StockIngredientAmount> missing;
-  final List<CookAllocatedBatch> batches;
-  final List<CookManualBatch> manualBatches;
-}
-
-/// Hasil pencatatan "Sudah Masak" dari `POST /api/recipes/cook/`.
-class CookResult {
-  const CookResult({
-    required this.historyId,
-    required this.name,
-    this.consumedCount = 0,
-    this.externalIngredients = const [],
-  });
-
-  factory CookResult.fromJson(Map<String, dynamic> json) => CookResult(
-    historyId: _int(json['history_id']),
-    name: json['name'] as String? ?? '',
-    consumedCount: (json['consumed'] as List?)?.length ?? 0,
-    externalIngredients: [
-      for (final row in (json['external_ingredients'] as List? ?? const []))
-        StockIngredientAmount.fromJson(Map<String, dynamic>.from(row as Map)),
-    ],
-  );
-
-  final int historyId;
-  final String name;
-  final int consumedCount;
-  final List<StockIngredientAmount> externalIngredients;
-}
-
-/// Satu batch Pantry yang terpotong saat masak (`used_ingredients` di CookingHistorySerializer).
-class UsedIngredientRecord {
-  const UsedIngredientRecord({
-    required this.name,
-    required this.unit,
-    required this.grams,
-    required this.quantityBefore,
-    required this.quantityAfter,
-  });
-
-  factory UsedIngredientRecord.fromJson(Map<String, dynamic> json) =>
-      UsedIngredientRecord(
-        name: json['name'] as String? ?? '',
-        unit: json['unit'] as String? ?? '',
-        grams: _double(json['grams']),
-        quantityBefore: _double(json['quantity_before']),
-        quantityAfter: _double(json['quantity_after']),
-      );
-
-  final String name;
-  final String unit;
-  final double grams;
-  final double quantityBefore;
-  final double quantityAfter;
-
-  Map<String, dynamic> toJson() => {
-    'name': name,
-    'unit': unit,
-    'grams': grams,
-    'quantity_before': quantityBefore,
-    'quantity_after': quantityAfter,
-  };
-}
-
-/// Satu catatan riwayat memasak pada `GET /api/recipes/history/`.
-class CookingHistoryItem {
-  const CookingHistoryItem({
-    required this.id,
-    required this.recipeName,
-    required this.servings,
-    required this.cookedAt,
-    this.recipeCode,
-    this.plannedMeal,
-    this.usedIngredients = const [],
-    this.externalIngredients = const [],
-  });
-
-  factory CookingHistoryItem.fromJson(
-    Map<String, dynamic> json,
-  ) => CookingHistoryItem(
-    id: _int(json['id']),
-    recipeCode: json['recipe_code'] as String?,
-    recipeName: json['recipe_name'] as String? ?? '',
-    servings: _int(json['servings'], 1),
-    plannedMeal: _nullableInt(json['planned_meal']),
-    cookedAt:
-        DateTime.tryParse(json['cooked_at'] as String? ?? '') ??
-        DateTime.fromMillisecondsSinceEpoch(0),
-    usedIngredients: [
-      for (final row in (json['used_ingredients'] as List? ?? const []))
-        UsedIngredientRecord.fromJson(Map<String, dynamic>.from(row as Map)),
-    ],
-    externalIngredients: [
-      for (final row in (json['external_ingredients'] as List? ?? const []))
-        StockIngredientAmount.fromJson(Map<String, dynamic>.from(row as Map)),
-    ],
-  );
-
-  final int id;
-  final String? recipeCode;
-  final String recipeName;
-  final int servings;
-  final int? plannedMeal;
-  final DateTime cookedAt;
-  final List<UsedIngredientRecord> usedIngredients;
-  final List<StockIngredientAmount> externalIngredients;
-
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'recipe_code': recipeCode,
-    'recipe_name': recipeName,
-    'servings': servings,
-    'planned_meal': plannedMeal,
-    'cooked_at': cookedAt.toIso8601String(),
-    'used_ingredients': [for (final item in usedIngredients) item.toJson()],
-    'external_ingredients': [
-      for (final item in externalIngredients) item.toJson(),
-    ],
-  };
-}
-
-/// Halaman daftar riwayat memasak dari `GET /api/recipes/history/`.
-class CookingHistoryPage {
-  const CookingHistoryPage({
-    required this.count,
-    required this.page,
-    required this.hasNext,
-    required this.weekCount,
-    required this.results,
-  });
-
-  factory CookingHistoryPage.fromJson(Map<String, dynamic> json) =>
-      CookingHistoryPage(
-        count: _int(json['count']),
-        page: _int(json['page'], 1),
-        hasNext: json['has_next'] as bool? ?? false,
-        weekCount: _int(json['week_count']),
-        results: [
-          for (final row in (json['results'] as List? ?? const []))
-            CookingHistoryItem.fromJson(Map<String, dynamic>.from(row as Map)),
-        ],
-      );
-
-  final int count;
-  final int page;
-  final bool hasNext;
-  final int weekCount;
-  final List<CookingHistoryItem> results;
-
-  Map<String, dynamic> toJson() => {
-    'count': count,
-    'page': page,
-    'has_next': hasNext,
-    'week_count': weekCount,
-    'results': [for (final item in results) item.toJson()],
+    if (photo != null) 'photo': photo!.toJson(),
   };
 }

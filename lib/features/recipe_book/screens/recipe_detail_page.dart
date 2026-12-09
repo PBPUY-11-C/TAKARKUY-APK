@@ -23,18 +23,12 @@ class RecipeDetailPage extends StatelessWidget {
     required this.recipeCode,
     this.embedded = false,
     this.onFavoriteChanged,
-    this.onOpenCookTracker,
-    this.onCooked,
   });
 
   final String recipeCode;
   final bool embedded;
   final void Function(String code, bool favorite, String name)?
   onFavoriteChanged;
-  final ValueChanged<RecipeDetail>? onOpenCookTracker;
-
-  /// Dipanggil setelah "Sudah Masak" tercatat (mis. agar daftar memuat ulang riwayat).
-  final VoidCallback? onCooked;
 
   @override
   Widget build(BuildContext context) {
@@ -44,25 +38,15 @@ class RecipeDetailPage extends StatelessWidget {
         recipeCode: recipeCode,
         onFavoriteChanged: onFavoriteChanged,
       )..load(),
-      child: _RecipeDetailView(
-        embedded: embedded,
-        onOpenCookTracker: onOpenCookTracker,
-        onCooked: onCooked,
-      ),
+      child: _RecipeDetailView(embedded: embedded),
     );
   }
 }
 
 class _RecipeDetailView extends StatelessWidget {
-  const _RecipeDetailView({
-    required this.embedded,
-    this.onOpenCookTracker,
-    this.onCooked,
-  });
+  const _RecipeDetailView({required this.embedded});
 
   final bool embedded;
-  final ValueChanged<RecipeDetail>? onOpenCookTracker;
-  final VoidCallback? onCooked;
 
   @override
   Widget build(BuildContext context) {
@@ -150,6 +134,7 @@ class _Hero extends StatelessWidget {
               recipeName: detail.name,
               mealType: detail.mealType,
               apiPhoto: detail.photo,
+              recipeCode: detail.recipeCode,
             ),
           ),
           Positioned(
@@ -320,8 +305,8 @@ class _DetailBody extends StatelessWidget {
                   )
                 : StatusPill(
                     label: 'Kurang $missing bahan',
-                    tone: StatusPillTone.warn,
-                    icon: Icons.add_circle,
+                    tone: StatusPillTone.danger,
+                    icon: Icons.cancel,
                   ),
             if (calories != null)
               StatusPill(
@@ -634,9 +619,10 @@ class _IngredientRow extends StatelessWidget {
         ? 'Kurang ${formatAmount(item.missingGrams)} g di Pantry'
         : 'Tersedia di Pantry';
 
+    // Bumbu dapur pokok dianggap sudah ada di dapur, jadi ikut bertanda centang.
     final (icon, color) = item.hasShortage
-        ? (Icons.add_circle, AppColors.warn)
-        : item.tracked
+        ? (Icons.cancel, AppColors.danger)
+        : item.tracked || item.commonStaple
         ? (Icons.check_circle, AppColors.green)
         : (Icons.circle_outlined, AppColors.muted);
 

@@ -60,6 +60,18 @@ class ApiClient {
   Future<dynamic> post(String path, Map<String, dynamic> body) =>
       _send('POST', path, body: body);
 
+  /// Mengganti seluruh resource (mis. isi resep pribadi).
+  Future<dynamic> put(String path, [Map<String, dynamic>? body]) =>
+      _send('PUT', path, body: body);
+
+  /// Mengubah sebagian field resource (mis. stok Pantry, profil, preferensi).
+  Future<dynamic> patch(String path, Map<String, dynamic> body) =>
+      _send('PATCH', path, body: body);
+
+  /// Menghapus resource; body opsional untuk `version`/`operation_key`.
+  Future<dynamic> delete(String path, [Map<String, dynamic>? body]) =>
+      _send('DELETE', path, body: body);
+
   /// Unggah satu berkas `multipart/form-data`, mis. foto struk untuk OCR Pantry.
   Future<dynamic> postMultipart(
     String path, {

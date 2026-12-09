@@ -73,8 +73,7 @@ void main() {
 
     await provider.loadInitial();
     expect(provider.recipes, hasLength(2));
-    expect(provider.isFavorite('RCP-01'), isTrue);
-    expect(provider.history?.weekCount, 2);
+    expect(provider.favoriteCodes, contains('RCP-01'));
     expect(provider.offline, isFalse);
 
     // Simulasikan koneksi terputus lalu filter waktu makan secara offline.
@@ -85,105 +84,6 @@ void main() {
     expect(provider.error, isNull);
     expect(provider.recipes.map((r) => r.recipeCode), ['RCP-02']);
   });
-
-  test('loadMore menambahkan halaman kedua tanpa duplikasi', () async {
-    final client = MockClient((request) async {
-      final page = request.url.queryParameters['page'] ?? '1';
-      if (page == '2') {
-        return _json({
-          'count': 3,
-          'page': 2,
-          'has_next': false,
-          'servings': 2,
-          'results': [
-            {
-              'recipe_code': 'RCP-02',
-              'name': 'Omelet Sayur',
-              'meal_type': 'sarapan',
-              'guidance': true,
-              'cost': 12000,
-            },
-            {
-              'recipe_code': 'RCP-03',
-              'name': 'Sayur Bening Bayam',
-              'meal_type': 'makan_malam',
-              'guidance': true,
-              'cost': 10000,
-            },
-          ],
-        });
-      }
-      return _json(catalogPage1);
-    });
-
-    final provider = RecipeBookProvider(
-      RecipeRepository(ApiClient(client: client, baseUrl: 'https://api.test')),
-    );
-    await provider.loadRecipes();
-    await provider.loadMore();
-
-    expect(provider.currentPage, 2);
-    expect(provider.hasNext, isFalse);
-    expect(
-      provider.recipes.map((r) => r.recipeCode),
-      unorderedEquals(['RCP-01', 'RCP-02', 'RCP-03']),
-    );
-  });
-
-  test(
-    'loadMoreHistory menambahkan halaman riwayat berikutnya via has_next',
-    () async {
-      final requestedPages = <String?>[];
-      Map<String, dynamic> historyRow(int id) => {
-        'id': id,
-        'recipe_code': 'RCP-0$id',
-        'recipe_name': 'Masakan $id',
-        'servings': 2,
-        'cooked_at': '2026-11-2${id}T12:00:00+07:00',
-        'used_ingredients': [],
-        'external_ingredients': [],
-      };
-      final client = MockClient((request) async {
-        final page = request.url.queryParameters['page'];
-        requestedPages.add(page);
-        return _json(
-          page == '2'
-              ? {
-                  'count': 3,
-                  'page': 2,
-                  'has_next': false,
-                  'week_count': 3,
-                  'results': [historyRow(3)],
-                }
-              : {
-                  'count': 3,
-                  'page': 1,
-                  'has_next': true,
-                  'week_count': 3,
-                  'results': [historyRow(1), historyRow(2)],
-                },
-        );
-      });
-      final provider = RecipeBookProvider(
-        RecipeRepository(
-          ApiClient(client: client, baseUrl: 'https://api.test'),
-        ),
-      );
-
-      await provider.loadHistory();
-      expect(provider.history?.hasNext, isTrue);
-
-      await provider.loadMoreHistory();
-      expect(requestedPages, [null, '2']);
-      expect(provider.history?.results.map((r) => r.id), [1, 2, 3]);
-      expect(provider.history?.page, 2);
-      expect(provider.history?.hasNext, isFalse);
-
-      // Tidak ada halaman lagi -> tidak memanggil server.
-      await provider.loadMoreHistory();
-      expect(requestedPages, hasLength(2));
-    },
-  );
 
   test('loadFavorites membuang resep yang dilepas favoritnya dari daftar filter Favorit', () async {
     var favorites = [

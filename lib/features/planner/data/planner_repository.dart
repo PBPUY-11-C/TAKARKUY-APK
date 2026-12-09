@@ -39,5 +39,5 @@ class PlannerRepository {
   }
 
   Future<void> delete(String id, {required int version}) =>
-      _api.post('$_base$id/delete/', {'version': version});
+      _api.delete('$_base$id/', {'version': version});
 }

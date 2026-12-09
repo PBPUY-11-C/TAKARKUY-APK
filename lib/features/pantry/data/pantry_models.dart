@@ -233,7 +233,7 @@ class PantryItem {
     if (ingredientCode != null) 'ingredient_code': ingredientCode,
   };
 
-  /// Body `.../update/` berisi hanya field yang berbeda dari [before]; server memakai nilai lama untuk sisanya.
+  /// Body `PATCH /api/pantry/items/<id>/` berisi hanya field yang berbeda dari [before]; server memakai nilai lama untuk sisanya.
   Map<String, dynamic> updateBody(PantryItem before) {
     final body = <String, dynamic>{};
     if (name != before.name) body['name'] = name;
@@ -261,7 +261,7 @@ class PantryItem {
     return body;
   }
 
-  /// Menggabungkan balasan `.../update/` ke item ini.
+  /// Menggabungkan balasan `PATCH /api/pantry/items/<id>/` ke item ini.
   PantryItem withSaved(Map<String, dynamic> res) => PantryItem(
     id: id,
     name: name,
@@ -322,8 +322,6 @@ class PantryItem {
   }
 
   /// "Jumlah: 620 gram (g)"
-  String get quantityLabel => 'Jumlah: $shortQuantityLabel';
-
   /// Selisih hari kalender (null jika tanggal belum diketahui).
   int? daysLeft(DateTime today) {
     final d = expiresOn;

@@ -36,7 +36,7 @@ const _bihun = {
   'version': 3,
 };
 
-/// Balasan `.../update/` persis seperti UpdateItemResponseSerializer.
+/// Balasan `PATCH /api/pantry/items/<id>/` (bentuk sama dengan respons update web).
 Map<String, dynamic> _saved({int version = 2, String expires = '2026-12-01'}) => {
   'saved': true,
   'version': version,
@@ -158,7 +158,8 @@ void main() {
     );
 
     expect(ok, isTrue);
-    expect(server.requests.last.url.path, '/api/pantry/items/1/update/');
+    expect(server.requests.last.method, 'PATCH');
+    expect(server.requests.last.url.path, '/api/pantry/items/1/');
     expect(server.lastBody, {
       'version': 1,
       'operation_key': matches(_uuid),
@@ -268,7 +269,8 @@ void main() {
     expect(provider.items.map((e) => e.name), ['Bihun']);
 
     await Future<void>.delayed(const Duration(milliseconds: 50));
-    expect(server.requests.last.url.path, '/api/pantry/items/1/delete/');
+    expect(server.requests.last.method, 'DELETE');
+    expect(server.requests.last.url.path, '/api/pantry/items/1/');
     expect(server.lastBody, {'version': 1, 'operation_key': matches(_uuid)});
   });
 
