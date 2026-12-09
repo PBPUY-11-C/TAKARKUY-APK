@@ -57,8 +57,11 @@ class ApiClient {
 
   Future<dynamic> get(String path) => _send('GET', path);
 
-  Future<dynamic> post(String path, Map<String, dynamic> body) =>
-      _send('POST', path, body: body);
+  Future<dynamic> post(
+    String path,
+    Map<String, dynamic> body, {
+    Duration? requestTimeout,
+  }) => _send('POST', path, body: body, requestTimeout: requestTimeout);
 
   /// Mengganti seluruh resource (mis. isi resep pribadi).
   Future<dynamic> put(String path, [Map<String, dynamic>? body]) =>
@@ -114,6 +117,7 @@ class ApiClient {
     String method,
     String path, {
     Map<String, dynamic>? body,
+    Duration? requestTimeout,
   }) {
     final request = http.Request(method, Uri.parse('$_baseUrl$path'))
       ..headers.addAll(_headers());
@@ -121,7 +125,7 @@ class ApiClient {
       request.headers['Content-Type'] = 'application/json';
       request.body = jsonEncode(body);
     }
-    return _execute(path, request);
+    return _execute(path, request, requestTimeout: requestTimeout);
   }
 
   Map<String, String> _headers() {

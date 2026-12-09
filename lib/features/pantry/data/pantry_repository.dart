@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/utils/operation_key.dart';
 
@@ -20,9 +22,25 @@ class PantryRepository {
     ];
   }
 
+  // Server bisa tetap menyimpan walau aplikasi sudah timeout; kirim ulang isi yang sama memakai
+  // kunci yang sama agar server mengembalikan hasil lama, bukan menambah bahan dobel.
+  static String? _pendingPayload;
+  static String? _pendingKey;
+
   /// Menambah 1–30 bahan (`{source, items: [...]}`) secara idempoten dengan `operation_key`.
-  Future<void> create(Map<String, dynamic> payload) =>
-      _api.post(_base, {...payload, 'operation_key': newOperationKey()});
+  Future<void> create(Map<String, dynamic> payload) async {
+    final body = jsonEncode(payload);
+    if (body != _pendingPayload) {
+      _pendingPayload = body;
+      _pendingKey = newOperationKey();
+    }
+    // Simpan bisa menunggu perkiraan umur simpan dari AI di server, jadi batasnya lebih longgar.
+    await _api.post(_base, {
+      ...payload,
+      'operation_key': _pendingKey,
+    }, requestTimeout: const Duration(seconds: 90));
+    _pendingPayload = _pendingKey = null;
+  }
 
   /// Mengubah bahan. Hanya field yang berbeda dari [before] yang dikirim; tanpa perubahan, tidak ada request.
   /// Balasan server (version baru dkk.) digabung ke [item].

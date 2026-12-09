@@ -941,15 +941,10 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
 
   Widget _buildRowCard(int index) {
     final row = _rows[index];
-    final needsAiReview = row.method == 'ai_foto_perlu_periksa';
     return StaggeredFadeSlide(
       index: index,
       child: TakarCard(
-        borderColor: row.error != null
-            ? AppColors.danger
-            : needsAiReview
-            ? AppColors.warn
-            : AppColors.border,
+        borderColor: row.error != null ? AppColors.danger : AppColors.border,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -1060,17 +1055,6 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
               ),
             ],
           ),
-          if (needsAiReview) ...[
-            const SizedBox(height: 8),
-            Text(
-              'Dibaca AI dari “${row.originalName}”. Periksa lagi.',
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: AppColors.warn,
-              ),
-            ),
-          ],
           if (row.error != null) ...[
             const SizedBox(height: 8),
             Text(
