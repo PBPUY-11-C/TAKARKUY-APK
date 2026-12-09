@@ -86,6 +86,8 @@ class PantryRepository {
       bytes: bytes,
       filename: filename,
       contentType: contentType,
+      // OCR AI lewat GATER bisa 5–60 dtk karena antrean; server memberi batas 90 dtk.
+      requestTimeout: const Duration(seconds: 100),
     );
     final rows = data is Map && data['items'] is List
         ? data['items'] as List
