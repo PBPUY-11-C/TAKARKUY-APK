@@ -418,26 +418,6 @@ class RecipeNutrition {
   };
 }
 
-/// Catatan pribadi pengguna pada sebuah resep (maksimal 2000 karakter).
-class RecipeNote {
-  const RecipeNote({required this.content, this.updatedAt});
-
-  factory RecipeNote.fromJson(Map<String, dynamic> json) => RecipeNote(
-    content: json['content'] as String? ?? '',
-    updatedAt: json['updated_at'] is String
-        ? DateTime.tryParse(json['updated_at'] as String)
-        : null,
-  );
-
-  final String content;
-  final DateTime? updatedAt;
-
-  Map<String, dynamic> toJson() => {
-    'content': content,
-    if (updatedAt != null) 'updated_at': updatedAt!.toIso8601String(),
-  };
-}
-
 /// Detail lengkap satu resep dari `GET /api/recipes/{code}/`.
 class RecipeDetail {
   const RecipeDetail({
@@ -455,7 +435,6 @@ class RecipeDetail {
     this.photo,
     this.cost,
     this.sourceUrl,
-    this.note,
   });
 
   factory RecipeDetail.fromJson(Map<String, dynamic> json) => RecipeDetail(
@@ -485,9 +464,6 @@ class RecipeDetail {
     ].where((step) => step.isNotEmpty).toList(),
     sourceUrl: json['source_url'] as String?,
     favorite: json['favorite'] as bool? ?? false,
-    note: json['note'] is Map
-        ? RecipeNote.fromJson(Map<String, dynamic>.from(json['note'] as Map))
-        : null,
   );
 
   final String recipeCode;
@@ -504,7 +480,6 @@ class RecipeDetail {
   final List<String> steps;
   final String? sourceUrl;
   final bool favorite;
-  final RecipeNote? note;
 
   String get mealLabel => mealTypeLabel(mealType);
 
@@ -512,11 +487,7 @@ class RecipeDetail {
   int get missingIngredientCount =>
       ingredients.where((item) => item.hasShortage).length;
 
-  RecipeDetail copyWith({
-    bool? favorite,
-    RecipeNote? note,
-    bool clearNote = false,
-  }) => RecipeDetail(
+  RecipeDetail copyWith({bool? favorite}) => RecipeDetail(
     recipeCode: recipeCode,
     name: name,
     mealType: mealType,
@@ -531,7 +502,6 @@ class RecipeDetail {
     steps: steps,
     sourceUrl: sourceUrl,
     favorite: favorite ?? this.favorite,
-    note: clearNote ? null : (note ?? this.note),
   );
 
   Map<String, dynamic> toJson() => {
@@ -549,7 +519,6 @@ class RecipeDetail {
     'steps': steps,
     'source_url': sourceUrl,
     'favorite': favorite,
-    'note': note?.toJson(),
   };
 }
 
