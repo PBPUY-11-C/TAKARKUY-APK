@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/router/app_navigation.dart';
@@ -737,8 +738,45 @@ class _ShoppingTabState extends State<_ShoppingTab> {
   final Set<String> _checked = {};
   final Set<String> _expanded = {};
 
-  String _grams(num quantity) =>
-      quantity % 1 == 0 ? '${quantity.toInt()} g' : '${quantity.toStringAsFixed(1)} g';
+  // Centang disimpan di HP: tab dan halaman ini dibangun ulang setiap kali dibuka.
+  // Draft yang diganti memakai id lama dengan versi baru, jadi centang lama tidak boleh ikut.
+  static String _keyOf(PlanSummary plan) =>
+      'takarkuy.planner.checked.${plan.id}${plan.isDraft ? '.${plan.version}' : ''}';
+  String get _storageKey => _keyOf(widget.plan.summary);
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreChecked();
+  }
+
+  @override
+  void didUpdateWidget(_ShoppingTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Menyimpan draft menghasilkan rencana dengan id baru; centangnya ikut dibawa.
+    if (_keyOf(oldWidget.plan.summary) != _storageKey) _storeChecked();
+  }
+
+  Future<void> _restoreChecked() async {
+    final saved = (await SharedPreferences.getInstance()).getStringList(_storageKey);
+    if (saved != null && mounted) setState(() => _checked.addAll(saved));
+  }
+
+  Future<void> _toggle(String key) async {
+    setState(() {
+      if (!_checked.remove(key)) _checked.add(key);
+    });
+    await _storeChecked();
+  }
+
+  Future<void> _storeChecked() async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setStringList(_storageKey, _checked.toList());
+  }
+
+  String _grams(num quantity) => quantity == 0
+      ? '< 1 g' // server membulatkan ke gram terdekat
+      : quantity % 1 == 0 ? '${quantity.toInt()} g' : '${quantity.toStringAsFixed(1)} g';
 
   @override
   Widget build(BuildContext context) {
@@ -836,15 +874,9 @@ class _ShoppingTabState extends State<_ShoppingTab> {
                                             '${group.name}:${group.items[i].name}',
                                           ),
                                       inPantry: group.items[i].netCost == 0,
-                                      onToggle: () {
-                                        final key =
-                                            '${group.name}:${group.items[i].name}';
-                                        setState(() {
-                                          if (!_checked.remove(key)) {
-                                            _checked.add(key);
-                                          }
-                                        });
-                                      },
+                                      onToggle: () => _toggle(
+                                        '${group.name}:${group.items[i].name}',
+                                      ),
                                     ),
                                   ],
                                 ],

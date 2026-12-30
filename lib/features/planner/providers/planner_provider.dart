@@ -55,7 +55,11 @@ class PlannerProvider extends ChangeNotifier {
       _notify();
     }
     try {
-      _plans = await _repo.list();
+      _plans = [
+        for (final plan in await _repo.list())
+          // Sudah dihapus di layar, tetapi belum (selesai) dihapus di server.
+          if (!_pending.containsKey(plan.id)) plan,
+      ];
       offline = false;
       error = null;
       await _writeCache();
@@ -92,8 +96,9 @@ class PlannerProvider extends ChangeNotifier {
   }
 
   void undoDelete(String id) {
-    final pending = _pending.remove(id);
-    if (pending == null) return;
+    final pending = _pending[id];
+    if (pending == null || !pending.timer.isActive) return;
+    _pending.remove(id);
     pending.timer.cancel();
     _restore(pending.plan, pending.index);
     _notify();
@@ -102,12 +107,14 @@ class PlannerProvider extends ChangeNotifier {
   void clearActionError() => actionError = null;
 
   Future<void> _commitDelete(String id) async {
-    final pending = _pending.remove(id);
+    final pending = _pending[id];
     if (pending == null) return;
     try {
       await _repo.delete(pending.plan.id, version: pending.plan.version);
+      _pending.remove(id);
       await _writeCache();
     } on ApiException catch (e) {
+      _pending.remove(id);
       _restore(pending.plan, pending.index);
       actionError = e.message;
       _notify();
@@ -133,8 +140,9 @@ class PlannerProvider extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     // Hapus yang masih menunggu tetap dikirim agar tidak hilang saat halaman ditutup.
-    for (final id in _pending.keys.toList()) {
-      _pending[id]!.timer.cancel();
+    for (final MapEntry(key: id, value: pending) in _pending.entries.toList()) {
+      if (!pending.timer.isActive) continue; // sedang dikirim
+      pending.timer.cancel();
       _commitDelete(id);
     }
     super.dispose();

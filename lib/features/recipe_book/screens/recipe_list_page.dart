@@ -66,10 +66,17 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
     if (_wasVisible == false && visible) {
       final provider = context.read<RecipeBookProvider>();
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
+        if (!mounted) return;
+        // Tanpa alasan memuat ulang, daftar (halaman, urutan, posisi) dibiarkan seperti saat ditinggal.
+        final query = provider.query;
+        if (query.stock != null ||
+            query.favoritesOnly ||
+            provider.offline ||
+            provider.error != null ||
+            provider.recipes.isEmpty) {
           provider.loadRecipes();
-          provider.loadFavorites();
         }
+        provider.loadFavorites();
       });
     }
     _wasVisible = visible;

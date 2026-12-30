@@ -200,8 +200,13 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
 
   Future<void> _save() async {
     if (_saving || _conflict) return;
+    if (_fieldErrors.isNotEmpty) {
+      // forceErrorText lama masih menempel sampai frame berikutnya dan membuat validate() gagal diam-diam.
+      setState(() => _fieldErrors = {});
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted || _saving) return;
+    }
     setState(() {
-      _fieldErrors = {};
       if (_changingPassword) _passwordSubmitted = true;
     });
     if (_setting == AccountSetting.preferences) {

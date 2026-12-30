@@ -153,7 +153,8 @@ class ApiClient {
         'Koneksimu lagi lambat. Cek internetmu, lalu coba lagi.',
         code: 'network',
       );
-    } on http.ClientException {
+    } on Exception {
+      // Bukan hanya ClientException: gagal TLS (jam HP salah, wifi berportal) lolos dari package:http.
       throw const ApiException(
         'Gagal terhubung. Cek koneksi internetmu, ya.',
         code: 'network',
@@ -195,8 +196,11 @@ class ApiClient {
           _seconds(response.headers['retry-after']),
       rawData: data is Map ? map : null,
     );
+    // Balasan untuk token lama (baru ganti sandi/akun) tidak boleh mengeluarkan sesi yang baru.
+    final usedToken = request.headers['Authorization'];
     if ((code == 'not_authenticated' || response.statusCode == 401) &&
-        !_authPaths.contains(path)) {
+        !_authPaths.contains(path) &&
+        usedToken == _headers()['Authorization']) {
       onUnauthenticated?.call();
     }
     throw exception;

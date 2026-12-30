@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -68,7 +69,12 @@ class _MarketLocatorViewState extends State<_MarketLocatorView> {
     final launcher =
         widget.launchExternalUrl ??
         ((u) => launchUrl(u, mode: LaunchMode.externalApplication));
-    final opened = await launcher(uri);
+    var opened = false;
+    try {
+      opened = await launcher(uri);
+    } on PlatformException {
+      // Android melempar ACTIVITY_NOT_FOUND bila tidak ada aplikasi yang bisa membuka tautan.
+    }
     if (!opened && mounted) {
       showAppSnackBar(context, 'Aplikasi peta gagal dibuka.', error: true);
     }

@@ -37,12 +37,17 @@ const profile = {
 };
 
 /// Halaman Akun dengan AuthState nyata; [requests] mencatat setiap path yang dipanggil.
-Future<void> pumpProfile(WidgetTester tester, List<String> requests) async {
+Future<void> pumpProfile(
+  WidgetTester tester,
+  List<String> requests, {
+  bool Function()? failing,
+}) async {
   SharedPreferences.setMockInitialValues({});
   final api = ApiClient(
     baseUrl: 'http://localhost:8000',
     client: MockClient((request) async {
       requests.add(request.url.path);
+      if (failing?.call() ?? false) return http.Response('{}', 500);
       return http.Response(jsonEncode(profile), 200);
     }),
   );
@@ -214,5 +219,16 @@ void main() {
       await tester.pumpAndSettle();
     }
     expect(requests.where((path) => path.contains('delete')), isEmpty);
+  });
+
+  testWidgets('muat ulang gagal: profil dan tombol Keluar tetap ada', (tester) async {
+    var fail = false;
+    await pumpProfile(tester, [], failing: () => fail);
+    fail = true;
+    final context = tester.element(find.byType(AccountProfilePage));
+    await tester.runAsync(context.read<AuthState>().loadProfile);
+    await tester.pumpAndSettle();
+    expect(find.text('Attar Rais'), findsWidgets);
+    expect(find.text('Coba lagi'), findsNothing);
   });
 }

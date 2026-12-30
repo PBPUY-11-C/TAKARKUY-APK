@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -199,10 +200,61 @@ void main() {
       expect(provider.error, isNull);
       expect(provider.summary, isNotNull);
       expect(provider.recommendedRecipes, isEmpty);
+      expect(provider.recommendationsError, 'Gagal');
+    });
+
+    test('ringkasan tampil tanpa menunggu saran resep', () async {
+      final gate = Completer<http.Response>();
+      final client = MockClient(
+        (request) => request.url.path == '/api/dashboard/summary/'
+            ? Future.value(_json(_sampleSummary()))
+            : gate.future,
+      );
+      final provider = DashboardProvider(
+        DashboardRepository(ApiClient(client: client, baseUrl: 'https://api.test')),
+      );
+
+      final loading = provider.load();
+      await pumpEventQueue();
+      expect(provider.loading, isFalse);
+      expect(provider.summary, isNotNull);
+      expect(provider.recommendationsLoading, isTrue);
+
+      gate.complete(_json({'error': 'Gagal'}, 500));
+      await loading;
+      expect(provider.recommendationsLoading, isFalse);
     });
   });
 
   group('DashboardScreen', () {
+    testWidgets('saran resep gagal: pesan dan Coba Lagi yang memuat ulang', (tester) async {
+      tester.view.physicalSize = const Size(1170, 6000);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      var fail = true;
+      final client = MockClient((request) async {
+        if (request.url.path == '/api/dashboard/summary/') return _json(_sampleSummary());
+        if (fail) return _json({'error': 'Resep gagal dimuat.'}, 500);
+        return request.url.path == '/api/recipes/' ? _json(_sampleRecipes(request)) : _json([]);
+      });
+      final api = ApiClient(client: client, baseUrl: 'https://api.test')..token = 'abc';
+      await tester.pumpWidget(
+        ChangeNotifierProvider(
+          create: (_) => AuthState(api, username: 'budi', token: 'abc'),
+          child: MaterialApp(home: DashboardScreen(repository: DashboardRepository(api))),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Resep gagal dimuat.'), findsOneWidget);
+
+      fail = false;
+      await tester.ensureVisible(find.text('Coba Lagi'));
+      await tester.tap(find.text('Coba Lagi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Resep gagal dimuat.'), findsNothing);
+      expect(find.text('Sup Bayam'), findsWidgets);
+    });
+
     testWidgets('menampilkan data nyata dari API tanpa BottomNavigationBar lokal', (
       tester,
     ) async {

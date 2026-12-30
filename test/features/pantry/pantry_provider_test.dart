@@ -320,4 +320,35 @@ void main() {
     expect(items.single.unit, 'papan');
     expect(items.single.ingredientCode, 'TEMPE');
   });
+
+  test('bahan yang sedang dihapus tidak muncul lagi saat daftar dimuat ulang', () async {
+    final server = _Server()..reply = (_) => _json([_ayam, _bihun]);
+    final provider = server.provider();
+    await provider.load();
+
+    provider.deleteWithUndo(provider.items.first);
+    await provider.load(); // server masih mengirim bahan itu
+
+    expect(provider.items.map((e) => e.name), ['Bihun']);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(server.requests.where((r) => r.method == 'DELETE'), hasLength(1));
+  });
+
+  test('Urungkan yang terlambat tidak menampilkan bahan yang sudah dihapus server', () async {
+    final server = _Server()..reply = (_) => _json([_ayam, _bihun]);
+    final provider = server.provider();
+    await provider.load();
+    server.reply = (_) => _json({'deleted': true});
+    provider.deleteWithUndo(provider.items.first);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    provider.undoDelete('1');
+
+    expect(provider.items.map((e) => e.name), ['Bihun']);
+  });
+
+  test('jumlah di atas batas server ditolak di form', () {
+    expect(PantryValidation.validateQuantity('99999999', allowZero: false), isNull);
+    expect(PantryValidation.validateQuantity('100000000', allowZero: false), contains('maksimal'));
+  });
 }

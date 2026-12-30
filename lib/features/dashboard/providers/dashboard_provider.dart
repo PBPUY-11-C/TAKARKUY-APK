@@ -19,6 +19,11 @@ class DashboardProvider extends ChangeNotifier {
   List<RecipeSummary> recommendedRecipes = const [];
   bool loading = false;
   String? error;
+
+  bool recommendationsLoading = false;
+
+  /// Terisi bila rekomendasi gagal dimuat dan belum ada yang bisa ditampilkan.
+  String? recommendationsError;
   bool _disposed = false;
 
   bool get hasData => summary != null;
@@ -29,16 +34,11 @@ class DashboardProvider extends ChangeNotifier {
       error = null;
       _notify();
     }
+    // Diminta bersamaan, tetapi ringkasan tampil tanpa menunggu rekomendasi.
+    final recommendations = loadRecommendations();
     try {
-      // Diminta bersamaan dengan ringkasan; ignore() karena tidak ditunggu bila ringkasan gagal.
-      final recommendations = (
-        _optional(_repo.fetchPantryMatches()),
-        _optional(_repo.fetchCatalogRecipes()),
-      ).wait..ignore();
       summary = await _repo.fetchSummary();
       error = null;
-      final (matches, catalog) = await recommendations;
-      recommendedRecipes = _pickRandomUnique(matches, catalog);
     } on ApiException catch (e) {
       if (!silent || !hasData) {
         error = e.message;
@@ -47,18 +47,38 @@ class DashboardProvider extends ChangeNotifier {
       loading = false;
       _notify();
     }
+    await recommendations;
   }
 
-  /// Rekomendasi hanya pelengkap: kegagalannya dicatat di log, beranda tetap tampil.
-  static Future<List<RecipeSummary>> _optional(
-    Future<List<RecipeSummary>> request,
-  ) async {
-    try {
-      return await request;
-    } on ApiException catch (e) {
-      debugPrint('Rekomendasi resep gagal dimuat (${e.code}): ${e.message}');
-      return const [];
+  /// Rekomendasi hanya pelengkap: salah satu sumber boleh gagal, dan beranda tetap tampil.
+  Future<void> loadRecommendations() async {
+    recommendationsLoading = true;
+    recommendationsError = null;
+    _notify();
+    String? failure;
+    Future<List<RecipeSummary>> optional(
+      Future<List<RecipeSummary>> request,
+    ) async {
+      try {
+        return await request;
+      } on ApiException catch (e) {
+        failure = e.message;
+        return const [];
+      }
     }
+
+    final (matches, catalog) = await (
+      optional(_repo.fetchPantryMatches()),
+      optional(_repo.fetchCatalogRecipes()),
+    ).wait;
+    final picked = _pickRandomUnique(matches, catalog);
+    if (picked.isNotEmpty || failure == null) {
+      recommendedRecipes = picked;
+    } else if (recommendedRecipes.isEmpty) {
+      recommendationsError = failure;
+    }
+    recommendationsLoading = false;
+    _notify();
   }
 
   /// [matches] tetap di depan sesuai urutan kecocokan; [catalog] diacak tanpa resep ganda.

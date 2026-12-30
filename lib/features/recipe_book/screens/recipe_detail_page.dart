@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -310,7 +312,8 @@ class _DetailBody extends StatelessWidget {
                   ),
             if (calories != null)
               StatusPill(
-                label: '${calories.round()} kkal',
+                // Gizi dari server untuk seluruh porsi.
+                label: '${(calories / math.max(1, detail.servings)).round()} kkal/porsi',
                 tone: StatusPillTone.neutral,
                 icon: Icons.local_fire_department_outlined,
               ),

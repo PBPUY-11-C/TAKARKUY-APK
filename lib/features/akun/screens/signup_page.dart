@@ -76,6 +76,9 @@ class _SignupPageState extends State<SignupPage> {
   }
 
   Future<void> _submit() async {
+    if (Provider.of<AuthState?>(context, listen: false)?.isLoading == true) {
+      return; // ketuk ganda sebelum tombol sempat nonaktif
+    }
     final valid = _formKey.currentState!.validate();
     setState(() {
       _submitted = true;

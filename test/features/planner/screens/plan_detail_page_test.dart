@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/router/app_router.dart';
@@ -18,6 +19,7 @@ final _pushed = <String?>[];
 
 void main() {
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     _pushed.clear();
     final view = TestWidgetsFlutterBinding.instance.platformDispatcher.views.first;
     view.physicalSize = const Size(1170, 2532);
@@ -284,5 +286,52 @@ void main() {
       expect(cards, findsNWidgets(2));
       expect(tester.widgetList<StaggeredFadeSlide>(cards).map((card) => card.index), [0, 1]);
     });
+  });
+
+  testWidgets('centang belanja tetap ada setelah dibuka ulang, tetapi tidak ikut ke draft pengganti', (tester) async {
+    Future<void> openList([Map<String, dynamic> plan = detailJson]) async {
+      await pumpDetail(tester, (_) => ok(plan));
+      await tester.tap(find.text('Belanja'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Bumbu'));
+      await tester.pumpAndSettle();
+    }
+
+    TextDecoration? decoration() => tester.widget<Text>(find.text('Bawang Merah')).style?.decoration;
+    await openList();
+    expect(decoration(), isNot(TextDecoration.lineThrough));
+    await tester.tap(find.text('Bawang Merah'));
+    await tester.pumpAndSettle();
+    expect(decoration(), TextDecoration.lineThrough);
+
+    await tester.pumpWidget(const SizedBox());
+    await openList();
+    expect(decoration(), TextDecoration.lineThrough);
+
+    await tester.pumpWidget(const SizedBox());
+    await openList({...detailJson, 'version': 2});
+    expect(decoration(), isNot(TextDecoration.lineThrough));
+  });
+
+  testWidgets('centang belanja ikut terbawa saat draft disimpan', (tester) async {
+    await pumpDetail(
+      tester,
+      (request) => ok(
+        request.method == 'POST' ? {...detailJson, 'id': 'saved-1', 'status': 'saved'} : detailJson,
+      ),
+    );
+    await tester.tap(find.text('Belanja'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bumbu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bawang Merah'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Simpan Rencana').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+
+    final preferences = await SharedPreferences.getInstance();
+    expect(preferences.getStringList('takarkuy.planner.checked.saved-1'), ['Bumbu:Bawang Merah']);
   });
 }

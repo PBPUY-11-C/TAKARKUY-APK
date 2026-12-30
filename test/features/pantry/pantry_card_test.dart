@@ -9,6 +9,7 @@ Widget cardHost({
   bool expanded = false,
   VoidCallback? onToggle,
   VoidCallback? onEdit,
+  VoidCallback? onDiscard,
   String expiry = '1 hari lagi',
   StatusPillTone tone = StatusPillTone.warn,
   String expiryDate = '24 Nov 2026',
@@ -27,6 +28,8 @@ Widget cardHost({
         expanded: expanded,
         onToggle: onToggle ?? () {},
         onEdit: onEdit ?? () {},
+        onDiscard: onDiscard,
+        isExpired: onDiscard != null,
       ),
     ),
   ),
@@ -47,6 +50,21 @@ void main() {
       expect(find.text('620 gram (g)'), findsOneWidget);
       expect(find.text('Ubah'), findsOneWidget);
       expect(find.byType(StatusPill), findsOneWidget);
+    });
+
+    testWidgets('bahan kedaluwarsa bisa dibuang dan tetap bisa diubah', (tester) async {
+      var edits = 0, discards = 0;
+      await tester.pumpWidget(
+        cardHost(
+          expiry: 'Kedaluwarsa 2 hari lalu',
+          tone: StatusPillTone.danger,
+          onEdit: () => edits++,
+          onDiscard: () => discards++,
+        ),
+      );
+      await tester.tap(find.text('Ubah'));
+      await tester.tap(find.text('Buang'));
+      expect((edits, discards), (1, 1));
     });
 
     testWidgets('tertutup: tanggal kedaluwarsa tersembunyi, terbuka: tampil', (

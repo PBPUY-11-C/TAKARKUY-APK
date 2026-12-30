@@ -208,4 +208,19 @@ void main() {
     expect(find.text('Ganti draft lama?'), findsNothing);
     expect(find.text('Menu tidak sesuai preferensi halal terbaru.'), findsOneWidget);
   });
+
+  testWidgets('Singkong bisa dipilih dan bahan yang belum ditekan + ikut dihindari', (tester) async {
+    final requests = <http.Request>[];
+    await pumpForm(tester, (_) => http.Response(jsonEncode(detailJson), 201), requests: requests);
+
+    expect(find.text('Jagung'), findsOneWidget);
+    await tapVisible(tester, find.text('Singkong'));
+    await tester.ensureVisible(find.byType(TextField).last);
+    await tester.enterText(find.byType(TextField).last, 'Petai');
+    await submit(tester);
+
+    final body = jsonDecode(requests.last.body) as Map<String, dynamic>;
+    expect(body['rice'], 'singkong');
+    expect(body['exclude_ingredients'].toString(), contains('Petai'));
+  });
 }

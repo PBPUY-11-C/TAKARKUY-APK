@@ -60,6 +60,7 @@ abstract final class PantryValidation {
         return 'Jumlah harus berupa angka lebih dari 0.';
       }
     }
+    if (value >= 100000000) return 'Jumlah maksimal 8 angka di depan koma.';
     final dotIndex = normalized.indexOf('.');
     if (dotIndex >= 0 && normalized.length - dotIndex - 1 > maxDecimalPlaces) {
       return 'Jumlah maksimal $maxDecimalPlaces angka di belakang koma.';

@@ -56,4 +56,13 @@ void main() {
     expect(find.text('Kedua'), findsOneWidget);
     expect(find.text('Pertama'), findsNothing);
   });
+
+  testWidgets('toast bertombol tetap hilang sendiri setelah 4 detik', (tester) async {
+    final context = await pumpHost(tester);
+    showAppSnackBar(context, 'Bahan dihapus.', actionLabel: 'Urungkan', onAction: () {});
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text('Bahan dihapus.'), findsNothing);
+  });
 }

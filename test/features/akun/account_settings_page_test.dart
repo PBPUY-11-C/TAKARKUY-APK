@@ -317,21 +317,29 @@ void main() {
   });
 
   testWidgets('error.fields tampil di kolom profil yang tepat', (tester) async {
+    var sent = 0;
     await pumpSetting(
       tester,
       AccountSetting.account,
-      (_) async => json({
-        'error': 'Username sudah dipakai.',
-        'fields': {
-          'username': [
-            {'message': 'Username sudah dipakai.', 'code': 'unique'},
-          ],
-        },
-      }, 400),
+      (request) async {
+        if (request.method != 'GET') sent++;
+        return json({
+          'error': 'Username sudah dipakai.',
+          'fields': {
+            'username': [
+              {'message': 'Username sudah dipakai.', 'code': 'unique'},
+            ],
+          },
+        }, 400);
+      },
     );
     await tapText(tester, 'Simpan Profil');
     expect(inField('username', 'Username sudah dipakai.'), findsOneWidget);
     expect(find.text('Username sudah dipakai.'), findsOneWidget);
+    // Simpan lagi harus terkirim ke server, bukan tertahan oleh pesan lama.
+    final before = sent;
+    await tapText(tester, 'Simpan Profil');
+    expect(sent, before + 1);
     // Kolom yang diperbaiki langsung membersihkan pesannya.
     await tester.enterText(
       find.byKey(const ValueKey('account-username')),

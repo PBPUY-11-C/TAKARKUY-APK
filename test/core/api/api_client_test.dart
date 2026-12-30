@@ -303,6 +303,30 @@ void main() {
     );
   });
 
+  test('gagal TLS atau koneksi apa pun menjadi ApiException, bukan lolos ke layar', () async {
+    final api = ApiClient(
+      client: MockClient((_) async => throw const FormatException('handshake')),
+      baseUrl: 'http://localhost:8000',
+    );
+    await expectLater(
+      api.get('/api/pantry/items/'),
+      throwsA(isA<ApiException>().having((e) => e.code, 'code', 'network')),
+    );
+  });
+
+  test('balasan 403 untuk token lama tidak mengeluarkan sesi yang baru', () async {
+    final gate = Completer<http.Response>();
+    final api = ApiClient(client: MockClient((_) => gate.future), baseUrl: 'http://localhost:8000')
+      ..token = 'lama';
+    var calls = 0;
+    api.onUnauthenticated = () => calls++;
+    final pending = expectLater(api.get('/api/pantry/items/'), throwsA(isA<ApiException>()));
+    api.token = 'baru';
+    gate.complete(http.Response('{"error": "Sesi habis.", "code": "not_authenticated"}', 403));
+    await pending;
+    expect(calls, 0);
+  });
+
   testWidgets('sesi yang ditolak server di tengah pemakaian kembali ke login', (
     tester,
   ) async {
@@ -319,6 +343,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(AkunPage), findsOneWidget);
+    expect(find.text('Sesimu sudah berakhir. Masuk lagi, ya.'), findsOneWidget);
     final storage = await SharedPreferences.getInstance();
     expect(storage.getKeys(), isEmpty);
   });

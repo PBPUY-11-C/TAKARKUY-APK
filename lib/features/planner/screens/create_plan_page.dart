@@ -64,6 +64,11 @@ class _CreatePlanViewState extends State<_CreatePlanView> {
   }
 
   Future<void> _submit(CreatePlanProvider form) async {
+    // Bahan yang sudah diketik tetapi belum ditekan "+" ikut dihindari, bukan diabaikan diam-diam.
+    if (_exclusion.text.trim().isNotEmpty) {
+      _addExclusion(form);
+      if (_exclusionError != null) return;
+    }
     var plan = await form.submit();
     if (!mounted) return;
     if (plan == null && form.needsReplaceConfirmation) {
@@ -254,10 +259,17 @@ class _CreatePlanViewState extends State<_CreatePlanView> {
               _gap,
               Text('Karbohidrat', style: _label),
               const SizedBox(height: 8),
-              _SingleRowPills(
-                choices: CreatePlanProvider.riceChoices,
-                isSelected: (code) => form.rice == code,
-                onSelected: form.setRice,
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final (code, label) in CreatePlanProvider.riceChoices)
+                    PlannerPill(
+                      label: label,
+                      selected: form.rice == code,
+                      onSelected: () => form.setRice(code),
+                    ),
+                ],
               ),
               _gap,
               Text('Bahan yang dihindari (opsional)', style: _label),
@@ -348,8 +360,9 @@ class _CreatePlanViewState extends State<_CreatePlanView> {
   }
 }
 
-final _label = TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.ink);
-final _hint = TextStyle(fontSize: 12, color: AppColors.muted);
+// Getter, bukan final: warnanya harus ikut berganti saat mode gelap dinyalakan.
+TextStyle get _label => TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.ink);
+TextStyle get _hint => TextStyle(fontSize: 12, color: AppColors.muted);
 const _gap = SizedBox(height: 22);
 
 class _SingleRowPills extends StatelessWidget {

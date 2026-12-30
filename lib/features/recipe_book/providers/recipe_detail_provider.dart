@@ -27,6 +27,7 @@ class RecipeDetailProvider extends ChangeNotifier {
 
   bool loading = false;
   bool changingServings = false;
+  bool _togglingFavorite = false;
   bool offline = false;
   String? error;
   String? actionError;
@@ -95,6 +96,9 @@ class RecipeDetailProvider extends ChangeNotifier {
   Future<bool> toggleFavorite() async {
     final current = _detail;
     if (current == null) return false;
+    // Dua ketukan cepat mengirim simpan dan hapus bersamaan; urutan sampainya tidak pasti.
+    if (_togglingFavorite) return current.favorite;
+    _togglingFavorite = true;
     final nextFavorite = !current.favorite;
     try {
       await optimistic(
@@ -118,6 +122,8 @@ class RecipeDetailProvider extends ChangeNotifier {
       actionError = e.message;
       _notify();
       return current.favorite;
+    } finally {
+      _togglingFavorite = false;
     }
   }
 

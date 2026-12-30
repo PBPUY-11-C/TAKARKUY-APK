@@ -17,6 +17,7 @@ import 'package:takarkuy_apk/core/widgets/recipe_grid_card.dart';
 import 'package:takarkuy_apk/core/widgets/status_pill.dart';
 import 'package:takarkuy_apk/core/widgets/takar_card.dart';
 import 'package:takarkuy_apk/features/akun/data/auth_state.dart';
+import 'package:takarkuy_apk/features/planner/data/plan_models.dart';
 import 'package:takarkuy_apk/features/recipe_book/data/recipe_models.dart';
 import 'package:takarkuy_apk/features/recipe_book/data/recipe_repository.dart';
 import 'package:takarkuy_apk/features/recipe_book/widgets/recipe_visual.dart';
@@ -81,6 +82,16 @@ class _DashboardViewState extends State<_DashboardView> {
   Future<void> _pushSub(BuildContext context, String path) async {
     await openRoute(context, path);
     if (!context.mounted) return;
+    await context.read<DashboardProvider>().load(silent: true);
+  }
+
+  /// Rencana yang baru disusun langsung dibuka, sama seperti dari tab Planner.
+  Future<void> _createPlan(BuildContext context) async {
+    final plan = await openRoute<Object?>(context, AppRoutes.plannerNew);
+    if (!context.mounted) return;
+    if (plan is PlanDetail) {
+      return _pushSub(context, AppRoutes.plannerDetail(plan.summary.id));
+    }
     await context.read<DashboardProvider>().load(silent: true);
   }
 
@@ -167,16 +178,14 @@ class _DashboardViewState extends State<_DashboardView> {
                               _pushSub(context, AppRoutes.plannerDetail(id)),
                           onOpenPlanner: () =>
                               _goTab(context, AppRoutes.planner),
-                          onCreatePlan: () =>
-                              _pushSub(context, AppRoutes.plannerNew),
+                          onCreatePlan: () => _createPlan(context),
                         ),
                       ),
                       const SizedBox(height: 20),
                       StaggeredFadeSlide(
                         index: 1,
                         child: _QuickActionRow(
-                          onCreatePlan: () =>
-                              _pushSub(context, AppRoutes.plannerNew),
+                          onCreatePlan: () => _createPlan(context),
                           onScanReceipt: () =>
                               _pushSub(context, AppRoutes.pantryScan),
                           onMyRecipes: () =>
@@ -212,6 +221,9 @@ class _DashboardViewState extends State<_DashboardView> {
                       const SizedBox(height: 10),
                       _RecommendedRecipeGridSection(
                         recipes: dashboard.recommendedRecipes,
+                        loading: dashboard.recommendationsLoading,
+                        error: dashboard.recommendationsError,
+                        onRetry: dashboard.loadRecommendations,
                         onOpenRecipe: (code) =>
                             _pushSub(context, AppRoutes.resepDetail(code)),
                         onBrowseRecipes: () => _goTab(context, AppRoutes.resep),
@@ -1179,11 +1191,17 @@ class _UrgentStockSection extends StatelessWidget {
 class _RecommendedRecipeGridSection extends StatelessWidget {
   const _RecommendedRecipeGridSection({
     required this.recipes,
+    required this.loading,
+    required this.error,
+    required this.onRetry,
     required this.onOpenRecipe,
     required this.onBrowseRecipes,
   });
 
   final List<RecipeSummary> recipes;
+  final bool loading;
+  final String? error;
+  final VoidCallback onRetry;
   final ValueChanged<String> onOpenRecipe;
   final VoidCallback onBrowseRecipes;
 
@@ -1250,6 +1268,30 @@ class _RecommendedRecipeGridSection extends StatelessWidget {
       }
     }
 
+    if (cards.isEmpty && loading) {
+      return Semantics(
+        label: 'Memuat rekomendasi resep…',
+        child: const TakarShimmer(child: TakarSkeletonCard()),
+      );
+    }
+    if (cards.isEmpty && error != null) {
+      return TakarCard(
+        child: Row(
+          children: [
+            Icon(Icons.cloud_off_outlined, color: AppColors.muted, size: 24),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                error!,
+                style: TextStyle(fontSize: 14, color: AppColors.muted),
+              ),
+            ),
+            const SizedBox(width: 8),
+            TextButton(onPressed: onRetry, child: const Text('Coba Lagi')),
+          ],
+        ),
+      );
+    }
     if (cards.isEmpty) {
       return TakarCard(
         onTap: onBrowseRecipes,

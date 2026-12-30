@@ -143,7 +143,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Per 1 porsi'), findsOneWidget);
       expect(find.textContaining('Total ('), findsNothing);
-      expect(find.textContaining('300 kkal'), findsOneWidget);
+      // Pill di atas dan tabel gizi memakai angka per porsi yang sama.
+      expect(find.textContaining('300 kkal'), findsNWidgets(2));
     },
   );
 

@@ -58,6 +58,8 @@ void showAppSnackBar(
         behavior: SnackBarBehavior.floating,
         elevation: 6,
         duration: Duration(seconds: actionLabel == null ? 2 : 4),
+        // Bawaan Flutter: toast bertombol tidak pernah hilang, padahal "Urungkan" hanya berlaku 4 detik.
+        persist: false,
         backgroundColor: bg,
         margin: EdgeInsets.fromLTRB(24, 0, 24, bottomMargin),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),

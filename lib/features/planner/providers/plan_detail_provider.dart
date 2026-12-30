@@ -124,6 +124,7 @@ class PlanDetailProvider extends ChangeNotifier {
   }
 
   Future<bool> _run(Future<void> Function() action) async {
+    if (busy) return false; // ketuk ganda sebelum tombol sempat nonaktif
     busy = true;
     saveError = null;
     _notify();

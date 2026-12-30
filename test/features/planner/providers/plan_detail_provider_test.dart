@@ -85,6 +85,21 @@ void main() {
     expect(detail.plan!.summary.isDraft, isFalse);
   });
 
+  test('ketuk ganda Simpan hanya mengirim satu permintaan', () async {
+    final server = _Server();
+    final detail = server.provider();
+    await detail.load();
+    server.reply = (_) => http.Response(jsonEncode(savedDetail), 200);
+
+    final results = await Future.wait([
+      detail.save(title: 'Minggu ini', startsOn: DateTime(2026, 11, 26)),
+      detail.save(title: 'Minggu ini', startsOn: DateTime(2026, 11, 26)),
+    ]);
+
+    expect(results, [true, false]);
+    expect(server.requests.where((r) => r.method != 'GET'), hasLength(1));
+  });
+
   test('save menolak judul kosong tanpa memanggil server', () async {
     final server = _Server();
     final detail = server.provider();

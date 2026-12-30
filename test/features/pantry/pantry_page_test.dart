@@ -126,7 +126,7 @@ Future<void> openPage(
 
 void main() {
   group('tampilan awal & filter pill', () {
-    testWidgets('menampilkan tombol Pindai Struk, Input Manual, Urutkan, dan 2 filter pill', (
+    testWidgets('menampilkan tombol Pindai Struk, Input Manual, Urutkan, dan 4 filter pill', (
       tester,
     ) async {
       await openPage(tester);
@@ -137,9 +137,9 @@ void main() {
       expect(find.text('Ide Menu →'), findsNothing);
       expect(find.text('Riwayat'), findsNothing);
       expect(find.text('Semua (4)'), findsOneWidget);
-      expect(find.text('Segera Habis (1)'), findsNothing);
       expect(find.text('Kedaluwarsa (1)'), findsOneWidget);
-      expect(find.text('Belum Tahu (1)'), findsNothing);
+      expect(find.text('${StockFilter.expiringSoon.label} (1)'), findsOneWidget);
+      expect(find.text('${StockFilter.noDate.label} (1)'), findsOneWidget);
       expect(find.text('Urutkan: Tanggal Kedaluwarsa'), findsOneWidget);
       expect(find.text('Buang'), findsOneWidget);
     });
@@ -157,6 +157,16 @@ void main() {
       expect(find.text('Daging Ayam'), findsNothing);
       expect(find.text('Jagung Manis'), findsNothing);
       expect(find.text('Bihun'), findsNothing);
+    });
+
+    testWidgets('filter tanpa tanggal bisa dipilih dari layar', (tester) async {
+      await openPage(tester);
+
+      await tester.tap(find.text('${StockFilter.noDate.label} (1)'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Bihun'), findsOneWidget);
+      expect(find.text('Daging Ayam'), findsNothing);
     });
 
     testWidgets('tombol urut berganti ke Nama A–Z lalu kembali', (tester) async {

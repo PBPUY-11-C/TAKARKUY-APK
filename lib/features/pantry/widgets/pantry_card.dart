@@ -148,7 +148,10 @@ class PantryCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              if (isExpired)
+              if (isExpired) ...[
+                // Tanggal perkiraan bisa salah, jadi bahan kedaluwarsa tetap bisa diubah.
+                if (onDiscard != null)
+                  TextButton(onPressed: onEdit, child: const Text('Ubah')),
                 FilledButton(
                   onPressed: onDiscard ?? onEdit,
                   style: FilledButton.styleFrom(
@@ -161,8 +164,8 @@ class PantryCard extends StatelessWidget {
                     'Buang',
                     style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
                   ),
-                )
-              else
+                ),
+              ] else
                 FilledButton(
                   onPressed: onEdit,
                   style: FilledButton.styleFrom(
