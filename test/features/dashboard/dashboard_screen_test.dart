@@ -429,6 +429,71 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Mulai Sekarang'), findsOneWidget);
     });
+
+    testWidgets('tombol Sudah dimasak di hero dashboard memanggil endpoint cook', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1170, 2532);
+      tester.view.devicePixelRatio = 3.0;
+      addTearDown(tester.view.reset);
+
+      var cooked = false;
+      final calls = <(String, String)>[];
+      final client = MockClient((request) async {
+        calls.add((request.method, request.url.path));
+        if (request.url.path == '/api/planner/meals/1/cook/') {
+          cooked = request.method == 'POST';
+          return _json({
+            'slot_id': 1,
+            'plan_id': 'plan-uuid-1',
+            'status': cooked ? 'cooked' : 'planned',
+            'used': [],
+            'short': [],
+          });
+        }
+        if (request.url.path == '/api/dashboard/summary/') {
+          return _json(
+            _sampleSummary(
+              plans: [
+                {
+                  'id': 'plan-uuid-1',
+                  'title': 'Rencana Hemat Minggu Ini',
+                  'remaining': 50000,
+                  'over_budget': false,
+                  'today_meals': [
+                    {
+                      'slot_id': 1,
+                      'recipe_code': 'RCP-NASI',
+                      'label': 'Sarapan',
+                      'name': 'Nasi Goreng Telur',
+                      'servings': 2,
+                      'status': cooked ? 'cooked' : 'planned',
+                      'can_cook': !cooked,
+                      'can_undo': cooked,
+                    },
+                  ],
+                },
+              ],
+            ),
+          );
+        }
+        return _json(_sampleRecipes(request));
+      });
+      final api = ApiClient(client: client, baseUrl: 'https://api.test');
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: DashboardScreen(repository: DashboardRepository(api)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Sudah dimasak'));
+      await tester.pumpAndSettle();
+
+      expect(calls, contains(('POST', '/api/planner/meals/1/cook/')));
+      expect(find.text('Batal masak'), findsOneWidget);
+    });
   });
 
   group('DashboardScreen motion (Wave 3)', () {

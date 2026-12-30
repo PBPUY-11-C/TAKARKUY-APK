@@ -65,6 +65,15 @@ class RecipePhoto {
   final String? licenseName;
   final String? licenseUrl;
 
+  /// Teks atribusi kredit & lisensi foto (`Foto: <creator>, <license_name>`), atau `null` bila kosong.
+  String? get attributionText {
+    final c = creator?.trim() ?? '';
+    final l = licenseName?.trim() ?? '';
+    if (c.isEmpty && l.isEmpty) return null;
+    if (c.isNotEmpty && l.isNotEmpty) return 'Foto: $c, $l';
+    return 'Foto: ${c.isNotEmpty ? c : l}';
+  }
+
   Map<String, dynamic> toJson() => {
     'image_url': imageUrl,
     if (creator != null) 'creator': creator,

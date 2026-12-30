@@ -334,4 +334,201 @@ void main() {
     final preferences = await SharedPreferences.getInstance();
     expect(preferences.getStringList('takarkuy.planner.checked.saved-1'), ['Bumbu:Bawang Merah']);
   });
+
+  testWidgets('tombol Sudah dimasak dan Batal masak memanggil endpoint cook', (tester) async {
+    var cooked = false;
+    final calls = <(String, String)>[];
+    Map<String, dynamic> savedPlan() => {
+          ...detailJson,
+          'status': 'saved',
+          'result': {
+            ...(detailJson['result'] as Map<String, dynamic>),
+            'schedule': [
+              {
+                'number': 1,
+                'calories': 1293,
+                'protein': 65,
+                'meals': [
+                  {
+                    'type': 'sarapan',
+                    'label': 'Pagi',
+                    'recipe_code': 'RCP-MVP-054',
+                    'name': 'Nasi Goreng Telur Pakcoy',
+                    'cost': 6300,
+                    'calories': 345,
+                    'servings': 2,
+                    'slot_id': 42,
+                    'status': cooked ? 'cooked' : 'planned',
+                    'can_cook': !cooked,
+                    'can_undo': cooked,
+                  },
+                ],
+              },
+            ],
+          },
+        };
+
+    await pumpDetail(tester, (request) {
+      calls.add((request.method, request.url.path));
+      if (request.url.path == '/api/planner/meals/42/cook/') {
+        if (request.method == 'POST') {
+          cooked = true;
+          return ok({
+            'slot_id': 42,
+            'plan_id': summaryJson['id'],
+            'status': 'cooked',
+            'used': [],
+            'short': [],
+          });
+        }
+        cooked = false;
+        return ok({'slot_id': 42, 'plan_id': summaryJson['id'], 'status': 'planned'});
+      }
+      return ok(savedPlan());
+    });
+
+    await tester.tap(find.text('Sudah dimasak'));
+    await tester.pumpAndSettle();
+    expect(calls, contains(('POST', '/api/planner/meals/42/cook/')));
+    expect(find.text('Batal masak'), findsOneWidget);
+    expect(find.text('Sudah dimasak! Stok dapur diperbarui.'), findsOneWidget);
+
+    // Biarkan snackbar hilang otomatis (4 detik) sebelum mengetuk tombol Batal masak.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Batal masak'));
+    await tester.pumpAndSettle();
+    expect(calls, contains(('DELETE', '/api/planner/meals/42/cook/')));
+    expect(find.text('Sudah dimasak'), findsOneWidget);
+  });
+
+  testWidgets('Ganti Menu membuka lembar alternatif, pratinjau, lalu menerapkan perubahan', (tester) async {
+    var swapped = false;
+    final calls = <(String, String)>[];
+
+    Map<String, dynamic> currentPlan() => {
+          ...detailJson,
+          'result': {
+            ...(detailJson['result'] as Map<String, dynamic>),
+            'schedule': [
+              {
+                'number': 1,
+                'calories': 1293,
+                'protein': 65,
+                'meals': [
+                  {
+                    'type': 'sarapan',
+                    'label': 'Pagi',
+                    'recipe_code': swapped ? 'RCP-ALT-01' : 'RCP-MVP-054',
+                    'name': swapped ? 'Bubur Ayam Kampung' : 'Nasi Goreng Telur Pakcoy',
+                    'cost': swapped ? 5500 : 6300,
+                    'calories': 345,
+                    'servings': 2,
+                  },
+                ],
+              },
+            ],
+          },
+        };
+
+    await pumpDetail(tester, (request) {
+      calls.add((request.method, request.url.path));
+      if (request.url.path.endsWith('/alternatives/')) {
+        return ok({
+          'version': 1,
+          'recipes': [
+            {'recipe_code': 'RCP-ALT-01', 'name': 'Bubur Ayam Kampung', 'delta': -800},
+          ],
+        });
+      }
+      if (request.url.path.endsWith('/preview/')) {
+        return ok({
+          'id': 'prev-123',
+          'apply_url': '/api/planner/previews/prev-123/apply/',
+          'before': 120000,
+          'after': 119200,
+          'delta': -800,
+          'budget': 150000,
+          'over_budget': 0,
+          'title': 'Rencana Makan Saya',
+        });
+      }
+      if (request.url.path == '/api/planner/previews/prev-123/apply/') {
+        swapped = true;
+        return ok(currentPlan());
+      }
+      return ok(currentPlan());
+    });
+
+    await tester.tap(find.text('Ganti Menu'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bubur Ayam Kampung'), findsOneWidget);
+    expect(find.text('Hemat Rp 800'), findsOneWidget);
+
+    await tester.tap(find.text('Bubur Ayam Kampung'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pratinjau Perubahan'), findsOneWidget);
+    expect(find.text('Terapkan Perubahan'), findsOneWidget);
+
+    await tester.tap(find.text('Terapkan Perubahan'));
+    await tester.pumpAndSettle();
+
+    expect(calls.map((c) => c.$2), containsAll([
+      endsWith('/alternatives/'),
+      endsWith('/preview/'),
+      '/api/planner/previews/prev-123/apply/',
+    ]));
+    expect(find.text('Bubur Ayam Kampung'), findsOneWidget);
+  });
+
+  testWidgets('tab Belanja rencana tersimpan dapat memasukkan belanjaan ke Dapurku', (tester) async {
+    var added = false;
+    Map<String, dynamic>? sentBody;
+
+    Map<String, dynamic> savedPlan() => {
+          ...detailJson,
+          'status': 'saved',
+          'result': {
+            ...(detailJson['result'] as Map<String, dynamic>),
+            'shopping_groups': [
+              {
+                'name': 'Bumbu',
+                'items': [
+                  {
+                    'ingredient_code': 'ING-BAWANG-MERAH',
+                    'name': 'Bawang Merah',
+                    'quantity': 35,
+                    'cost': 1200,
+                    'net_cost': 1200,
+                    'to_buy': 35,
+                    'added_to_pantry': added,
+                  },
+                ],
+              },
+            ],
+          },
+        };
+
+    await pumpDetail(tester, (request) {
+      if (request.method == 'POST' && request.url.path.endsWith('/pantry/')) {
+        sentBody = jsonDecode(request.body) as Map<String, dynamic>;
+        added = true;
+        return http.Response(jsonEncode({'items': [{'id': 1}]}), 201);
+      }
+      return ok(savedPlan());
+    });
+
+    await tester.tap(find.text('Belanja'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Masukkan Belanjaan ke Dapurku'), findsOneWidget);
+    await tester.tap(find.text('Masukkan Belanjaan ke Dapurku'));
+    await tester.pumpAndSettle();
+
+    expect(sentBody, isNotNull);
+    expect(sentBody!['version'], 1);
+    expect((sentBody!['items'] as List).single['ingredient_code'], 'ING-BAWANG-MERAH');
+    expect(find.text('1 bahan belanjaan masuk ke Dapurku!'), findsOneWidget);
+  });
 }

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 
 import 'package:takarkuy_apk/core/api/api_client.dart';
+import 'package:takarkuy_apk/features/planner/data/plan_models.dart';
 import 'package:takarkuy_apk/features/recipe_book/data/recipe_models.dart';
 
 import '../data/dashboard_models.dart';
@@ -23,6 +24,11 @@ class DashboardProvider extends ChangeNotifier {
 
   /// Terisi bila rekomendasi gagal dimuat dan belum ada yang bisa ditampilkan.
   String? recommendationsError;
+
+  /// Slot menu hari ini yang sedang diproses tombol "Sudah dimasak" / undo.
+  int? cookingSlotId;
+  String? actionError;
+
   bool _disposed = false;
 
   bool get hasData => summary != null;
@@ -47,6 +53,48 @@ class DashboardProvider extends ChangeNotifier {
       _notify();
     }
     await recommendations;
+  }
+
+  /// Menandai menu hari ini sudah dimasak lalu menyegarkan ringkasan dashboard.
+  Future<CookMealResult?> cookTodayMeal(DashboardMeal meal) async {
+    final slotId = meal.slotId;
+    if (slotId == null || meal.recipeCode.isEmpty || cookingSlotId != null) {
+      return null;
+    }
+    cookingSlotId = slotId;
+    actionError = null;
+    _notify();
+    try {
+      final result = await _repo.cookMeal(slotId, recipeCode: meal.recipeCode);
+      summary = await _repo.fetchSummary();
+      return result;
+    } on ApiException catch (e) {
+      actionError = e.message;
+      return null;
+    } finally {
+      cookingSlotId = null;
+      _notify();
+    }
+  }
+
+  /// Membatalkan status sudah dimasak untuk menu hari ini.
+  Future<bool> undoCookTodayMeal(DashboardMeal meal) async {
+    final slotId = meal.slotId;
+    if (slotId == null || cookingSlotId != null) return false;
+    cookingSlotId = slotId;
+    actionError = null;
+    _notify();
+    try {
+      await _repo.undoCookMeal(slotId);
+      summary = await _repo.fetchSummary();
+      return true;
+    } on ApiException catch (e) {
+      actionError = e.message;
+      return false;
+    } finally {
+      cookingSlotId = null;
+      _notify();
+    }
   }
 
   /// Rekomendasi hanya pelengkap: salah satu sumber boleh gagal, dan beranda tetap tampil.

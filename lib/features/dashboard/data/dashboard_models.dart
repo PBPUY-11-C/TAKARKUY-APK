@@ -1,5 +1,7 @@
 import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/utils/format_utils.dart';
+import 'package:takarkuy_apk/features/planner/data/plan_models.dart';
+import 'package:takarkuy_apk/features/planner/data/planner_repository.dart';
 import 'package:takarkuy_apk/features/recipe_book/data/recipe_models.dart';
 import 'package:takarkuy_apk/features/recipe_book/data/recipe_repository.dart';
 
@@ -49,14 +51,42 @@ class DashboardMeal {
   const DashboardMeal({
     required this.label,
     required this.name,
+    this.slotId,
+    this.recipeCode = '',
+    this.cost,
+    this.servings = 1,
+    this.status = 'planned',
+    this.canCook = false,
+    this.canUndo = false,
+    this.photo,
   });
 
   final String label;
   final String name;
+  final int? slotId;
+  final String recipeCode;
+  final int? cost;
+  final int servings;
+  final String status;
+  final bool canCook;
+  final bool canUndo;
+  final RecipePhoto? photo;
+
+  bool get isCooked => status == 'cooked';
 
   factory DashboardMeal.fromJson(Map<String, dynamic> json) => DashboardMeal(
     label: _toStr(json['label']),
     name: _toStr(json['name']),
+    slotId: _toNullableInt(json['slot_id']),
+    recipeCode: _toStr(json['recipe_code']),
+    cost: _toNullableInt(json['cost']),
+    servings: _toNullableInt(json['servings']) ?? 1,
+    status: _toStr(json['status'], 'planned'),
+    canCook: json['can_cook'] == true,
+    canUndo: json['can_undo'] == true,
+    photo: json['photo'] is Map
+        ? RecipePhoto.fromJson(Map<String, dynamic>.from(json['photo'] as Map))
+        : null,
   );
 }
 
@@ -234,6 +264,12 @@ class DashboardRepository {
 
   Future<List<RecipeSummary>> fetchCatalogRecipes() =>
       _recipes(const RecipeQuery());
+
+  Future<CookMealResult> cookMeal(int mealId, {required String recipeCode}) =>
+      PlannerRepository(_api).cookMeal(mealId, recipeCode: recipeCode);
+
+  Future<void> undoCookMeal(int mealId) =>
+      PlannerRepository(_api).undoCookMeal(mealId);
 
   Future<List<RecipeSummary>> _recipes(RecipeQuery query) async =>
       (await RecipeRepository(_api).list(query)).results;
