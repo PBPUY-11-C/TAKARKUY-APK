@@ -338,6 +338,702 @@ const Map<String, RecipePhoto> verifiedPhotosByCode = <String, RecipePhoto>{
     creator: 'Gunawan Kartapranata',
     licenseName: 'CC BY-SA 4.0',
   ),
+  'RCP-KAGGLE-3934445': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/8ee0d3e054-Ayam_Ungkep_092759.jpg',
+    creator: 'Abdul Hanif Arromy',
+    licenseName: 'CC BY 4.0',
+  ),
+  'RCP-KAGGLE-4471433': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/c6cfcb8d60-Ayam_Kecap_3.jpg',
+    creator: 'Gunawan Kartapranata',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-KAGGLE-4471562': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/af6b2c7c8d-Fried_Chicken_in_Uncle_K_Nine_Hotel_branch_-_Palembang_SS.jpg',
+    creator: 'Firzafp',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-KAGGLE-4471738': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/11a5b67ac5-Ayam_Kremes_Bu_Lanny.jpg',
+    creator: 'Ardfeb',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-KAGGLE-4471956': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/502f4671d9-Ayam_Bulungan.jpg',
+    creator: 'Yasmina Haryono',
+    licenseName: 'CC BY-SA 2.0',
+  ),
+  'RCP-KAGGLE-4472084': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/6f19e0be4c-Liat_Portal_for_Foodie_Disorder_-_Dinosaur_Shaped_Chicken_Nuggets_with_Fresh_Sal.jpg',
+    creator: 'HaJunkiyada',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-KAGGLE-4472222': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/23bad1a139-Ayam_Suwir_Rica-Rica_1.jpg',
+    creator: 'Sofi Solihah',
+    licenseName: 'CC BY 4.0',
+  ),
+  'RCP-KAGGLE-4472482': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/5e53e955db-Chicken_nuggets_and_ketchup_with_a_spoon.jpg',
+    creator: 'Philsacor',
+    licenseName: 'CC0',
+  ),
+  'RCP-KAGGLE-4473027': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/2f1cf175cd-Ayam_Woku_Manado-3.jpg',
+    creator: 'Oceanmuse',
+    licenseName: 'CC BY 4.0',
+  ),
+  'RCP-KAGGLE-4473057': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/afde05720b-Ayam_Cabe_Garam.jpg',
+    creator: 'Aqilla Rahmi',
+    licenseName: 'CC0',
+  ),
+  'RCP-MDL-0009': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/8799298e6e-Zaalouk_Moroccan_cooked_eggplant_and_tomato_salad_garnished_with_herbs.jpg',
+    creator: 'الحمازي',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-MDL-0021': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/7532cf3ad4-Cakalang_Garo_Rica.jpg',
+    creator: 'Supardisahabu',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-MDL-0023': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/46fbb635ed-Nasi_Uduk_with_emping.jpg',
+    creator: 'Dina Middin from Jakarta, Indonesia',
+    licenseName: 'CC BY 2.0',
+  ),
+  'RCP-MDL-0053': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/8c76e60162-Empal_Gepuk_Daging_and_Cumi_Asin.jpg',
+    creator: 'Gunawan Kartapranata',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-MDL-0082': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/e04095968d-Sayur_SoTempeTahu.jpg',
+    creator: 'DARMAS SB 9',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-MDL-0162': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/1d66246caf-Ikan_Pindang_Balado.jpg',
+    creator: 'Abdul Hanif Arromy',
+    licenseName: 'CC BY 4.0',
+  ),
+  'RCP-MDL-0163': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/e3763a32b4-Cakalang_Bakar_Rica.jpg',
+    creator: 'Supardisahabu',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-MDL-0174': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/692ef053ab-Pps_tahu_4.jpg',
+    creator: 'Affandy Murad',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-MDL-0203': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/c7622b6b12-Sambal_Goreng_Ati.jpg',
+    creator: 'fitri agung from Pekanbaru, Riau, Indonesia, Indonesia',
+    licenseName: 'CC BY 2.0',
+  ),
+  'RCP-MDL-0224': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/d60cd2a03b-Ikan_Cakalang_Bakar_-_1.jpg',
+    creator: 'Hasnanf',
+    licenseName: 'CC BY 4.0',
+  ),
+  'RCP-MDL-0276': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/b91394f3ff-Gulai_tempe_jo_tahu2.jpg',
+    creator: 'Onyaso',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-MDL-0279': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/e7ec1da4c8-Gulai_ati_rempela_usus_ayam.jpg',
+    creator: 'Midori',
+    licenseName: 'CC BY 3.0',
+  ),
+  'RCP-MDL-0289': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/a45c9498ae-Empal_Gepuk.jpg',
+    creator: 'Rainaldy Dwiatmoko',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-MDL-0292': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/6fccf17491-Ayam_panggang_Minang-style_roasted_chicken_at_Pagi_Sore_Babat_Supat.jpg',
+    creator: 'Firzafp',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-MDL-0298': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/050edb115d-Pindang_serani_170526-5307134_krm.jpg',
+    creator: 'Wibowo Djatmiko (Wie146)',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-MDL-0371': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/91bd0c7d19-Ayam_Balado_101722.jpg',
+    creator: 'Abdul Hanif Arromy',
+    licenseName: 'CC BY 4.0',
+  ),
+  'RCP-MDL-0454': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/6ec897a88d-Telur_Ayam_Bali.jpg',
+    creator: 'Indonesiagood',
+    licenseName: 'CC BY 4.0',
+  ),
+  'RCP-MDL-0457': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/ef242972b9-Nasi_uduk.jpg',
+    creator: 'Sakurai Midori',
+    licenseName: 'CC BY-SA 3.0',
+  ),
+  'RCP-MDL-0479': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/5cef79585e-Ayam_Kecap_2.jpg',
+    creator: 'Gunawan Kartapranata',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-MDL-0504': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/1c7bc92e09-Pps_tahu_3.jpg',
+    creator: 'Affandy Murad',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-MDL-0589': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/d963aea81d-Gulai_Telur_101515.jpg',
+    creator: 'Abdul Hanif Arromy',
+    licenseName: 'CC BY 4.0',
+  ),
+  'RCP-MDL-0610': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/466b4ad182-Opor_ayam_4.jpg',
+    creator: 'Affandy Murad',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-MDL-0837': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/e320f3a6bb-Chicken_Cutlet_001.jpg',
+    creator: 'Ocdp',
+    licenseName: 'CC0',
+  ),
+  'RCP-MDL-0873': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/5cb8e72b5b-Sambal_goreng_kentang.jpg',
+    creator: 'Midori',
+    licenseName: 'CC BY-SA 3.0',
+  ),
+  'RCP-MDL-0896': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/846ff40ae1-Gulai_Ikan_101659.jpg',
+    creator: 'Abdul Hanif Arromy',
+    licenseName: 'CC BY 4.0',
+  ),
+  'RCP-MDL-0900': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/7f8eec02a6-Ayam_penyet_Ria.jpg',
+    creator: 'D.W. Fisher-Freberg',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-MDL-0974': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/32f21e8a8d-Gulai_ayam.jpg',
+    creator: 'Midori',
+    licenseName: 'CC BY-SA 3.0',
+  ),
+  'RCP-MDL-1010': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/4c65d16913-Ayam_betutu_khas_Gilimanuk.jpg',
+    creator: 'Ezagren',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-MDL-1027': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/a887a96f67-Pps_Tahu.jpg',
+    creator: 'Pitchrigi',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-MDL-1033': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/7eb7e26a81-Ayam_Kecap_Sriwijaya.jpg',
+    creator: 'Fernandotri',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-MDL-1041': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/169c6877b7-Telur_nasi_campur_Rantepao.jpg',
+    creator: 'Midori',
+    licenseName: 'CC BY 3.0',
+  ),
+  'RCP-MDL-1043': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/6f42d9816a-Telur_bumbu_Bali.jpg',
+    creator: 'Midori',
+    licenseName: 'CC BY 3.0',
+  ),
+  'RCP-MDL-1090': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/0d6aae5e15-Bandeng_Balado_101312.jpg',
+    creator: 'Abdul Hanif Arromy',
+    licenseName: 'CC BY 4.0',
+  ),
+  'RCP-MDL-1120': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/57ca764bb2-Laksan_1.jpg',
+    creator: 'Gunawan Kartapranata',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-MDL-1157': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/775e93150c-Ayam_bakar_khas_Taliwang_2.jpg',
+    creator: 'Midori',
+    licenseName: 'CC BY 3.0',
+  ),
+  'RCP-MDL-1334': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/9630d33e8e-Crushed_Fried_Chicken_with_Chilli_Sambal_in_Indonesian_Train_Restaurant.jpg',
+    creator: 'Bajinra',
+    licenseName: 'CC0',
+  ),
+  'RCP-MVP-001': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/435ffbe77e-Hangzhou_by_TheTokl_-_35.jpg',
+    creator: 'TheTokl',
+    licenseName: 'CC BY-SA 3.0',
+  ),
+  'RCP-MVP-004': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/9d05f55e3c-Sayur_green_beans_16667983293.jpg',
+    creator: 'sunny mama',
+    licenseName: 'CC BY-SA 2.0',
+  ),
+  'RCP-MVP-006': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/ba9a32f8d1-Fish_with_hot_chilly.jpg',
+    creator: 'Sanko',
+    licenseName: 'CC BY-SA 3.0',
+  ),
+  'RCP-MVP-007': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/1c1754517e-Ikan_bakar_bumbu_tomat_Makassar.jpg',
+    creator: 'Midori',
+    licenseName: 'CC BY 3.0',
+  ),
+  'RCP-MVP-008': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/44dc175c0e-Sajian_sapi_lada_hitam.jpg',
+    creator: 'Pinerineks',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-MVP-009': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/448c4f6163-Cah_kangkung_pedas.jpg',
+    creator: 'Cendy00',
+    licenseName: 'CC BY 4.0',
+  ),
+  'RCP-MVP-010': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/8b03db54df-Tumis_Bayam_Mempawah.jpg',
+    creator: 'Zhilal Darma',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-MVP-012': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/c9c3335fbb-Binte_Biluhuta.jpg',
+    creator: 'Supardisahabu',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-MVP-013': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/624bedc1d5-Scrambled_eggs_with_basil.jpg',
+    creator: 'OmegaFallon',
+    licenseName: 'CC BY 4.0',
+  ),
+  'RCP-MVP-014': RecipePhoto(
+    imageUrl:
+        'https://pd.w.org/2026/05/9286a1b9397109394.16076364-768x1024.jpeg',
+    creator: 'Yam B Chhetri',
+    licenseName: 'CC0',
+  ),
+  'RCP-MVP-015': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/b03ccf07c3-Makanan_dan_Minuman_Tradisional_oleh_Aziz_Firdausy_Wikimedia_Commons_CC_BY-SA_40.jpg',
+    creator: 'Pabuaran',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-MVP-016': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/21e71d0ff4-Gungoguma_roasted_sweet_potatoes_2.jpg',
+    creator: '국립국어원',
+    licenseName: 'CC BY-SA 2.0 KR',
+  ),
+  'RCP-MVP-018': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/3904deeb5a-Nasi_Capcai_vegetarian_khas_Bangka_2023.jpg',
+    creator: 'Cun Cun',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-MVP-019': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/ae27354bbf-Cap_Cai.jpg',
+    creator: 'Midori',
+    licenseName: 'CC BY-SA 3.0',
+  ),
+  'RCP-MVP-020': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/b45b4d43af-Orak-arik_tempe.jpg',
+    creator: 'Midori',
+    licenseName: 'CC BY 3.0',
+  ),
+  'RCP-MVP-021': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/56c94dd664-Banana_54284068573.jpg',
+    creator: 'Choo Yut Shing from Singapore, Singapore',
+    licenseName: 'CC BY 2.0',
+  ),
+  'RCP-MVP-022': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/5f1ac8fcf5-A_group_of_ripe_bananas_sits_next_to_several_oranges.jpg',
+    creator: 'Shixart1985',
+    licenseName: 'CC BY 2.0',
+  ),
+  'RCP-MVP-023': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/a9f252c6cb-Slices_of_ripe_peaches_bananas_and_green_melon_are_neatly_arranged_on_a_pink_pla.jpg',
+    creator: 'Shixart1985',
+    licenseName: 'CC BY 2.0',
+  ),
+  'RCP-MVP-024': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/96431e2ae8-Tropical_Fruit_Platter.jpg',
+    creator: 'Phoenixcatering',
+    licenseName: 'CC BY-SA 3.0',
+  ),
+  'RCP-MVP-025': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/896c91b072-Starr-170322-7499-Citrus_sinensis-variety_Vanilla_Blood_in_fruit_bowl_with_pepin.jpg',
+    creator: 'Forest and Kim Starr',
+    licenseName: 'CC BY 3.0 US',
+  ),
+  'RCP-MVP-027': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/26b9ca0667-Indonesian_fried_rice_with_sliced_cucumbers_tomatoes_and_crackers_July_2012.jpg',
+    creator: 'ann_espino',
+    licenseName: 'CC BY 2.0',
+  ),
+  'RCP-MVP-029': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/5a8a04a2a7-Scrambed_eggs.jpg',
+    creator: 'Takeaway',
+    licenseName: 'CC BY-SA 3.0',
+  ),
+  'RCP-MVP-030': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/b1cfbe2666-Indonesian_fried_tempeh.jpg',
+    creator: 'Sentausa',
+    licenseName: 'CC BY 3.0',
+  ),
+  'RCP-MVP-031': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/462d54eb0c-Ubi_Rebus_di_Alun-alun_Jombang.jpg',
+    creator: 'Indonesiagood',
+    licenseName: 'CC BY 4.0',
+  ),
+  'RCP-MVP-032': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/cd219b26d3-SINGKONG_REBUS.jpg',
+    creator: 'Bekti Iswahyuni',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-MVP-034': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/50fe9dc1c1-Chicken_and_Vegetable_Stir-Fry_15914100572.jpg',
+    creator: 'Yummy O Yummy',
+    licenseName: 'CC BY 2.0',
+  ),
+  'RCP-MVP-035': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/15c6d02b4f-Sauted_Tempeh_cropped.jpg',
+    creator: 'mattjlc; Sentausa (potongan)',
+    licenseName: 'CC BY 2.0',
+  ),
+  'RCP-MVP-036': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/3692df5811-Cap_cai.jpg',
+    creator: 'Tks1432',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-MVP-037': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/10f0094624-Tumis_kangkung_Makassar.jpg',
+    creator: 'Midori',
+    licenseName: 'CC BY 3.0',
+  ),
+  'RCP-MVP-038': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/9f8d27aa6f-Nasi_Semur.jpg',
+    creator: 'Fido Cahya',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-MVP-039': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/5e3c5c677e-Ikan_Tude_Bakar.jpg',
+    creator: 'Gunawan Kartapranata',
+    licenseName: 'CC BY-SA 3.0',
+  ),
+  'RCP-MVP-040': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/54b1e018d9-Capcay_Ayam_Mie_Awek_Prabumulih.jpg',
+    creator: 'Clysmic',
+    licenseName: 'CC BY 4.0',
+  ),
+  'RCP-MVP-041': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/5175b87644-Tom_jued_tahoo.jpg',
+    creator: 'Takeaway',
+    licenseName: 'CC BY-SA 3.0',
+  ),
+  'RCP-MVP-044': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/8c9a39f1a0-Gymnema_omelette_-_Chiang_Mai_-_2017-07-09_003.jpg',
+    creator: 'Iudexvivorum',
+    licenseName: 'CC0',
+  ),
+  'RCP-MVP-046': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/6dc6fbcf04-Tempe_tahu.jpg',
+    creator: 'Midori',
+    licenseName: 'CC BY 3.0',
+  ),
+  'RCP-MVP-047': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/459a20f790-Bubur_kacang_Hijau.jpg',
+    creator: 'Irhanz',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-MVP-048': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/8e1e7f538f-Banana_egg_pancakes_17024234376.jpg',
+    creator: 'sunny mama',
+    licenseName: 'CC BY-SA 2.0',
+  ),
+  'RCP-MVP-050': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/5bb9d60ac4-Nasi_Fuyong_Hai.jpg',
+    creator: 'RIchie Adiyat from Djakarta, Endonesa',
+    licenseName: 'CC BY-SA 2.0',
+  ),
+  'RCP-MVP-052': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/3f554338aa-Bubur_kacang_hijau.jpg',
+    creator: 'Midori',
+    licenseName: 'CC BY-SA 3.0',
+  ),
+  'RCP-MVP-054': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/7a374ddae2-Nasi_Goreng_Ikan_Asin.jpg',
+    creator: 'Rizka Budiati from Leicester, United Kingdom',
+    licenseName: 'CC BY 2.0',
+  ),
+  'RCP-MVP-055': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/e8fae211a0-Uova_strapazzate_e_pomodori_piatto_tradizionale_cinese.jpg',
+    creator: 'Mastrocom',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-MVP-056': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/f79b6561b0-Banana_Fritters_and_tea_at_Breakfast_plate_at_WikiConference_India_2026.jpg',
+    creator: 'Galib Tufan',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-MVP-057': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/6604048cfe-Sayur_green_beans_16665761274.jpg',
+    creator: 'sunny mama',
+    licenseName: 'CC BY-SA 2.0',
+  ),
+  'RCP-MVP-058': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/02f62e9515-Bubur_kacang_hijau_2.jpg',
+    creator: 'Adhmi',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-MVP-059': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/3ee06a7bad-Healthy_Chicken_and_Vegetables_Stir_Fry_-_49859055253.jpg',
+    creator: 'FitTasteTic',
+    licenseName: 'CC BY-SA 2.0',
+  ),
+  'RCP-MVP-060': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/9866031946-Noodle_stir_fry_with_chicken_shrimp_and_broccoli_18471621051.jpg',
+    creator: 'jeffreyw',
+    licenseName: 'CC BY 2.0',
+  ),
+  'RCP-MVP-061': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/c44601300e-Telur_Dadar.jpg',
+    creator: 'Fido Cahya',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-MVP-062': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/38dde6dac3-Ikan_bolu_bakar_sop_saudara.jpg',
+    creator: 'Midori',
+    licenseName: 'CC BY 3.0',
+  ),
+  'RCP-MVP-063': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/651c0eaacf-Black-Pepper_Beef_Sapi_Lada_Hitam_One_Two_Restaurant_Yogyakarta.jpg',
+    creator: 'Crisco 1492',
+    licenseName: 'CC BY-SA 3.0',
+  ),
+  'RCP-MVP-064': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/66427e5623-Ikan_panggang_dan_sambal_lampung.jpg',
+    creator: 'Taman Renyah',
+    licenseName: 'CC BY 3.0',
+  ),
+  'RCP-MVP-065': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/933a8db3d6-Orek_Tempe_Rumahan.jpg',
+    creator: 'Aqilla Rahmi',
+    licenseName: 'CC BY 4.0',
+  ),
+  'RCP-MVP-069': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/e61fe181d6-HK_Food_Cashew_____Shrimp.jpg',
+    creator: 'Swheidycc',
+    licenseName: 'CC BY-SA 3.0',
+  ),
+  'RCP-MVP-070': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/844268a423-Ikan_asam_manis_di_Makassar.jpg',
+    creator: 'Midori',
+    licenseName: 'CC BY 3.0',
+  ),
+  'RCP-MVP-071': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/a0bc6a69e8-Asian_Chicken_and_Veggie_Stir_Fry_36963101024.jpg',
+    creator: 'A Healthier Michigan from Detroit, United States',
+    licenseName: 'CC BY-SA 2.0',
+  ),
+  'RCP-MVP-072': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/bce950ff65-0793Pampango_and_Bulacan_foods_cuisine_18.jpg',
+    creator: 'Judgefloro',
+    licenseName: 'CC0',
+  ),
+  'RCP-MVP-074': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/dd449dc5e1-Sopa_de_vegetales.jpg',
+    creator: 'Luxbane',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-MVP-076': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/46c00558d5-DSCF1008_A_colorful_stir-fry_of_shrimp_broccoli_cauliflower_carrots_and_mushroom.jpg',
+    creator: 'PattayaPatrol',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-MVP-077': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/517a24a01d-Green_beans_carrots_potatoes_and_beef_-_Arlington_MA.jpg',
+    creator: 'Daderot',
+    licenseName: 'CC0',
+  ),
+  'RCP-MVP-078': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/01d947dfbf-Ikan_tude_bakar.jpg',
+    creator: 'Midori',
+    licenseName: 'CC BY-SA 3.0',
+  ),
+  'RCP-MVP-081': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/f948271d0f-Cha-om_omelette.jpg',
+    creator: 'Wagaung at English Wikipedia',
+    licenseName: 'CC BY-SA 3.0',
+  ),
+  'RCP-MVP-082': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/cb04a62e0f-Kangkungblacan.jpg',
+    creator: 'Indradi Soemardjan http://www.indrani.net',
+    licenseName: 'CC BY 2.5',
+  ),
+  'RCP-MVP-085': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/83c4f872fb-Kai_phat_khing.jpg',
+    creator: 'Takeaway',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-MVP-086': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/e943e1f0fb-Kering_tempe.jpg',
+    creator: 'Wiwik P',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-MVP-087': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/17f8076674-Vegetable_Hidden_Shrimp_Soup_66138643.jpg',
+    creator: 'Adipradanailham',
+    licenseName: 'CC BY-SA 3.0',
+  ),
+  'RCP-TMDB-52771': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/6588c6bcee-Penne_Arrabbiata.jpg',
+    creator: 'Petar Milošević',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-TMDB-52998': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/6d05990d33-Irish_Beef_Stew_34046928633.jpg',
+    creator: 'A Healthier Michigan from Detroit, United States',
+    licenseName: 'CC BY-SA 2.0',
+  ),
+  'RCP-TMDB-53076': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/301fccc10c-Omelette_Sandwich.jpg',
+    creator: 'Omya kitchen',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-TMDB-53092': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/2e9cb36d35-Zeytinyal_yeil_fasulye.jpg',
+    creator: 'E4024',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-TMDB-53281': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/ba6e9edc24-Qofte_shtpie_me_lng.jpg',
+    creator: 'MirelaAndoni',
+    licenseName: 'CC BY-SA 4.0',
+  ),
+  'RCP-TMDB-53288': RecipePhoto(
+    imageUrl:
+        '/static/catalog/recipe_photos/77141199b1-Moroccan_Grilled_Red_Pepper_Salad.jpg',
+    creator: 'Ni4535',
+    licenseName: 'CC BY 4.0',
+  ),
 };
 
 /// Daftar foto lokal `assets/images/recipes/` yang terdeteksi otomatis dari
@@ -345,43 +1041,26 @@ const Map<String, RecipePhoto> verifiedPhotosByCode = <String, RecipePhoto>{
 const List<String> bundledRecipePhotoAssets = <String>[
   'assets/images/recipes/1.jpeg',
   'assets/images/recipes/10.jpg',
-  'assets/images/recipes/100.jpg',
-  'assets/images/recipes/102.jpg',
-  'assets/images/recipes/11.jpg',
-  'assets/images/recipes/117.jpg',
-  'assets/images/recipes/12.jpg',
-  'assets/images/recipes/120.jpg',
-  'assets/images/recipes/13.jpg',
-  'assets/images/recipes/132.jpg',
   'assets/images/recipes/14.jpg',
-  'assets/images/recipes/148.jpg',
-  'assets/images/recipes/149.jpg',
-  'assets/images/recipes/15.jpg',
   'assets/images/recipes/150.jpg',
-  'assets/images/recipes/151.jpg',
   'assets/images/recipes/152.jpg',
   'assets/images/recipes/153.jpg',
   'assets/images/recipes/154.jpg',
   'assets/images/recipes/155.jpg',
   'assets/images/recipes/156.jpg',
-  'assets/images/recipes/157.jpg',
   'assets/images/recipes/16.jpg',
   'assets/images/recipes/160.jpg',
   'assets/images/recipes/17.jpg',
   'assets/images/recipes/174.jpg',
   'assets/images/recipes/175.jpg',
-  'assets/images/recipes/18.jpg',
   'assets/images/recipes/180.jpg',
   'assets/images/recipes/19.jpg',
   'assets/images/recipes/2.jpg',
-  'assets/images/recipes/20.jpg',
   'assets/images/recipes/202.jpg',
   'assets/images/recipes/21.jpg',
-  'assets/images/recipes/22.jpg',
   'assets/images/recipes/221.jpg',
   'assets/images/recipes/223.jpg',
   'assets/images/recipes/226.jpg',
-  'assets/images/recipes/229.jpg',
   'assets/images/recipes/23.jpg',
   'assets/images/recipes/24.jpg',
   'assets/images/recipes/247.jpg',
@@ -392,47 +1071,28 @@ const List<String> bundledRecipePhotoAssets = <String>[
   'assets/images/recipes/27.jpg',
   'assets/images/recipes/279.jpg',
   'assets/images/recipes/28.jpg',
-  'assets/images/recipes/284.jpg',
   'assets/images/recipes/29.jpg',
   'assets/images/recipes/3.jpg',
   'assets/images/recipes/30.jpg',
-  'assets/images/recipes/31.jpg',
-  'assets/images/recipes/32.jpg',
   'assets/images/recipes/33.jpg',
   'assets/images/recipes/34.jpg',
   'assets/images/recipes/35.jpg',
-  'assets/images/recipes/36.jpg',
   'assets/images/recipes/37.jpg',
-  'assets/images/recipes/38.jpg',
-  'assets/images/recipes/39.jpg',
-  'assets/images/recipes/4.jpg',
   'assets/images/recipes/40.jpg',
-  'assets/images/recipes/41.jpg',
-  'assets/images/recipes/42.jpg',
   'assets/images/recipes/43.jpg',
-  'assets/images/recipes/44.jpg',
   'assets/images/recipes/45.jpg',
   'assets/images/recipes/46.jpg',
   'assets/images/recipes/47.jpg',
   'assets/images/recipes/48.jpg',
   'assets/images/recipes/49.jpg',
-  'assets/images/recipes/5.jpg',
-  'assets/images/recipes/50.jpg',
-  'assets/images/recipes/51.jpg',
   'assets/images/recipes/52.jpg',
   'assets/images/recipes/53.jpg',
-  'assets/images/recipes/54.jpg',
   'assets/images/recipes/55.jpg',
   'assets/images/recipes/56.jpg',
   'assets/images/recipes/57.jpg',
   'assets/images/recipes/58.jpg',
-  'assets/images/recipes/59.jpg',
   'assets/images/recipes/6.jpg',
-  'assets/images/recipes/60.jpg',
-  'assets/images/recipes/61.jpg',
   'assets/images/recipes/62.jpg',
-  'assets/images/recipes/63.jpg',
-  'assets/images/recipes/64.jpg',
   'assets/images/recipes/65.jpg',
   'assets/images/recipes/66.jpg',
   'assets/images/recipes/67.jpg',
@@ -440,25 +1100,18 @@ const List<String> bundledRecipePhotoAssets = <String>[
   'assets/images/recipes/69.jpg',
   'assets/images/recipes/7.jpg',
   'assets/images/recipes/70.jpg',
-  'assets/images/recipes/71.jpg',
   'assets/images/recipes/72.jpg',
   'assets/images/recipes/73.jpg',
   'assets/images/recipes/74.jpg',
   'assets/images/recipes/75.jpg',
-  'assets/images/recipes/76.jpg',
   'assets/images/recipes/77.jpg',
   'assets/images/recipes/78.jpg',
-  'assets/images/recipes/79.jpg',
   'assets/images/recipes/8.jpg',
-  'assets/images/recipes/80.jpg',
   'assets/images/recipes/81.jpg',
   'assets/images/recipes/82.jpg',
   'assets/images/recipes/83.jpg',
   'assets/images/recipes/84.jpg',
-  'assets/images/recipes/85.jpg',
   'assets/images/recipes/86.jpg',
   'assets/images/recipes/87.jpg',
   'assets/images/recipes/88.jpg',
-  'assets/images/recipes/9.jpg',
-  'assets/images/recipes/93.jpg',
 ];

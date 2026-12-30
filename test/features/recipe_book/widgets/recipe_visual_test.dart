@@ -76,7 +76,7 @@ void main() {
         recipeCode: 'RCP-MDL-1157',
         apiPhoto: badPhoto,
       );
-      expect(taliwang.hasPhoto, isFalse);
+      expect(taliwang.imageUrl, isNot(badPhoto.imageUrl));
       expect(isAcceptableApiPhoto(badPhoto.imageUrl), isFalse);
 
       // Foto scraper acak (mis. roti Thali India pada Nasi Goreng / daging pada buah) juga ditolak.
@@ -87,8 +87,8 @@ void main() {
         licenseName: 'CC BY-SA 4.0',
       );
       final unmappedCombo = resolveRecipeVisual(
-        recipeName: 'Pisang dan Jeruk',
-        recipeCode: 'RCP-MVP-022',
+        recipeName: 'Nasi + Tumis Pakcoy Telur',
+        recipeCode: 'RCP-MVP-033',
         apiPhoto: mismatchedScraper,
       );
       expect(unmappedCombo.hasPhoto, isFalse);
@@ -152,31 +152,32 @@ void main() {
       expect(catalogRecipeCodes.toSet(), hasLength(297));
     });
 
-    test('118 foto bundel langsung tersedia sinkron sejak startup (untuk Beranda)', () {
+    test('75 foto bundel langsung tersedia sinkron sejak startup (untuk Beranda)', () {
       RecipeAssetPhotos.instance.debugReset();
-      expect(RecipeAssetPhotos.instance.photosByCode.value, hasLength(118));
-      final taliwang = resolveRecipeVisual(recipeName: 'Ayam Bakar Taliwang', recipeCode: 'RCP-MDL-1157');
-      expect(taliwang.hasAssetPhoto, isTrue);
-      expect(taliwang.assetPath, 'assets/images/recipes/5.jpg');
+      expect(RecipeAssetPhotos.instance.photosByCode.value, hasLength(75));
       final rendang = resolveRecipeVisual(recipeName: 'Rendang Daging Sapi', recipeCode: 'RCP-MDL-0550');
-      expect(rendang.hasAssetPhoto, isTrue);
-      expect(rendang.assetPath, startsWith('assets/images/recipes/202.'));
-      expect(
-        resolveRecipeVisual(recipeName: 'Jeruk dan Melon', recipeCode: 'RCP-MVP-024').assetPath,
-        'assets/images/recipes/93.jpg',
-      );
-      expect(
-        resolveRecipeVisual(recipeName: 'Nasi Goreng Sayur Telur', recipeCode: 'RCP-MVP-027').assetPath,
-        'assets/images/recipes/148.jpg',
-      );
-      expect(
-        resolveRecipeVisual(recipeName: 'Dadar Kentang Telur Kubis', recipeCode: 'RCP-MVP-050').assetPath,
-        'assets/images/recipes/59.jpg',
-      );
-      expect(
-        resolveRecipeVisual(recipeName: 'Nasi Gurih Santan', recipeCode: 'RCP-MDL-0023').assetPath,
-        'assets/images/recipes/151.jpg',
-      );
+      expect(rendang.assetPath, 'assets/images/recipes/202.jpg');
+    });
+
+    test('foto yang dikoreksi sama dengan web dan menampilkan kredit', () {
+      RecipeAssetPhotos.instance.debugReset();
+      final taliwang = resolveRecipeVisual(recipeName: 'Ayam Bakar Taliwang', recipeCode: 'RCP-MDL-1157');
+      expect(taliwang.hasAssetPhoto, isFalse);
+      expect(taliwang.imageUrl, startsWith('http'));
+      expect(taliwang.imageUrl, endsWith('/static/catalog/recipe_photos/775e93150c-Ayam_bakar_khas_Taliwang_2.jpg'));
+      expect(taliwang.creditLabel, 'Foto: Midori (CC BY 3.0)');
+    });
+
+    test('foto terverifikasi berkredit, satu URL satu resep, tidak tertutup foto bundel', () {
+      final urls = verifiedPhotosByCode.values.map((photo) => photo.imageUrl).toList();
+      expect(urls.toSet(), hasLength(urls.length));
+      final bundled = mapAssetFilesToCodes(bundledRecipePhotoAssets);
+      for (final MapEntry(key: code, value: photo) in verifiedPhotosByCode.entries) {
+        expect(catalogRecipeCodes, contains(code));
+        expect(photo.creator, isNotEmpty, reason: code);
+        expect(photo.licenseName, isNotEmpty, reason: code);
+        if (photo.imageUrl.startsWith('/static/')) expect(bundled, isNot(contains(code)));
+      }
     });
   });
 
