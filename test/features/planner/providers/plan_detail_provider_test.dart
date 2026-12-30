@@ -7,8 +7,6 @@ import 'package:http/testing.dart';
 import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/features/planner/data/planner_repository.dart';
 import 'package:takarkuy_apk/features/planner/providers/plan_detail_provider.dart';
-import 'package:takarkuy_apk/features/recipe_book/data/recipe_repository.dart';
-import 'package:takarkuy_apk/features/recipe_book/widgets/recipe_visual.dart';
 
 import '../planner_fixtures.dart';
 
@@ -41,23 +39,16 @@ void main() {
     expect(detail.loading, isFalse);
   });
 
-  test('foto hanya diminta untuk resep tanpa foto bawaan', () async {
-    RecipeAssetPhotos.instance.debugSetPhotos({'RCP-MVP-054': 'assets/images/recipes/1.jpeg'});
-    addTearDown(RecipeAssetPhotos.instance.debugReset);
-    final requested = <String>[];
-    final api = ApiClient(
-      client: MockClient((request) async {
-        requested.add(request.url.path);
-        return http.Response(jsonEncode(detailJson), 200);
-      }),
-      baseUrl: 'https://api.test',
-    );
-    final detail = PlanDetailProvider(PlannerRepository(api), planId: 'a', recipeRepo: RecipeRepository(api));
+  test('foto menu dibaca dari detail rencana tanpa meminta tiap resep', () async {
+    final server = _Server();
+    final detail = server.provider();
 
     await detail.load();
-    await pumpEventQueue();
 
-    expect(requested.where((path) => path.startsWith('/api/recipes/')), ['/api/recipes/RCP-MVP-034/']);
+    final meals = detail.plan!.schedule.first.meals;
+    expect(meals.first.photo!.imageUrl, '/static/catalog/recipe_photos/nasi.jpg');
+    expect(meals.last.photo, isNull);
+    expect(server.requests, hasLength(1));
   });
 
   test('load gagal menyimpan pesan error', () async {

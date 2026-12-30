@@ -2,6 +2,7 @@
 library;
 
 import 'package:takarkuy_apk/core/utils/format_utils.dart';
+import 'package:takarkuy_apk/features/recipe_book/data/recipe_models.dart';
 
 int _int(Object? value) => value is num ? value.round() : int.tryParse('$value') ?? 0;
 
@@ -78,6 +79,7 @@ class PlanMeal {
     required this.cost,
     required this.calories,
     required this.servings,
+    this.photo,
   });
 
   factory PlanMeal.fromJson(Map<String, dynamic> json) => PlanMeal(
@@ -87,6 +89,9 @@ class PlanMeal {
         cost: _int(json['cost']),
         calories: _int(json['calories']),
         servings: _int(json['servings']),
+        photo: json['photo'] is Map<String, dynamic>
+            ? RecipePhoto.fromJson(json['photo'] as Map<String, dynamic>)
+            : null,
       );
 
   final String label;
@@ -97,6 +102,7 @@ class PlanMeal {
   /// Kalori per porsi.
   final int calories;
   final int servings;
+  final RecipePhoto? photo;
 }
 
 /// Satu hari dalam jadwal menu.

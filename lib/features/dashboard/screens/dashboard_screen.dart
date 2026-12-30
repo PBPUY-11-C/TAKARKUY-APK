@@ -1241,9 +1241,8 @@ class _RecommendedRecipeGridSection extends StatelessWidget {
         final price = item.cost != null ? formatRupiah(item.cost!) : null;
         final photo = RecipeVisual(
           recipeName: item.name,
-          recipeCode: item.recipeCode,
           mealType: item.mealType,
-          apiPhoto: item.photo,
+          photo: item.photo,
           compact: true,
         );
         final addHero = seenHeroCodes.add(item.recipeCode);
@@ -1636,8 +1635,7 @@ class _FavoriteRecipesSheetState extends State<_FavoriteRecipesSheet> {
                                   height: 52,
                                   child: RecipeVisual(
                                     recipeName: item.name,
-                                    recipeCode: item.recipeCode,
-                                    apiPhoto: item.photo,
+                                    photo: item.photo,
                                     compact: true,
                                   ),
                                 ),

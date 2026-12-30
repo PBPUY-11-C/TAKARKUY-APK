@@ -1,12 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:takarkuy_apk/core/api/api_config.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
 
 import '../data/recipe_models.dart';
-import '../data/recipe_photo_catalog.dart';
 
 /// Kelompok visual masakan Nusantara untuk menentukan ilustrasi vektor.
 enum CulinaryCategory {
@@ -21,37 +19,6 @@ enum CulinaryCategory {
   final String label;
 }
 
-/// Hasil resolusi visual satu resep dengan aturan eksak `1 foto = 1 resep`.
-class ResolvedRecipeVisual {
-  const ResolvedRecipeVisual({
-    required this.category,
-    this.imageUrl,
-    this.assetPath,
-    this.creditLabel,
-  });
-
-  final CulinaryCategory category;
-  final String? imageUrl;
-
-  /// Path foto lokal di `assets/images/recipes/` (foto milik tim sendiri).
-  final String? assetPath;
-  final String? creditLabel;
-
-  bool get hasAssetPhoto => assetPath != null && assetPath!.trim().isNotEmpty;
-  bool get hasNetworkPhoto => imageUrl != null && imageUrl!.trim().isNotEmpty;
-  bool get hasPhoto => hasAssetPhoto || hasNetworkPhoto;
-}
-
-const _recipeAssetDir = 'assets/images/recipes/';
-const _assetExtensions = <String>['.jpg', '.jpeg', '.png', '.webp'];
-
-/// Menormalisasi nama resep untuk pencocokan eksak (huruf kecil, tanpa tanda baca).
-String canonicalRecipeName(String name) => name
-    .toLowerCase()
-    .replaceAll(RegExp('[^a-z0-9]+'), ' ')
-    .trim()
-    .replaceAll(RegExp(' +'), ' ');
-
 /// Mengubah path relatif foto server (mis. `/resep/ulasan/foto/12/`) menjadi URL absolut.
 String resolveBackendPhotoUrl(String rawUrl) {
   final trimmed = rawUrl.trim();
@@ -60,138 +27,6 @@ String resolveBackendPhotoUrl(String rawUrl) {
     return ApiConfig.url(trimmed);
   }
   return trimmed;
-}
-
-/// `true` hanya untuk path foto ulasan internal backend yang telah dimoderasi
-/// (`/ulasan/foto/` atau `/reviews/photo/`). Seluruh URL scraper eksternal dari
-/// server yang belum diverifikasi manual di `verifiedPhotosByCode` ditolak
-/// agar tidak pernah menampilkan foto hidangan yang melenceng dari nama resep.
-bool isAcceptableApiPhoto(String rawUrl) {
-  final resolved = resolveBackendPhotoUrl(rawUrl);
-  if (resolved.isEmpty) return false;
-  final lower = resolved.toLowerCase();
-  if (!lower.startsWith('http://') && !lower.startsWith('https://')) {
-    return false;
-  }
-  final path = Uri.tryParse(resolved)?.path.toLowerCase() ?? lower;
-  if (path.endsWith('.svg') || path.endsWith('.gif')) return false;
-  return path.contains('/ulasan/foto/') || path.contains('/reviews/photo/');
-}
-
-class RecipeAssetPhotos {
-  RecipeAssetPhotos._();
-
-  static final RecipeAssetPhotos instance = RecipeAssetPhotos._();
-
-  static final Map<String, String> _initialPhotos = Map<String, String>.unmodifiable(
-    mapAssetFilesToCodes(bundledRecipePhotoAssets),
-  );
-
-  final ValueNotifier<Map<String, String>> photosByCode =
-      ValueNotifier<Map<String, String>>(_initialPhotos);
-  Future<void>? _loading;
-
-  String? assetFor(String recipeCode) => photosByCode.value[recipeCode];
-
-  /// Memuat daftar aset sekali saja; aman dipanggil berulang.
-  Future<void> ensureLoaded([AssetBundle? bundle]) {
-    return _loading ??= _load(bundle ?? rootBundle);
-  }
-
-  Future<void> _load(AssetBundle bundle) async {
-    try {
-      final manifest = await AssetManifest.loadFromAssetBundle(bundle);
-      final detected = mapAssetFilesToCodes(manifest.listAssets());
-      if (detected.isNotEmpty) {
-        photosByCode.value = Map<String, String>.unmodifiable({
-          ..._initialPhotos,
-          ...detected,
-        });
-      }
-    } catch (_) {
-      // Manifest tidak tersedia (mis. sebagian lingkungan tes): tetap gunakan foto bundel awal.
-    }
-  }
-
-  @visibleForTesting
-  void debugSetPhotos(Map<String, String> photos) {
-    _loading = Future<void>.value();
-    photosByCode.value = Map<String, String>.unmodifiable(photos);
-  }
-
-  @visibleForTesting
-  void debugReset() {
-    _loading = null;
-    photosByCode.value = _initialPhotos;
-  }
-}
-
-/// Memetakan daftar path aset ke `recipe_code` (nama kode atau nomor urut 1-297).
-Map<String, String> mapAssetFilesToCodes(Iterable<String> assetPaths) {
-  final result = <String, String>{};
-  for (final path in assetPaths) {
-    if (!path.startsWith(_recipeAssetDir)) continue;
-    final fileName = path.substring(_recipeAssetDir.length);
-    if (fileName.contains('/')) continue;
-    final lower = fileName.toLowerCase();
-    final ext = _assetExtensions.where(lower.endsWith).firstOrNull;
-    if (ext == null) continue;
-    final stem = fileName.substring(0, fileName.length - ext.length).trim();
-    final number = int.tryParse(stem);
-    String? code;
-    if (number != null) {
-      if (number >= 1 && number <= catalogRecipeCodes.length) {
-        code = catalogRecipeCodes[number - 1];
-      }
-    } else {
-      final upper = stem.toUpperCase();
-      code = upper.startsWith('RCP-') ? upper : null;
-    }
-    if (code != null) result.putIfAbsent(code, () => path);
-  }
-  return result;
-}
-
-/// Registri anti-duplikat: satu URL foto hanya boleh dipakai oleh satu resep.
-class RecipeVisualRegistry {
-  RecipeVisualRegistry._();
-
-  static final RecipeVisualRegistry instance = RecipeVisualRegistry._();
-
-  final Map<String, String> _ownerByUrl = <String, String>{};
-
-  /// Mengklaim [url] untuk resep [ownerKey]; `false` bila sudah dipakai resep lain.
-  bool claim(String url, String ownerKey) {
-    final key = url.trim().toLowerCase();
-    if (key.isEmpty || ownerKey.isEmpty) return true;
-    final owner = _ownerByUrl.putIfAbsent(key, () => ownerKey);
-    return owner == ownerKey;
-  }
-
-  /// Mengklaim foto katalog secara berurutan (kode A-Z) agar hasilnya konsisten.
-  void syncCatalog(Iterable<RecipeSummary> recipes) {
-    final sorted = recipes.toList()
-      ..sort((a, b) => a.recipeCode.compareTo(b.recipeCode));
-    for (final recipe in sorted) {
-      resolveRecipeVisual(
-        recipeName: recipe.name,
-        mealType: recipe.mealType,
-        apiPhoto: recipe.photo,
-        recipeCode: recipe.recipeCode,
-      );
-    }
-  }
-
-  @visibleForTesting
-  void clear() => _ownerByUrl.clear();
-}
-
-String? _formatPhotoCredit(RecipePhoto photo) {
-  final creator = photo.creator?.trim() ?? '';
-  final license = photo.licenseName?.trim() ?? '';
-  if (creator.isEmpty && license.isEmpty) return null;
-  return 'Foto: ${creator.isNotEmpty ? creator : 'Kontributor'}'
-      '${license.isNotEmpty ? ' ($license)' : ''}';
 }
 
 /// Mengenali kategori kuliner berdasarkan nama resep dan waktu makan.
@@ -269,114 +104,44 @@ bool _containsAny(String haystack, List<String> needles) {
   return false;
 }
 
-/// Menentukan foto resep dengan urutan prioritas eksak (tanpa pencocokan kata kunci):
-/// 1. foto lokal `assets/images/recipes/`, 2. foto terverifikasi per kode,
-/// 3. foto server yang lolos audit. Satu URL hanya untuk satu resep.
-ResolvedRecipeVisual resolveRecipeVisual({
-  required String recipeName,
-  String mealType = '',
-  RecipePhoto? apiPhoto,
-  String recipeCode = '',
-}) {
-  final category = detectCulinaryCategory(recipeName, mealType);
-  final code = recipeCode.trim();
-
-  if (code.isNotEmpty) {
-    final asset = RecipeAssetPhotos.instance.assetFor(code);
-    if (asset != null) {
-      return ResolvedRecipeVisual(category: category, assetPath: asset);
-    }
-  }
-
-  final ownerKey = canonicalRecipeName(recipeName).isNotEmpty
-      ? canonicalRecipeName(recipeName)
-      : code;
-  final candidates = <RecipePhoto>[
-    if (code.isNotEmpty && verifiedPhotosByCode[code] != null)
-      verifiedPhotosByCode[code]!,
-    if (apiPhoto != null && isAcceptableApiPhoto(apiPhoto.imageUrl)) apiPhoto,
-  ];
-  for (final photo in candidates) {
-    final url = resolveBackendPhotoUrl(photo.imageUrl);
-    if (RecipeVisualRegistry.instance.claim(url, ownerKey)) {
-      return ResolvedRecipeVisual(
-        category: category,
-        imageUrl: url,
-        creditLabel: _formatPhotoCredit(photo),
-      );
-    }
-  }
-
-  return ResolvedRecipeVisual(category: category);
-}
-
-/// Widget visual resep serbaguna (thumbnail kartu maupun banner Detail Resep):
-/// foto lokal/berlisensi bila ada, atau ilustrasi vektor `CustomPaint` bila
-/// offline, gagal muat, atau belum ada foto yang cocok 1-ke-1.
+/// Foto resep dari server (thumbnail kartu maupun banner Detail Resep), atau ilustrasi vektor
+/// bila resep tidak punya foto, offline, atau fotonya gagal dimuat.
 class RecipeVisual extends StatelessWidget {
   const RecipeVisual({
     super.key,
     required this.recipeName,
     this.mealType = '',
-    this.apiPhoto,
-    this.recipeCode = '',
+    this.photo,
     this.compact = false,
   });
 
   final String recipeName;
   final String mealType;
-  final RecipePhoto? apiPhoto;
-  final String recipeCode;
+  final RecipePhoto? photo;
 
   /// `true` untuk thumbnail kartu daftar resep; `false` untuk banner lebar di Detail Resep.
   final bool compact;
 
   @override
   Widget build(BuildContext context) {
-    final assets = RecipeAssetPhotos.instance;
-    assets.ensureLoaded();
-    return ValueListenableBuilder<Map<String, String>>(
-      valueListenable: assets.photosByCode,
-      builder: (context, _, _) => _buildVisual(),
-    );
-  }
-
-  Widget _buildVisual() {
-    final resolved = resolveRecipeVisual(
-      recipeName: recipeName,
-      mealType: mealType,
-      apiPhoto: apiPhoto,
-      recipeCode: recipeCode,
-    );
-
     final artwork = RecipeArtworkCanvas(
-      category: resolved.category,
+      category: detectCulinaryCategory(recipeName, mealType),
       compact: compact,
     );
+    final url = resolveBackendPhotoUrl(photo?.imageUrl ?? '');
+    if (url.isEmpty) return artwork;
 
-    if (!resolved.hasPhoto) return artwork;
-
-    final cacheWidth = compact ? 480 : 1200;
     return Stack(
       fit: StackFit.expand,
       children: [
         artwork,
-        if (resolved.hasAssetPhoto)
-          Image.asset(
-            resolved.assetPath!,
-            fit: BoxFit.cover,
-            cacheWidth: cacheWidth,
-            filterQuality: FilterQuality.medium,
-            errorBuilder: (_, _, _) => artwork,
-          )
-        else
-          Image.network(
-            resolved.imageUrl!,
-            fit: BoxFit.cover,
-            cacheWidth: cacheWidth,
-            filterQuality: FilterQuality.medium,
-            errorBuilder: (_, _, _) => artwork,
-          ),
+        Image.network(
+          url,
+          fit: BoxFit.cover,
+          cacheWidth: compact ? 480 : 1200,
+          filterQuality: FilterQuality.medium,
+          errorBuilder: (_, _, _) => artwork,
+        ),
       ],
     );
   }

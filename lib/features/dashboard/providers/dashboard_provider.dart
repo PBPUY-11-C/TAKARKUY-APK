@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 
 import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/features/recipe_book/data/recipe_models.dart';
-import 'package:takarkuy_apk/features/recipe_book/widgets/recipe_visual.dart';
 
 import '../data/dashboard_models.dart';
 
@@ -104,13 +103,7 @@ class DashboardProvider extends ChangeNotifier {
         fromPantry.add(item);
         continue;
       }
-      final visual = resolveRecipeVisual(
-        recipeName: item.name,
-        recipeCode: item.recipeCode,
-        mealType: item.mealType,
-        apiPhoto: item.photo,
-      );
-      if (visual.hasPhoto) {
+      if (item.photo != null) {
         withPhoto.add(item);
       } else {
         withoutPhoto.add(item);

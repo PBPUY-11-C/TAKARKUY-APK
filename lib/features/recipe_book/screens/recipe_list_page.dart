@@ -482,8 +482,7 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
     final visual = RecipeVisual(
       recipeName: recipe.name,
       mealType: recipe.mealType,
-      apiPhoto: recipe.photo,
-      recipeCode: recipe.recipeCode,
+      photo: recipe.photo,
       compact: true,
     );
     final price = recipe.cost == null

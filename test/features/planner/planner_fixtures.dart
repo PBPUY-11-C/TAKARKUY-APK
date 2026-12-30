@@ -43,6 +43,7 @@ const detailJson = {
             'calories': 345,
             'servings': 2,
             'instructions': 'Tumis bawang dan pakcoy.',
+            'photo': {'image_url': '/static/catalog/recipe_photos/nasi.jpg', 'creator': 'Sari', 'license_name': 'CC BY 4.0'},
           },
           {
             'type': 'makan_siang',

@@ -135,8 +135,7 @@ class _Hero extends StatelessWidget {
             child: RecipeVisual(
               recipeName: detail.name,
               mealType: detail.mealType,
-              apiPhoto: detail.photo,
-              recipeCode: detail.recipeCode,
+              photo: detail.photo,
             ),
           ),
           Positioned(

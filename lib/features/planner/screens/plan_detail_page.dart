@@ -14,8 +14,6 @@ import 'package:takarkuy_apk/core/widgets/async_state_view.dart';
 import 'package:takarkuy_apk/core/widgets/motion.dart';
 import 'package:takarkuy_apk/core/widgets/status_pill.dart';
 import 'package:takarkuy_apk/core/widgets/takar_card.dart';
-import 'package:takarkuy_apk/features/recipe_book/data/recipe_models.dart';
-import 'package:takarkuy_apk/features/recipe_book/data/recipe_repository.dart';
 import 'package:takarkuy_apk/features/recipe_book/widgets/recipe_visual.dart';
 
 import '../data/plan_models.dart';
@@ -39,7 +37,6 @@ class PlanDetailPage extends StatelessWidget {
         return PlanDetailProvider(
           PlannerRepository(api),
           planId: planId,
-          recipeRepo: RecipeRepository(api),
         )..load();
       },
       child: const _PlanDetailScaffold(),
@@ -369,7 +366,6 @@ class PlanDetailPane extends StatelessWidget {
         return PlanDetailProvider(
           PlannerRepository(api),
           planId: planId,
-          recipeRepo: RecipeRepository(api),
         )..load();
       },
       child: Builder(builder: (context) {
@@ -654,9 +650,6 @@ class _MealCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final photo = context.select<PlanDetailProvider, RecipePhoto?>(
-      (p) => p.mealPhotos[meal.recipeCode],
-    );
     return TakarCard(
       padding: const EdgeInsets.all(12),
       onTap: () => openRoute(context, AppRoutes.resepDetail(meal.recipeCode)),
@@ -669,8 +662,7 @@ class _MealCard extends StatelessWidget {
               height: 64,
               child: RecipeVisual(
                 recipeName: meal.name,
-                recipeCode: meal.recipeCode,
-                apiPhoto: photo,
+                photo: meal.photo,
                 compact: true,
               ),
             ),

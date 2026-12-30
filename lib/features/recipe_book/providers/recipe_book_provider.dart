@@ -7,7 +7,6 @@ import 'package:takarkuy_apk/core/api/api_client.dart';
 
 import '../data/recipe_models.dart';
 import '../data/recipe_repository.dart';
-import '../widgets/recipe_visual.dart';
 
 /// State utama halaman Buku Resep: pencarian berfilter, daftar favorit dengan
 /// sinkronisasi dari Detail Resep, serta fallback cache offline.
@@ -86,7 +85,6 @@ class RecipeBookProvider extends ChangeNotifier {
       }
     }
     loading = false;
-    RecipeVisualRegistry.instance.syncCatalog(_recipes);
     _notify();
   }
 
@@ -176,7 +174,6 @@ class RecipeBookProvider extends ChangeNotifier {
       actionError = e.message;
     }
     loadingMore = false;
-    RecipeVisualRegistry.instance.syncCatalog(_recipes);
     _notify();
   }
 
