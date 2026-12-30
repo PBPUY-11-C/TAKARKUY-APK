@@ -58,6 +58,9 @@ class _AkunPageState extends State<AkunPage> {
   }
 
   Future<void> _submit() async {
+    if (Provider.of<AuthState?>(context, listen: false)?.isLoading == true) {
+      return; // ketuk ganda sebelum tombol sempat nonaktif
+    }
     setState(() => _submitted = true);
     final valid = _formKey.currentState!.validate();
     FocusScope.of(context).unfocus();

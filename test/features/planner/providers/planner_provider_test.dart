@@ -141,4 +141,16 @@ void main() {
     expect(provider.plans.map((p) => p.id), [summaryJson['id'], 'b2']);
     expect(provider.actionError, 'Rencana sudah berubah.');
   });
+
+  testWidgets('rencana yang sedang dihapus tidak muncul lagi saat daftar dimuat ulang', (tester) async {
+    final server = _Server()..reply = (_) => _json([summaryJson, second]);
+    final provider = server.provider();
+    await tester.runAsync(provider.load);
+
+    provider.deleteWithUndo(provider.plans.first);
+    await tester.runAsync(provider.load);
+
+    expect(provider.plans.map((p) => p.id), ['b2']);
+    await tester.pump(PlannerProvider.undoWindow);
+  });
 }

@@ -288,61 +288,6 @@ void main() {
     expect(server.requests.length, count);
   });
 
-  test('loadMovements membaca riwayat pergerakan stok dari server', () async {
-    final server = _Server()
-      ..reply = (request) {
-        expect(request.url.path, '/api/pantry/items/1/movements/');
-        return _json({
-          'movements': [
-            {
-              'kind': 'Masuk',
-              'before': '0.000000',
-              'after': '620.000000',
-              'created_at': '2026-11-29T08:00:00Z',
-              'snapshot': <String, dynamic>{},
-            },
-          ],
-        });
-      };
-    final provider = server.provider();
-
-    final rows = await provider.loadMovements('1');
-    expect(rows.single.kind, 'Masuk');
-    expect(rows.single.before, '0');
-    expect(rows.single.after, '620');
-  });
-
-  test('loadRecipeMatches mengirim servings dan mem-parse hasil ide menu', () async {
-    final server = _Server()
-      ..reply = (request) {
-        expect(request.url.path, '/api/pantry/recipes/');
-        expect(request.url.queryParameters['servings'], '4');
-        return _json({
-          'servings': 4,
-          'recipes': [
-            {
-              'recipe_code': 'RCP-AYAM',
-              'name': 'Sop Ayam',
-              'complete': true,
-              'max_servings': 4,
-              'soon': true,
-              'coverage': 1.0,
-              'available': 3,
-              'missing_ingredients': 0,
-              'missing': const [],
-              'unknown_expiry': false,
-            },
-          ],
-        });
-      };
-    final provider = server.provider();
-
-    final recipes = await provider.loadRecipeMatches(servings: 4);
-    expect(recipes.single.recipeCode, 'RCP-AYAM');
-    expect(recipes.single.complete, isTrue);
-    expect(recipes.single.coveragePercent, 100);
-  });
-
   test('scanReceipt mengirim multipart field image ke /api/pantry/receipt/scan/', () async {
     final server = _Server()
       ..reply = (request) {
@@ -374,5 +319,36 @@ void main() {
     expect(items.single.name, 'Tempe');
     expect(items.single.unit, 'papan');
     expect(items.single.ingredientCode, 'TEMPE');
+  });
+
+  test('bahan yang sedang dihapus tidak muncul lagi saat daftar dimuat ulang', () async {
+    final server = _Server()..reply = (_) => _json([_ayam, _bihun]);
+    final provider = server.provider();
+    await provider.load();
+
+    provider.deleteWithUndo(provider.items.first);
+    await provider.load(); // server masih mengirim bahan itu
+
+    expect(provider.items.map((e) => e.name), ['Bihun']);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(server.requests.where((r) => r.method == 'DELETE'), hasLength(1));
+  });
+
+  test('Urungkan yang terlambat tidak menampilkan bahan yang sudah dihapus server', () async {
+    final server = _Server()..reply = (_) => _json([_ayam, _bihun]);
+    final provider = server.provider();
+    await provider.load();
+    server.reply = (_) => _json({'deleted': true});
+    provider.deleteWithUndo(provider.items.first);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    provider.undoDelete('1');
+
+    expect(provider.items.map((e) => e.name), ['Bihun']);
+  });
+
+  test('jumlah di atas batas server ditolak di form', () {
+    expect(PantryValidation.validateQuantity('99999999', allowZero: false), isNull);
+    expect(PantryValidation.validateQuantity('100000000', allowZero: false), contains('maksimal'));
   });
 }

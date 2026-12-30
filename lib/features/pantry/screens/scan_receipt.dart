@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 
 import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/utils/format_utils.dart';
 import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
 import 'package:takarkuy_apk/core/widgets/motion.dart';
 import 'package:takarkuy_apk/core/widgets/status_pill.dart';
@@ -40,14 +41,12 @@ class ScanReceiptPage extends StatefulWidget {
     this.pickPhoto,
     this.enableCamera = true,
     this.returnPayloadOnly = false,
-    this.initialStageReview = false,
   });
 
   final PantryRepository? repository;
   final ReceiptPhotoPicker? pickPhoto;
   final bool enableCamera;
   final bool returnPayloadOnly;
-  final bool initialStageReview;
 
   @override
   State<ScanReceiptPage> createState() => _ScanReceiptPageState();
@@ -60,7 +59,6 @@ class _ReceiptRow {
     String unitCode = 'g',
     this.originalName = '',
     this.ingredientCode,
-    this.method = '',
   }) : initialName = name,
        nameController = TextEditingController(text: name),
        quantityController = TextEditingController(text: quantity),
@@ -69,7 +67,6 @@ class _ReceiptRow {
   final String originalName;
   final String initialName;
   final String? ingredientCode;
-  final String method;
   final TextEditingController nameController;
   final TextEditingController quantityController;
   PantryOption? unit;
@@ -93,7 +90,8 @@ class _ReceiptRow {
   }
 }
 
-class _ScanReceiptPageState extends State<ScanReceiptPage> {
+class _ScanReceiptPageState extends State<ScanReceiptPage>
+    with WidgetsBindingObserver {
   static const _maxItems = 30;
   static const _maxImageBytes = 10 * 1024 * 1024;
 
@@ -101,9 +99,13 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
   CameraController? _cameraController;
   bool _cameraReady = false;
   bool _cameraUnavailable = false;
+  bool _cameraDenied = false;
   bool _flashOn = false;
 
-  late bool _reviewStage = widget.initialStageReview;
+  /// Kamera dilepas karena aplikasi ditinggal, bukan karena gagal dibuka.
+  bool _cameraReleased = false;
+
+  bool _reviewStage = false;
   bool _scanning = false;
   bool _saving = false;
   String? _receiptName;
@@ -113,7 +115,8 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
   @override
   void initState() {
     super.initState();
-    if (widget.enableCamera && !widget.initialStageReview) {
+    WidgetsBinding.instance.addObserver(this);
+    if (widget.enableCamera) {
       _initCamera();
     } else {
       _cameraUnavailable = true;
@@ -149,13 +152,38 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
         _cameraController = controller;
         _cameraReady = true;
       });
-    } on Object {
-      if (mounted) setState(() => _cameraUnavailable = true);
+    } on Object catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _cameraUnavailable = true;
+        _cameraDenied =
+            error is CameraException && error.code.contains('AccessDenied');
+      });
+    }
+  }
+
+  /// Plugin camera tidak mengurus siklus hidup: kamera wajib dilepas saat aplikasi ditinggal
+  /// (termasuk membuka Galeri) dan dinyalakan lagi saat kembali, kalau tidak pratinjaunya beku.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final controller = _cameraController;
+    if (state == AppLifecycleState.inactive && controller != null) {
+      setState(() {
+        _cameraController = null;
+        _cameraReady = false;
+        _flashOn = false;
+      });
+      controller.dispose();
+      _cameraReleased = true;
+    } else if (state == AppLifecycleState.resumed && _cameraReleased) {
+      _cameraReleased = false;
+      _initCamera();
     }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _cameraController?.dispose();
     for (final r in _rows) {
       r.dispose();
@@ -232,7 +260,22 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
         filename: _safeFilename(picked.name, mime),
         contentType: mime,
       );
+    } on PlatformException catch (e) {
+      // 'already_active': pemilih foto sudah terbuka (ketuk ganda).
+      if (mounted && e.code != 'already_active') {
+        showAppSnackBar(
+          context,
+          e.code.contains('access_denied')
+              ? 'Izin kamera/foto ditolak. Izinkan lewat pengaturan HP, ya.'
+              : 'Kamera atau galeri gagal dibuka. Coba lagi, ya.',
+          error: true,
+        );
+      }
+      return null;
     } on Object {
+      if (mounted) {
+        showAppSnackBar(context, 'Fotonya nggak bisa dibaca. Coba pilih foto lain, ya.', error: true);
+      }
       return null;
     }
   }
@@ -258,6 +301,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
     if (_scanning) return;
     final controller = _cameraController;
     if (controller != null && _cameraReady) {
+      if (controller.value.isTakingPicture) return;
       try {
         final file = await controller.takePicture();
         final bytes = await file.readAsBytes();
@@ -276,7 +320,8 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
   }
 
   Future<void> _pickFrom(ImageSource source) async {
-    if (_scanning) return;
+    // Pindai ulang saat menyimpan akan mengganti baris yang sedang dikirim.
+    if (_scanning || _saving) return;
     final picker = widget.pickPhoto ?? _defaultPickPhoto;
     final photo = await picker(source);
     if (photo == null || !mounted) return;
@@ -313,7 +358,6 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
               unitCode: item.unit,
               originalName: item.raw,
               ingredientCode: item.ingredientCode,
-              method: item.method,
             ),
         ]);
       setState(() {
@@ -371,24 +415,6 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
     setState(() => _rows.add(_ReceiptRow()));
   }
 
-  String _dateLabel(DateTime d) {
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'Mei',
-      'Jun',
-      'Jul',
-      'Agu',
-      'Sep',
-      'Okt',
-      'Nov',
-      'Des',
-    ];
-    return '${d.day} ${months[d.month - 1]} ${d.year}';
-  }
-
   Future<void> _save() async {
     if (_saving || _rows.isEmpty) return;
     var ok = true;
@@ -416,7 +442,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
           'quantity': qty,
           'unit': r.unit!.code,
           'starting_on':
-              _purchasedOn == null ? null : pantryDate(_purchasedOn!),
+              _purchasedOn == null ? null : apiDate(_purchasedOn!),
           if (r.originalName.isNotEmpty) 'original_name': r.originalName,
           if (!edited && r.ingredientCode != null)
             'ingredient_code': r.ingredientCode,
@@ -425,7 +451,11 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
       }
     }
     setState(() {});
-    if (!ok || items.isEmpty) return;
+    if (!ok) {
+      // Baris yang salah bisa berada di luar layar.
+      showAppSnackBar(context, 'Cek lagi bahan yang ditandai merah, ya.', error: true);
+      return;
+    }
 
     final payload = <String, dynamic>{'source': 'ocr', 'items': items};
     final api = context.read<ApiClient?>();
@@ -452,13 +482,6 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
     } on ApiException catch (e) {
       if (!mounted) return;
       showAppSnackBar(context, e.message, error: true);
-    } on Object {
-      if (!mounted) return;
-      showAppSnackBar(
-        context,
-        'Gagal memindai struk. Pastikan fotonya JPG, PNG, atau WebP, lalu coba lagi.',
-        error: true,
-      );
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -503,9 +526,9 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
                         CameraPreview(_cameraController!)
                       else
                         Container(
-                          decoration: BoxDecoration(
+                          decoration: const BoxDecoration(
                             gradient: LinearGradient(
-                              colors: [AppColors.ink, AppColors.green],
+                              colors: [Color(0xFF0A130E), Color(0xFF16261F)],
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
                             ),
@@ -518,17 +541,19 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
                               Icon(
                                 Icons.receipt_long_outlined,
                                 size: 48,
-                                color: AppColors.lime,
+                                color: AppColors.yellow,
                               ),
                               const SizedBox(height: 12),
                               Text(
-                                _cameraUnavailable
+                                _cameraDenied
+                                    ? 'Izin kamera belum diberikan. Izinkan lewat pengaturan HP lalu buka lagi halaman ini,\natau pilih foto struk dari Galeri di bawah, ya.'
+                                    : _cameraUnavailable
                                     ? 'Kamera nggak tersedia di HP ini.\nPilih foto struk dari Galeri di bawah, ya.'
                                     : 'Menyiapkan kamera…',
                                 textAlign: TextAlign.center,
-                                style: TextStyle(
+                                style: const TextStyle(
                                   fontSize: 14,
-                                  color: AppColors.surface,
+                                  color: Colors.white,
                                 ),
                               ),
                             ],
@@ -671,8 +696,8 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
                       scale: 0.9,
                       onTap: _captureOrPickCamera,
                       child: Container(
-                        width: 74,
-                        height: 74,
+                        width: 76,
+                        height: 76,
                         padding: const EdgeInsets.all(5),
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
@@ -686,11 +711,11 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
                         child: Container(
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: AppColors.surface,
+                            color: AppColors.yellow,
                           ),
                           child: Icon(
                             Icons.camera_alt_outlined,
-                            color: AppColors.green,
+                            color: AppColors.yellowInk,
                             size: 28,
                           ),
                         ),
@@ -841,7 +866,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
                                       child: Text(
                                         _purchasedOn == null
                                             ? 'Pilih tanggal belanja'
-                                            : _dateLabel(_purchasedOn!),
+                                            : formatShortDate(_purchasedOn!),
                                         style: TextStyle(
                                           fontSize: 14,
                                           color: _purchasedOn == null
@@ -1202,11 +1227,11 @@ class _ScanGlowState extends State<_ScanGlow>
       height: 3,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: AppColors.lime,
+          color: AppColors.yellow,
           borderRadius: const BorderRadius.all(Radius.circular(2)),
           boxShadow: [
             BoxShadow(
-              color: AppColors.lime.withValues(alpha: 0.6),
+              color: AppColors.yellow.withValues(alpha: 0.6),
               blurRadius: 14,
               spreadRadius: 2,
             ),
@@ -1234,8 +1259,8 @@ class _ReceiptBracketPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = AppColors.surface.withValues(alpha: 0.9)
-      ..strokeWidth = 3.5
+      ..color = AppColors.yellow
+      ..strokeWidth = 3.8
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
 

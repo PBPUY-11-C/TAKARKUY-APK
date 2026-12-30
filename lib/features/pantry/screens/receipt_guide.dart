@@ -6,14 +6,7 @@ import 'package:takarkuy_apk/core/widgets/takar_card.dart';
 
 /// Halaman Panduan Foto Struk (contoh struk yang dapat & tidak dapat dipindai).
 class ReceiptGuidePage extends StatelessWidget {
-  const ReceiptGuidePage({
-    super.key,
-    this.invalidReceiptAsset = 'assets/images/struk_tidak_valid.png',
-    this.validReceiptAsset = 'assets/images/struk_valid.png',
-  });
-
-  final String invalidReceiptAsset;
-  final String validReceiptAsset;
+  const ReceiptGuidePage({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +26,7 @@ class ReceiptGuidePage extends StatelessWidget {
                     title: 'Bisa Dipindai',
                     pillLabel: 'Disarankan',
                     pillTone: StatusPillTone.safe,
-                    imageAsset: validReceiptAsset,
+                    imageAsset: 'assets/images/struk_valid.png',
                     description:
                         'Tiap item ada di satu baris, dengan nama dan jumlah yang jelas, jadi terbaca dengan benar.',
                   ),
@@ -42,7 +35,7 @@ class ReceiptGuidePage extends StatelessWidget {
                     title: 'Sulit Dipindai',
                     pillLabel: 'Hindari',
                     pillTone: StatusPillTone.danger,
-                    imageAsset: invalidReceiptAsset,
+                    imageAsset: 'assets/images/struk_tidak_valid.png',
                     description:
                         'Ada teks yang terpotong atau buram, jadi cuma sebagian yang terbaca dan hasilnya kurang akurat.',
                   ),

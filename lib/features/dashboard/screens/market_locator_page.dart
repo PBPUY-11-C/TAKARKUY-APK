@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -68,7 +69,12 @@ class _MarketLocatorViewState extends State<_MarketLocatorView> {
     final launcher =
         widget.launchExternalUrl ??
         ((u) => launchUrl(u, mode: LaunchMode.externalApplication));
-    final opened = await launcher(uri);
+    var opened = false;
+    try {
+      opened = await launcher(uri);
+    } on PlatformException {
+      // Android melempar ACTIVITY_NOT_FOUND bila tidak ada aplikasi yang bisa membuka tautan.
+    }
     if (!opened && mounted) {
       showAppSnackBar(context, 'Aplikasi peta gagal dibuka.', error: true);
     }
@@ -286,10 +292,10 @@ class _SearchControls extends StatelessWidget {
               ? SizedBox(
                   width: 18,
                   height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: AppColors.surface,
-                  ),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.onGreen,
+                    ),
                 )
               : const Icon(Icons.my_location, size: 18),
           label: Text(
@@ -327,9 +333,9 @@ class _MapPreviewCard extends StatelessWidget {
     return Container(
       height: 204,
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF152920) : const Color(0xFFE6F5EC),
+        color: isDark ? const Color(0xFF152920) : AppColors.soft,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.border, width: 1.4),
         boxShadow: [AppColors.cardShadow],
       ),
       clipBehavior: Clip.antiAlias,
@@ -398,9 +404,9 @@ class _MapPreviewCard extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.location_on_rounded,
-                      color: Color(0xFFD4F45A),
+                      color: AppColors.yellow,
                       size: 16,
                     ),
                     const SizedBox(width: 6),
@@ -437,14 +443,14 @@ class _UserCenterDot extends StatelessWidget {
       height: 28,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: const Color(0xFFD4F45A).withValues(alpha: 0.45),
+        color: AppColors.yellow.withValues(alpha: 0.45),
         shape: BoxShape.circle,
       ),
       child: Container(
         width: 12,
         height: 12,
         decoration: BoxDecoration(
-          color: const Color(0xFF0F3D2E),
+          color: AppColors.green,
           shape: BoxShape.circle,
           border: Border.all(color: Colors.white, width: 2),
         ),
@@ -465,11 +471,11 @@ class _PinBadge extends StatelessWidget {
       height: highlighted ? 30 : 24,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: const Color(0xFF0F3D2E),
+        color: const Color(0xFF007043),
         shape: BoxShape.circle,
         border: Border.all(
           color: highlighted
-              ? const Color(0xFFD4F45A)
+              ? AppColors.yellow
               : Colors.white.withValues(alpha: 0.85),
           width: 2,
         ),
@@ -484,8 +490,8 @@ class _PinBadge extends StatelessWidget {
       child: Container(
         width: highlighted ? 10 : 8,
         height: highlighted ? 10 : 8,
-        decoration: const BoxDecoration(
-          color: Color(0xFFD4F45A),
+        decoration: BoxDecoration(
+          color: AppColors.yellow,
           shape: BoxShape.circle,
         ),
       ),

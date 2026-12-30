@@ -24,7 +24,7 @@ import 'widgets/search_modal.dart';
 export 'data/pantry_models.dart';
 
 /// Halaman Stok Dapur (Modul 2): daftar stok dari API, tambah (Pindai Struk / Input Manual),
-/// filter kedaluwarsa, ide menu, riwayat pergerakan, ubah, dan hapus dengan Batal.
+/// filter kedaluwarsa, ubah, dan hapus dengan Batal.
 class PantryPage extends StatelessWidget {
   const PantryPage({super.key, this.repository, this.clock});
 
@@ -56,9 +56,9 @@ class _PantryView extends StatefulWidget {
 }
 
 class _PantryViewState extends State<_PantryView> {
-  static const _visibleFilters = [
-    StockFilter.all,
-    StockFilter.expired,
+  static const _filterRows = [
+    (StockFilter.all, StockFilter.expiringSoon),
+    (StockFilter.expired, StockFilter.noDate),
   ];
 
   String? _expandedId;
@@ -371,66 +371,67 @@ class _PantryViewState extends State<_PantryView> {
     padding: const EdgeInsets.all(4),
     decoration: BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(AppRadius.pill),
+      borderRadius: BorderRadius.circular(24),
       border: Border.all(color: AppColors.border),
     ),
-    child: Row(
+    // Dua baris: empat label tidak muat sebaris di layar HP.
+    child: Column(
       children: [
-        for (var i = 0; i < _visibleFilters.length; i++) ...[
-          if (i > 0) const SizedBox(width: 4),
-          Expanded(
-            child: Builder(
-              builder: (context) {
-                final f = _visibleFilters[i];
-                final selected = pantry.filter == f;
-                final count = pantry.countFor(f);
-                return Semantics(
-                  selected: selected,
-                  button: true,
-                  child: Material(
-                    color: Colors.transparent,
-                    shape: const StadiumBorder(),
-                    child: InkWell(
-                      customBorder: const StadiumBorder(),
-                      onTap: () => pantry.setFilter(f),
-                      child: AnimatedContainer(
-                        duration: TakarMotion.of(
-                          context,
-                          const Duration(milliseconds: 180),
-                        ),
-                        curve: TakarMotion.curve,
-                        height: 40,
-                        alignment: Alignment.center,
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
-                        decoration: BoxDecoration(
-                          color: selected
-                              ? AppColors.green
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(AppRadius.pill),
-                        ),
-                        child: Text(
-                          '${f.label} ($count)',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: selected
-                                ? FontWeight.w700
-                                : FontWeight.w600,
-                            color: selected ? AppColors.surface : AppColors.ink,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
+        for (final (index, row) in _filterRows.indexed) ...[
+          if (index > 0) const SizedBox(height: 4),
+          Row(
+            children: [
+              Expanded(child: _filterPill(pantry, row.$1)),
+              const SizedBox(width: 4),
+              Expanded(child: _filterPill(pantry, row.$2)),
+            ],
           ),
         ],
       ],
     ),
   );
+
+  Widget _filterPill(PantryProvider pantry, StockFilter filter) {
+    final selected = pantry.filter == filter;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Material(
+        color: Colors.transparent,
+        shape: const StadiumBorder(),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: () => pantry.setFilter(filter),
+          child: AnimatedContainer(
+            duration: TakarMotion.of(
+              context,
+              const Duration(milliseconds: 180),
+            ),
+            curve: TakarMotion.curve,
+            height: 40,
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: selected ? AppColors.green : Colors.transparent,
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '${filter.label} (${pantry.countFor(filter)})',
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  color: selected ? AppColors.onGreen : AppColors.ink,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   String _locationBucket(String rawLocation) {
     final lower = rawLocation.toLowerCase();

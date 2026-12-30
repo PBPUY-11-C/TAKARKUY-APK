@@ -273,7 +273,8 @@ class _AccountProfilePageState extends State<AccountProfilePage> {
                   : AsyncStateView(
                       loading: auth.profileLoading,
                       hasData: auth.profile != null,
-                      error: auth.profileError,
+                      // Profil yang sudah ada tetap tampil (termasuk tombol Keluar) walau muat ulang gagal.
+                      error: auth.profile == null ? auth.profileError : null,
                       onRetry: auth.loadProfile,
                       builder: (context) => _ProfileSummary(
                         profile: auth.profile!,
@@ -340,7 +341,7 @@ class _ProfileSummary extends StatelessWidget {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.fromBorderSide(
-                          BorderSide(color: AppColors.green, width: 2),
+                          BorderSide(color: AppColors.pink, width: 2.5),
                         ),
                       ),
                       child: BrandAvatar(
@@ -366,7 +367,7 @@ class _ProfileSummary extends StatelessWidget {
                         child: Icon(
                           Icons.edit_rounded,
                           size: 14,
-                          color: AppColors.surface,
+                          color: AppColors.onGreen,
                         ),
                       ),
                     ),

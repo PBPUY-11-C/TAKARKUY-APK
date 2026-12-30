@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -9,7 +11,11 @@ class AuthState extends ChangeNotifier {
   static const _usernameKey = 'takarkuy.auth.username';
   // Cache offline per akun; wajib dibuang saat sesi berakhir agar tidak bocor ke akun lain.
   static const _cacheKeys = {'takarkuy.planner.plans', 'takarkuy.pantry.items'};
-  static const _cachePrefixes = ['takarkuy.recipes.', 'takarkuy.cooking.progress.'];
+  static const _cachePrefixes = [
+    'takarkuy.recipes.',
+    'takarkuy.cooking.progress.',
+    'takarkuy.planner.checked.',
+  ];
 
   AuthState(this.api, {this.username, String? token}) : _token = token {
     api.token = token;
@@ -66,6 +72,8 @@ class AuthState extends ChangeNotifier {
         }
       }
       notifyListeners();
+      // Nama, avatar, dan preferensi dipakai Beranda serta form Buat Rencana.
+      unawaited(loadProfile());
       return true;
     } on ApiException catch (exception) {
       _captureError(exception);
@@ -98,11 +106,14 @@ class AuthState extends ChangeNotifier {
 
   Future<bool> loadProfile() async {
     if (!isAuthenticated) return false;
+    final requestToken = _token;
     profileLoading = true;
     profileError = null;
     notifyListeners();
     try {
       final response = await api.get('/api/auth/profile/');
+      // Sudah keluar atau ganti akun selagi menunggu.
+      if (_token != requestToken) return false;
       if (response is! Map) {
         throw const ApiException(
           'Profilmu gagal dimuat. Coba lagi, ya.',
@@ -123,6 +134,7 @@ class AuthState extends ChangeNotifier {
       }
       return true;
     } on ApiException catch (exception) {
+      if (_token != requestToken) return false;
       profileError = exception.message;
       if (exception.code == 'not_authenticated') {
         _clearAuthentication();
@@ -132,6 +144,17 @@ class AuthState extends ChangeNotifier {
     } finally {
       profileLoading = false;
       notifyListeners();
+    }
+  }
+
+  /// Memakai token baru dari server (ganti kata sandi mencabut token lama).
+  Future<void> replaceToken(String token) async {
+    _token = token;
+    api.token = token;
+    final preferences = await _preferences();
+    // Hanya sesi "Ingat saya" yang menyimpan token di perangkat.
+    if (preferences?.getString(_tokenKey) != null) {
+      await preferences!.setString(_tokenKey, token);
     }
   }
 

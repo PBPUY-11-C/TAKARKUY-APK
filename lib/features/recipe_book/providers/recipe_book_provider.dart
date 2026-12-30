@@ -7,7 +7,6 @@ import 'package:takarkuy_apk/core/api/api_client.dart';
 
 import '../data/recipe_models.dart';
 import '../data/recipe_repository.dart';
-import '../widgets/recipe_visual.dart';
 
 /// State utama halaman Buku Resep: pencarian berfilter, daftar favorit dengan
 /// sinkronisasi dari Detail Resep, serta fallback cache offline.
@@ -33,7 +32,6 @@ class RecipeBookProvider extends ChangeNotifier {
   int totalCount = 0;
   int currentPage = 1;
   bool hasNext = false;
-  int activeServings = 2;
 
   RecipeQuery get query => _query;
   List<RecipeSummary> get recipes => List.unmodifiable(_recipes);
@@ -53,39 +51,40 @@ class RecipeBookProvider extends ChangeNotifier {
     } else {
       _query = _query.copyWith(page: 1);
     }
+    // Balasan lama dibuang bila filter sudah berganti selagi menunggu.
+    final requested = _query;
     loading = true;
     error = null;
     _notify();
 
     try {
-      final page = await _repo.list(_query);
+      final page = await _repo.list(requested);
+      if (!identical(requested, _query)) return;
       final shuffled = List<RecipeSummary>.from(page.results)
         ..shuffle(Random());
       _recipes = shuffled;
       totalCount = page.count;
       currentPage = page.page;
       hasNext = page.hasNext;
-      activeServings = page.servings;
       offline = false;
       if (_isDefaultCatalogQuery(_query)) {
         await _writeCatalogCache(page);
       }
     } on ApiException catch (e) {
       final cached = e.code == 'network' ? await _readCatalogCache() : null;
+      if (!identical(requested, _query)) return;
       if (cached != null) {
         final filtered = _filterCachedRecipes(cached.results, _query);
         _recipes = filtered;
         totalCount = filtered.length;
         currentPage = 1;
         hasNext = false;
-        activeServings = _query.servings ?? cached.servings;
         offline = true;
       } else {
         error = e.message;
       }
     }
     loading = false;
-    RecipeVisualRegistry.instance.syncCatalog(_recipes);
     _notify();
   }
 
@@ -146,8 +145,14 @@ class RecipeBookProvider extends ChangeNotifier {
     try {
       while (hasNext && added.length < batchSize && guard < 5) {
         guard++;
-        final nextQuery = _query.copyWith(page: currentPage + 1);
+        final requested = _query;
+        final nextQuery = requested.copyWith(page: currentPage + 1);
         final page = await _repo.list(nextQuery);
+        if (!identical(requested, _query)) {
+          loadingMore = false;
+          _notify();
+          return;
+        }
         for (final item in page.results) {
           if (existingCodes.add(item.recipeCode)) {
             added.add(item);
@@ -169,7 +174,6 @@ class RecipeBookProvider extends ChangeNotifier {
       actionError = e.message;
     }
     loadingMore = false;
-    RecipeVisualRegistry.instance.syncCatalog(_recipes);
     _notify();
   }
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/utils/format_utils.dart';
 import 'package:takarkuy_apk/core/widgets/takar_aurora_background.dart';
 import 'package:takarkuy_apk/core/widgets/takar_card.dart';
 
@@ -33,26 +34,9 @@ class EditItemPage extends StatefulWidget {
 }
 
 class _EditItemPageState extends State<EditItemPage> {
-  static const _months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'Mei',
-    'Jun',
-    'Jul',
-    'Agu',
-    'Sep',
-    'Okt',
-    'Nov',
-    'Des',
-  ];
-
   late final _name = TextEditingController(text: widget.name);
   late final _quantity = TextEditingController(
-    text: widget.quantity == widget.quantity.roundToDouble()
-        ? widget.quantity.toStringAsFixed(0)
-        : widget.quantity.toString().replaceFirst(RegExp(r'\.?0+$'), ''),
+    text: formatQuantity(widget.quantity),
   );
 
   late final List<String> _unitOptions = _buildUnitOptions();
@@ -114,8 +98,6 @@ class _EditItemPageState extends State<EditItemPage> {
     _quantity.dispose();
     super.dispose();
   }
-
-  String _dateLabel(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
 
   Future<void> _pickDate() async {
     final now = DateTime.now();
@@ -335,7 +317,7 @@ class _EditItemPageState extends State<EditItemPage> {
                       child: Text(
                         _expiresOn == null
                             ? 'Pilih tanggal'
-                            : _dateLabel(_expiresOn!),
+                            : formatShortDate(_expiresOn!),
                         style: TextStyle(
                           fontSize: 14,
                           color: _expiresOn == null

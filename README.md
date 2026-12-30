@@ -50,7 +50,7 @@ Setiap anggota memegang satu modul, mulai dari tampilan Flutter hingga *endpoint
 **PIC:** Alfredo Nathaniel Putra Harsono
 
 - **Landing page:** layar pertama bagi tamu yang memperkenalkan TAKARKUY dan mengarahkan pengguna untuk masuk atau mendaftar.
-- **Planner:** pengguna mengisi anggaran, durasi 1–7 hari, jumlah orang, waktu makan, target gizi, dan bahan yang dihindari. Hasilnya berupa jadwal menu per hari, daftar belanja dengan estimasi harga, total belanja dibandingkan dengan anggaran, dan estimasi gizi harian.
+- **Planner:** pengguna mengisi anggaran, durasi 1–7 hari, jumlah orang, waktu makan, target gizi, karbohidrat pokok, dan bahan yang dihindari. Hasilnya berupa jadwal menu per hari, daftar belanja dengan estimasi harga, total belanja dibandingkan dengan anggaran, dan estimasi gizi harian.
 - **Rencana Saya:** daftar rencana tersimpan dan draf, beserta aksi menyimpan, mengubah judul dan tanggal mulai, serta menghapus rencana.
 
 **CRUD:**
@@ -65,7 +65,7 @@ Setiap anggota memegang satu modul, mulai dari tampilan Flutter hingga *endpoint
 **PIC:** Rajendra Akbar Mahdiansyah
 
 - **Input bahan:** memotret struk dengan kamera ponsel atau memasukkan bahan secara manual. Hasil pindai dapat diperiksa dan diedit sebelum disimpan.
-- **Virtual Pantry:** daftar stok yang dikelompokkan per lokasi simpan, dilengkapi pencarian, urutan, serta filter hampir kedaluwarsa, sudah kedaluwarsa, dan tanpa tanggal.
+- **Virtual Pantry:** daftar stok yang dikelompokkan per lokasi simpan, dilengkapi pencarian, urutan, serta filter bahan yang sudah kedaluwarsa.
 
 **CRUD:**
 
@@ -93,7 +93,7 @@ Setiap anggota memegang satu modul, mulai dari tampilan Flutter hingga *endpoint
 
 **PIC:** Alena Aura Deviyana
 
-- **Recipe book:** mencari resep berdasarkan nama atau bahan, dengan filter waktu makan dan favorit. Detail resep berisi bahan, gizi, estimasi harga, dan cara memasak; takaran menyesuaikan jumlah porsi.
+- **Recipe book:** mencari resep berdasarkan nama atau bahan, dengan filter waktu makan, favorit, kecocokan stok, dan batas harga. Detail resep berisi bahan, gizi, estimasi harga, dan cara memasak; takaran menyesuaikan jumlah porsi.
 - **Favorit:** menyimpan dan menghapus resep favorit dari halaman daftar maupun detail resep.
 
 **CRUD:**
@@ -109,7 +109,7 @@ Setiap anggota memegang satu modul, mulai dari tampilan Flutter hingga *endpoint
 
 - **Dashboard:** layar utama setelah masuk yang berisi menu hari ini, jadwal 7 hari ke depan, pintasan ke fitur utama, bahan yang hampir kedaluwarsa, dan rekomendasi resep.
 - **Resep Saya:** membuat dan menyimpan resep pribadi (nama, waktu makan, porsi, bahan, langkah, dan estimasi harga).
-- **Market locator:** memakai lokasi ponsel untuk menampilkan pasar tradisional terdekat.
+- **Market locator:** mencari pasar tradisional terdekat dari lokasi ponsel atau nama wilayah.
 
 **CRUD:**
 
@@ -202,7 +202,7 @@ Dokumentasi lengkap yang dibuat otomatis dari kode tersedia di [Swagger](https:/
 | 5 Dashboard | GET | `/api/dashboard/summary/` | Ringkasan Dashboard |
 | | GET, POST | `/api/dashboard/recipes/` | Daftar dan pembuatan Resep Saya |
 | | GET, PUT, DELETE | `/api/dashboard/recipes/<id>/` | Detail, mengubah, dan menghapus Resep Saya |
-| | GET | `/api/dashboard/markets/` | Pasar terdekat (parameter `lat` dan `lon`) |
+| | GET | `/api/dashboard/markets/` | Pasar terdekat (parameter `lat` dan `lon`, atau `region`) |
 
 Untuk memastikan semua *endpoint* aktif, jalankan perintah berikut dari folder proyek web:
 
@@ -222,7 +222,7 @@ lib/
     api/                 ApiConfig (alamat server) dan ApiClient (pintu ke API)
     router/              AppRoutes, go_router, dan transisi halaman
     theme/               AppColors dan AppTheme (sama dengan web)
-    utils/               Debouncer dan optimistic()
+    utils/               Debouncer, optimistic(), dan format rupiah, jumlah, serta tanggal
     widgets/             FloatingPillNavBar, AsyncStateView, showAppSnackBar
   features/<modul>/      satu folder per modul: data/ (model, repository), providers/, screens/, widgets/
 test/                    mengikuti struktur lib/
@@ -243,7 +243,7 @@ Contoh singkat memuat data di sebuah halaman:
 final api = context.read<ApiClient>();
 try {
   final rows = await api.get('/api/planner/plans/') as List;
-  plans = rows.map((row) => BudgetPlan.fromJson(row)).toList();
+  plans = rows.map((row) => PlanSummary.fromJson(row)).toList();
 } on ApiException catch (error) {
   showAppSnackBar(context, error.message, error: true);
 }
@@ -295,7 +295,7 @@ Django sudah mengizinkan Flutter dari `localhost` untuk memanggil `/api/` (CORS)
 
 ### AI di dalam Aplikasi
 
-Aplikasi mobile tidak memanggil layanan AI secara langsung. Fitur **Pindai Struk** di Modul 2 mengirim foto struk ke *endpoint* `POST /api/pantry/receipt/scan/` milik aplikasi web, lalu server membacanya dengan AI lewat **GATER** (gateway berformat OpenAI) memakai model **`gemini-3.8-flash`**; tugas teks seperti pencocokan nama bahan memakai **`deepseek-v4-flash`** (diatur melalui *environment variable* `PANTRY_LLM_PROVIDER`, `PANTRY_LLM_MODEL`, dan `PANTRY_LLM_TEXT_MODEL`). Berbeda dari versi web yang membaca struk dengan Tesseract.js terlebih dahulu dan hanya memakai AI sebagai cadangan, versi mobile langsung memakai AI di server. Karena antrean server AI membuat pembacaan butuh 5–60 detik, aplikasi menunggu hingga 100 detik untuk unggahan struk dan menampilkan progres berpersen. AI tidak pernah menjadi sumber kebenaran:
+Aplikasi mobile tidak memanggil layanan AI secara langsung. Fitur **Pindai Struk** di Modul 2 mengirim foto struk ke *endpoint* `POST /api/pantry/receipt/scan/` milik aplikasi web, lalu server membacanya langsung dengan **Gemini API**; kunci API hanya tersimpan di server. Tugas teks seperti pencocokan nama bahan juga memakai Gemini di server. Karena pembacaan foto bisa memakan waktu, aplikasi menunggu hingga 100 detik untuk unggahan struk dan menampilkan progres berpersen. AI tidak pernah menjadi sumber kebenaran:
 
 - Hasil pindai tidak langsung disimpan. Pengguna selalu memeriksa dan mengedit daftar bahan di layar sebelum menyimpannya ke Pantry.
 - Kode bahan dari AI dicocokkan ulang dengan katalog; kode yang tidak dikenal dibuang lalu dicocokkan secara lokal tanpa AI.

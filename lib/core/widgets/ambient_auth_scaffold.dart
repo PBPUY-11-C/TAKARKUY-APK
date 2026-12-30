@@ -35,7 +35,6 @@ class AmbientAuthScaffold extends StatelessWidget {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // Header visual bahan segar yang memudar mulus ke permukaan layar auth.
           Positioned(
             top: 0,
             left: 0,
@@ -46,7 +45,7 @@ class AmbientAuthScaffold extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   Opacity(
-                    opacity: isDark ? 0.42 : 0.68,
+                    opacity: isDark ? 0.36 : 0.62,
                     child: Image.asset(
                       'assets/images/landing_produce.png',
                       fit: BoxFit.cover,
@@ -60,9 +59,9 @@ class AmbientAuthScaffold extends StatelessWidget {
                         end: Alignment.bottomCenter,
                         colors: [
                           isDark
-                              ? const Color(0x66163325)
-                              : const Color(0x4DD4F45A),
-                          surface.withValues(alpha: isDark ? 0.72 : 0.56),
+                              ? const Color(0x66261D24)
+                              : const Color(0x4DFF94C6),
+                          surface.withValues(alpha: isDark ? 0.76 : 0.60),
                           surface,
                         ],
                         stops: const [0.0, 0.62, 1.0],
@@ -73,7 +72,7 @@ class AmbientAuthScaffold extends StatelessWidget {
               ),
             ),
           ),
-          // Cahaya ambient lime-mint halus di sisi atas.
+          // Cahaya ambient Kue Lapis Modern (soft jambu pink + soft mint) di sisi atas.
           DecoratedBox(
             decoration: BoxDecoration(
               gradient: RadialGradient(
@@ -81,13 +80,13 @@ class AmbientAuthScaffold extends StatelessWidget {
                 radius: 1.05,
                 colors: isDark
                     ? const [
-                        Color(0x28D4F45A),
-                        Color(0x181B3529),
-                        Color(0x0015231C),
+                        Color(0x28FF9BC8),
+                        Color(0x1816261F),
+                        Color(0x0015201B),
                       ]
                     : const [
-                        Color(0x40D4F45A),
-                        Color(0x20E6F5EC),
+                        Color(0x44FFD8EB),
+                        Color(0x26EBF8F1),
                         Color(0x00FFFFFF),
                       ],
                 stops: const [0, 0.45, 1],
@@ -103,7 +102,7 @@ class AmbientAuthScaffold extends StatelessWidget {
                       child: Padding(
                         padding: const EdgeInsets.only(left: 12, top: 8),
                         child: Material(
-                          color: surface.withValues(alpha: 0.88),
+                          color: surface.withValues(alpha: 0.90),
                           shape: CircleBorder(
                             side: BorderSide(color: AppColors.border),
                           ),

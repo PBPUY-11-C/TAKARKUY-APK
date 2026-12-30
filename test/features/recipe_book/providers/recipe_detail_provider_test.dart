@@ -102,4 +102,22 @@ void main() {
     expect(syncedCode, 'RCP-01');
     expect(syncedFav, isTrue);
   });
+
+  test('dua ketukan cepat pada favorit hanya mengirim satu permintaan', () async {
+    var writes = 0;
+    final client = MockClient((request) async {
+      if (request.method == 'GET') return _json(baseDetailJson);
+      writes++;
+      return _json({'favorite': true});
+    });
+    final provider = RecipeDetailProvider(
+      RecipeRepository(ApiClient(client: client, baseUrl: 'https://api.test')),
+      recipeCode: 'RCP-01',
+    );
+    await provider.load();
+
+    await Future.wait([provider.toggleFavorite(), provider.toggleFavorite()]);
+
+    expect(writes, 1);
+  });
 }

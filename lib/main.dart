@@ -12,6 +12,7 @@ import 'package:takarkuy_apk/core/theme/app_appearance.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
 import 'package:takarkuy_apk/core/theme/app_palette.dart';
 import 'package:takarkuy_apk/core/theme/app_theme.dart';
+import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
 import 'package:takarkuy_apk/features/akun/data/auth_state.dart';
 
 void main() {
@@ -51,6 +52,13 @@ class _TakarKuyAppState extends State<TakarKuyApp> {
     super.initState();
     _api.onUnauthenticated = () {
       unawaited(_auth.handleSessionExpired());
+      // Tanpa pesan ini pengguna mendadak ada di halaman masuk tanpa tahu sebabnya.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final context = _router.routerDelegate.navigatorKey.currentContext;
+        if (context != null && context.mounted) {
+          showAppSnackBar(context, 'Sesimu sudah berakhir. Masuk lagi, ya.');
+        }
+      });
     };
     if (widget.initialToken == null) _auth.restoreSession();
     // Palet bersifat global (statis); mulai dari terang agar tidak terbawa dari sesi/tes lain.

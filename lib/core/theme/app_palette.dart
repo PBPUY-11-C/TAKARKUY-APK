@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
-/// Satu set warna TAKARKUY. [AppColors] membaca palet aktif (terang/gelap) dari sini.
+/// Satu set warna TAKARKUY — Rancangan 3 "Kue Lapis Modern".
+/// [AppColors] membaca palet aktif (terang/gelap) dari sini.
 @immutable
 class AppPalette {
   const AppPalette({
     required this.brightness,
     required this.green,
     required this.greenMid,
+    required this.onGreen,
     required this.lime,
     required this.limeEnd,
     required this.soft,
@@ -18,6 +20,18 @@ class AppPalette {
     required this.surface,
     required this.ink,
     required this.muted,
+    required this.pink,
+    required this.pinkSoft,
+    required this.pinkBorder,
+    required this.pinkText,
+    required this.yellow,
+    required this.yellowSoft,
+    required this.yellowInk,
+    required this.heroGradient,
+    required this.heroBorder,
+    required this.heroInk,
+    required this.emeraldHeroGradient,
+    required this.emeraldHeroBorder,
     required this.warn,
     required this.warnSoft,
     required this.danger,
@@ -35,6 +49,7 @@ class AppPalette {
   final Brightness brightness;
   final Color green;
   final Color greenMid;
+  final Color onGreen;
   final Color lime;
   final Color limeEnd;
   final Color soft;
@@ -46,6 +61,27 @@ class AppPalette {
   final Color surface;
   final Color ink;
   final Color muted;
+
+  /// Aksen Playful Jambu Pink (terkalibrasi di mode gelap).
+  final Color pink;
+  final Color pinkSoft;
+  final Color pinkBorder;
+  final Color pinkText;
+
+  /// Aksen Sunny Yellow untuk price pill dan highlight hangat.
+  final Color yellow;
+  final Color yellowSoft;
+  final Color yellowInk;
+
+  /// Gradien & warna teks kartu Hero Spotlight ("Menu Hari Ini").
+  final List<Color> heroGradient;
+  final Color heroBorder;
+  final Color heroInk;
+
+  /// Gradien & border kartu Emerald Budget Card.
+  final List<Color> emeraldHeroGradient;
+  final Color emeraldHeroBorder;
+
   final Color warn;
   final Color warnSoft;
   final Color danger;
@@ -59,92 +95,120 @@ class AppPalette {
   final Color auroraTopLeft;
   final Color auroraBottom;
 
+  /// Mode Terang — Kue Lapis Modern (Pandan Emerald + Playful Jambu Pink + Sunny Yellow).
   static const light = AppPalette(
     brightness: Brightness.light,
-    green: Color(0xFF0F3D2E),
-    greenMid: Color(0xFF15503C),
-    lime: Color(0xFFD4F45A),
-    limeEnd: Color(0xFFAEE841),
-    soft: Color(0xFFE6F5EC),
-    sageSoft: Color(0xFFDCE7D7),
-    cameraButton: Color(0xFFC9D6B5),
-    line: Color(0xFFB8DCC7),
-    border: Color(0xFFDCEBE2),
-    canvas: Color(0xFFF2F8F4),
+    green: Color(0xFF007043),
+    greenMid: Color(0xFF005935),
+    onGreen: Color(0xFFFFFFFF),
+    // Kuning hangat cerah yang tetap lolos kontras >= 4.5:1 terhadap Pandan Emerald (#007043).
+    lime: Color(0xFFFFE162),
+    limeEnd: Color(0xFFFFD633),
+    soft: Color(0xFFEBF8F1),
+    sageSoft: Color(0xFFD5F0E1),
+    cameraButton: Color(0xFFD5F0E1),
+    line: Color(0xFFB6CBC0),
+    border: Color(0xFFDCE7E0),
+    canvas: Color(0xFFFAFBF9),
     surface: Color(0xFFFFFFFF),
-    ink: Color(0xFF10251C),
-    muted: Color(0xFF5A6F64),
-    // Spesifikasi #B85A14 hanya 4,16:1 di atas warnSoft; digelapkan sedikit agar teks pill 12sp lolos WCAG AA.
-    warn: Color(0xFFA85210),
-    warnSoft: Color(0xFFFDF0E6),
-    danger: Color(0xFFB42318),
-    dangerSoft: Color(0xFFFDECEA),
+    ink: Color(0xFF0E291D),
+    muted: Color(0xFF557063),
+    pink: Color(0xFFFF94C6),
+    pinkSoft: Color(0xFFFFF1F7),
+    pinkBorder: Color(0xFFFFD8EB),
+    pinkText: Color(0xFFB9266B),
+    yellow: Color(0xFFFFD633),
+    yellowSoft: Color(0xFFFFF8D9),
+    yellowInk: Color(0xFF0E291D),
+    heroGradient: [Color(0xFFFF94C6), Color(0xFFFFB7D8)],
+    heroBorder: Color(0x00000000),
+    heroInk: Color(0xFF0E291D),
+    emeraldHeroGradient: [Color(0xFF007043), Color(0xFF005935)],
+    emeraldHeroBorder: Color(0x00000000),
+    // Digelapkan tipis dari #AE6500/#CF3023 agar pill 12sp di atas warnSoft/dangerSoft lolos WCAG AA (>= 4.5:1).
+    warn: Color(0xFF9E5B00),
+    warnSoft: Color(0xFFFFF4D6),
+    danger: Color(0xFFCA2D20),
+    dangerSoft: Color(0xFFFDECEB),
     unknown: Color(0xFF4A5A52),
     unknownSoft: Color(0xFFE9EEEB),
     nutritionRings: [
-      Color(0xFF4F86B8),
-      Color(0xFF2F9E62),
+      Color(0xFF007043),
+      Color(0xFFD8438A),
       Color(0xFFC98A1B),
-      Color(0xFFD0564F),
+      Color(0xFF3E7CB1),
     ],
     nutritionRingTracks: [
+      Color(0xFFD5F0E1),
+      Color(0xFFFFD8EB),
+      Color(0xFFFFF4D6),
       Color(0xFFDCE8F3),
-      Color(0xFFD8EFE2),
-      Color(0xFFF6E8CC),
-      Color(0xFFF7DCDA),
     ],
     cardShadow: BoxShadow(
-      color: Color(0x0F0F3D2E),
-      blurRadius: 18,
-      offset: Offset(0, 6),
+      color: Color(0x100E291D),
+      blurRadius: 16,
+      offset: Offset(0, 5),
     ),
-    auroraTopRight: Color(0xFFBEEBD2),
-    auroraTopLeft: Color(0xFFE0F79A),
-    auroraBottom: Color(0xFFD2F0E5),
+    auroraTopRight: Color(0xFFD5F0E1),
+    auroraTopLeft: Color(0xFFFFF1F7),
+    auroraBottom: Color(0xFFEBF8F1),
   );
 
-  /// Mode gelap: `green` menjadi mint terang (teks/ikon/tombol) dan `surface` gelap
-  /// menjadi warna teks di atasnya, sehingga pasangan lama tetap lolos WCAG AA.
+  /// Mode Gelap terkalibrasi — Velvety Charcoal-Emerald + Calibrated Rose Pink
+  /// (tanpa blok neon pink menyilaukan & tanpa maroon keruh).
   static const dark = AppPalette(
     brightness: Brightness.dark,
-    green: Color(0xFF9FE3B9),
-    greenMid: Color(0xFF6CCB97),
-    lime: Color(0xFF2F3D0E),
-    limeEnd: Color(0xFF3E5212),
-    soft: Color(0xFF1D3328),
-    sageSoft: Color(0xFF2A4636),
-    cameraButton: Color(0xFF3A4A30),
-    line: Color(0xFF3A5546),
-    border: Color(0xFF26392F),
-    canvas: Color(0xFF0E1813),
-    surface: Color(0xFF15231C),
-    ink: Color(0xFFE5F1EA),
-    muted: Color(0xFFA2B7AB),
-    warn: Color(0xFFF0A35E),
-    warnSoft: Color(0xFF3A2512),
-    danger: Color(0xFFFF8A80),
-    dangerSoft: Color(0xFF3D1A17),
+    green: Color(0xFF2EC47F),
+    greenMid: Color(0xFF42D691),
+    onGreen: Color(0xFF071D13),
+    lime: Color(0xFF2B2512),
+    limeEnd: Color(0xFF3A3218),
+    soft: Color(0xFF16261F),
+    sageSoft: Color(0xFF243D32),
+    cameraButton: Color(0xFF243D32),
+    line: Color(0xFF375346),
+    border: Color(0xFF263B31),
+    canvas: Color(0xFF0E1512),
+    surface: Color(0xFF15201B),
+    ink: Color(0xFFF2F7F4),
+    muted: Color(0xFF95ACA0),
+    pink: Color(0xFFFF9BC8),
+    pinkSoft: Color(0xFF221B21),
+    pinkBorder: Color(0xFF59394C),
+    pinkText: Color(0xFFFFC2DF),
+    yellow: Color(0xFFFFE054),
+    yellowSoft: Color(0xFF2B2512),
+    yellowInk: Color(0xFF0E291D),
+    heroGradient: [Color(0xFF261D24), Color(0xFF32212E), Color(0xFF1C2B24)],
+    heroBorder: Color(0xFF59394C),
+    heroInk: Color(0xFFFAF4F7),
+    emeraldHeroGradient: [Color(0xFF104930), Color(0xFF165D3F)],
+    emeraldHeroBorder: Color(0xFF247A54),
+    warn: Color(0xFFFFC266),
+    warnSoft: Color(0xFF2B2212),
+    danger: Color(0xFFFF8A9E),
+    dangerSoft: Color(0xFF2B1A20),
     unknown: Color(0xFFB5C4BC),
-    unknownSoft: Color(0xFF26302B),
+    unknownSoft: Color(0xFF223029),
     nutritionRings: [
+      Color(0xFF2EC47F),
+      Color(0xFFFF9BC8),
+      Color(0xFFFFE054),
       Color(0xFF7FB2E0),
-      Color(0xFF5FCB8F),
-      Color(0xFFE5B04A),
-      Color(0xFFF08A82),
     ],
     nutritionRingTracks: [
+      Color(0xFF173828),
+      Color(0xFF382332),
+      Color(0xFF332B14),
       Color(0xFF1E2E3D),
-      Color(0xFF1C3326),
-      Color(0xFF3A3018),
-      Color(0xFF3D2423),
     ],
     cardShadow: BoxShadow(
-      color: Color(0x33000000),
+      color: Color(0x4D000000),
       blurRadius: 18,
       offset: Offset(0, 6),
     ),
-    auroraTopRight: Color(0xFF174A37),
-    auroraTopLeft: Color(0xFF2D4314),
-    auroraBottom: Color(0xFF11352D),
+    auroraTopRight: Color(0xFF15382A),
+    auroraTopLeft: Color(0xFF2D1E2A),
+    auroraBottom: Color(0xFF122B22),
   );
 }

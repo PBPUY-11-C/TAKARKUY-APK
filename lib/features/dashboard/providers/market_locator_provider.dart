@@ -67,8 +67,9 @@ class MarketLocatorProvider extends ChangeNotifier {
     lastQueryLabel = 'Lokasiku';
     _notify();
     try {
+      // Longgar karena mencakup waktu pengguna membaca dialog izin; tiap langkah GPS punya batas sendiri.
       final coords = await _locateDevice().timeout(
-        const Duration(seconds: 10),
+        const Duration(seconds: 90),
         onTimeout: () => throw const LocationAccessException(
           'Lokasimu belum terdeteksi. Pastikan izin lokasi & GPS aktif, atau cari pakai nama kota.',
         ),
@@ -113,7 +114,7 @@ class MarketLocatorProvider extends ChangeNotifier {
     );
     if (permission == LocationPermission.denied) {
       permission = await Geolocator.requestPermission().timeout(
-        const Duration(seconds: 8),
+        const Duration(seconds: 60),
         onTimeout: () => throw const LocationAccessException(
           'Izin lokasi belum diberikan. Izinkan akses lokasi atau ketik nama kota.',
         ),

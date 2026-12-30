@@ -30,6 +30,8 @@ class CreatePlanProvider extends ChangeNotifier {
     ('nasi', 'Nasi'),
     ('kentang', 'Kentang'),
     ('ubi', 'Ubi'),
+    ('singkong', 'Singkong'),
+    ('jagung', 'Jagung'),
     ('no', 'Tanpa Nasi'),
   ];
   static const maxBudget = 100000000;
@@ -55,6 +57,7 @@ class CreatePlanProvider extends ChangeNotifier {
   /// True setelah server menolak karena masih ada draft; form menunggu persetujuan mengganti.
   bool needsReplaceConfirmation = false;
   PlanSummary? _draft;
+  bool _disposed = false;
 
   PlanInput get input => PlanInput(
         budget: budget,
@@ -139,14 +142,15 @@ class CreatePlanProvider extends ChangeNotifier {
 
   /// Menyusun rencana. `replaceDraft` dipakai setelah pengguna setuju draft lama diganti.
   Future<PlanDetail?> submit({bool replaceDraft = false}) async {
+    if (submitting) return null; // ketuk ganda sebelum tombol sempat nonaktif
     submitError = _validate();
     shortfall = null;
     if (submitError != null) {
-      notifyListeners();
+      _notify();
       return null;
     }
     submitting = true;
-    notifyListeners();
+    _notify();
     try {
       PlanDetail plan;
       if (replaceDraft) {
@@ -171,7 +175,7 @@ class CreatePlanProvider extends ChangeNotifier {
       return null;
     } finally {
       submitting = false;
-      notifyListeners();
+      _notify();
     }
   }
 
@@ -198,7 +202,17 @@ class CreatePlanProvider extends ChangeNotifier {
 
   void _update(void Function() change) {
     change();
-    notifyListeners();
+    _notify();
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }
 
@@ -212,6 +226,8 @@ class RupiahInputFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
     final digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '').replaceFirst(RegExp(r'^0+(?=\d)'), '');
+    // Lebih panjang dari ini pasti di atas batas budget dan meluap dari int 64-bit.
+    if (digits.length > 12) return oldValue;
     final grouped = StringBuffer();
     for (var i = 0; i < digits.length; i++) {
       if (i > 0 && (digits.length - i) % 3 == 0) grouped.write('.');

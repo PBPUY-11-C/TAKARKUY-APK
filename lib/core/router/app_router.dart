@@ -129,7 +129,17 @@ GoRouter createAppRouter(AuthState authState) => GoRouter(
     _route(AppRoutes.markets, const MarketLocatorPage()),
     _routeWith(
       '/resep/:code',
-      (state) => RecipeDetailPage(recipeCode: state.pathParameters['code']!),
+      (state) {
+        final extra = state.extra;
+        final map = extra is Map ? extra : const <Object?, Object?>{};
+        return RecipeDetailPage(
+          recipeCode: state.pathParameters['code']!,
+          mealSlotId: map['mealSlotId'] as int?,
+          initialCooked: map['isCooked'] == true,
+          canCook: map['canCook'] == true,
+          canUndo: map['canUndo'] == true,
+        );
+      },
     ),
     _sheetRoute(AppRoutes.login, const AkunPage()),
     _sheetRoute(AppRoutes.signup, const SignupPage()),

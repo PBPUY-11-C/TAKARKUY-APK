@@ -1,10 +1,15 @@
 /// Model data Planner, dibaca dari JSON API `/api/planner/`.
 library;
 
+import 'package:takarkuy_apk/core/utils/format_utils.dart';
+import 'package:takarkuy_apk/features/recipe_book/data/recipe_models.dart';
+
 int _int(Object? value) => value is num ? value.round() : int.tryParse('$value') ?? 0;
 
-String _date(DateTime date) =>
-    '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+int? _nullableInt(Object? value) {
+  if (value == null) return null;
+  return value is num ? value.round() : int.tryParse('$value');
+}
 
 /// Satu rencana di daftar Rencana Saya.
 class PlanSummary {
@@ -49,7 +54,7 @@ class PlanSummary {
         'id': id,
         'title': title,
         'status': status,
-        'starts_on': _date(startsOn),
+        'starts_on': apiDate(startsOn),
         'version': version,
         'budget': '$budget',
         'total': total,
@@ -73,25 +78,47 @@ class PlanSummary {
 /// Satu menu dalam jadwal harian.
 class PlanMeal {
   const PlanMeal({
-    required this.type,
+    this.type = '',
     required this.label,
     required this.name,
     required this.recipeCode,
     required this.cost,
     required this.calories,
     required this.servings,
+    this.photo,
+    this.slotId,
+    this.status = 'planned',
+    this.cookedAt,
+    this.canCook = false,
+    this.canUndo = false,
+    this.expiringStock = const [],
   });
 
   factory PlanMeal.fromJson(Map<String, dynamic> json) => PlanMeal(
-        type: json['type'] as String,
-        label: json['label'] as String? ?? json['type'] as String,
+        type: json['type'] as String? ?? '',
+        label: json['label'] as String? ?? json['type'] as String? ?? '',
         name: json['name'] as String,
         recipeCode: json['recipe_code'] as String,
         cost: _int(json['cost']),
         calories: _int(json['calories']),
         servings: _int(json['servings']),
+        photo: json['photo'] is Map
+            ? RecipePhoto.fromJson(Map<String, dynamic>.from(json['photo'] as Map))
+            : null,
+        slotId: _nullableInt(json['slot_id']),
+        status: json['status'] as String? ?? 'planned',
+        cookedAt: json['cooked_at'] is String
+            ? DateTime.tryParse(json['cooked_at'] as String)
+            : null,
+        canCook: json['can_cook'] == true,
+        canUndo: json['can_undo'] == true,
+        expiringStock: [
+          for (final row in (json['expiring_stock'] as List? ?? const []))
+            '$row',
+        ],
       );
 
+  /// Kode slot waktu makan (`sarapan`, `makan_siang`, `makan_malam`).
   final String type;
   final String label;
   final String name;
@@ -101,6 +128,119 @@ class PlanMeal {
   /// Kalori per porsi.
   final int calories;
   final int servings;
+  final RecipePhoto? photo;
+
+  /// ID slot `PlannedMeal` di server untuk aksi "Sudah dimasak" / undo.
+  final int? slotId;
+  final String status;
+  final DateTime? cookedAt;
+  final bool canCook;
+  final bool canUndo;
+  final List<String> expiringStock;
+
+  bool get isCooked => status == 'cooked';
+}
+
+/// Hasil aksi `POST /api/planner/meals/<meal_id>/cook/`.
+class CookMealResult {
+  const CookMealResult({
+    required this.slotId,
+    required this.planId,
+    required this.status,
+    this.usedCount = 0,
+    this.shortNames = const [],
+  });
+
+  factory CookMealResult.fromJson(Map<String, dynamic> json) => CookMealResult(
+        slotId: _int(json['slot_id']),
+        planId: '${json['plan_id'] ?? ''}',
+        status: json['status'] as String? ?? 'cooked',
+        usedCount: (json['used'] as List? ?? const []).length,
+        shortNames: [
+          for (final row in (json['short'] as List? ?? const []))
+            if (row is Map && row['name'] != null) '${row['name']}',
+        ],
+      );
+
+  final int slotId;
+  final String planId;
+  final String status;
+  final int usedCount;
+  final List<String> shortNames;
+}
+
+/// Satu opsi resep pengganti dari `GET /api/planner/plans/<id>/alternatives/`.
+class RecipeAlternative {
+  const RecipeAlternative({
+    required this.recipeCode,
+    required this.name,
+    required this.delta,
+  });
+
+  factory RecipeAlternative.fromJson(Map<String, dynamic> json) => RecipeAlternative(
+        recipeCode: json['recipe_code'] as String? ?? '',
+        name: json['name'] as String? ?? '',
+        delta: _int(json['delta']),
+      );
+
+  final String recipeCode;
+  final String name;
+
+  /// Perubahan total belanja dalam Rupiah (negatif = lebih hemat).
+  final int delta;
+}
+
+/// Daftar resep pengganti beserta versi rencana dari server.
+class PlanAlternatives {
+  const PlanAlternatives({required this.version, required this.recipes});
+
+  factory PlanAlternatives.fromJson(Map<String, dynamic> json) => PlanAlternatives(
+        version: _int(json['version']),
+        recipes: [
+          for (final row in (json['recipes'] as List? ?? const []))
+            if (row is Map) RecipeAlternative.fromJson(Map<String, dynamic>.from(row)),
+        ],
+      );
+
+  final int version;
+  final List<RecipeAlternative> recipes;
+}
+
+/// Pratinjau perubahan menu dari `POST /api/planner/plans/<id>/preview/`.
+class PlanSwapPreview {
+  const PlanSwapPreview({
+    required this.id,
+    required this.before,
+    required this.after,
+    required this.delta,
+    required this.budget,
+    required this.overBudget,
+    required this.title,
+    this.preferenceNotes = const [],
+  });
+
+  factory PlanSwapPreview.fromJson(Map<String, dynamic> json) => PlanSwapPreview(
+        id: '${json['id'] ?? ''}',
+        before: _int(json['before']),
+        after: _int(json['after']),
+        delta: _int(json['delta']),
+        budget: _int(json['budget']),
+        overBudget: _int(json['over_budget']),
+        title: json['title'] as String? ?? '',
+        preferenceNotes: [
+          for (final note in (json['preference_notes'] as List? ?? const []))
+            '$note',
+        ],
+      );
+
+  final String id;
+  final int before;
+  final int after;
+  final int delta;
+  final int budget;
+  final int overBudget;
+  final String title;
+  final List<String> preferenceNotes;
 }
 
 /// Satu hari dalam jadwal menu.
@@ -118,19 +258,38 @@ class PlanDay {
 
 /// Satu bahan di daftar belanja; `netCost` sudah dikurangi stok Pantry.
 class ShoppingItem {
-  const ShoppingItem({required this.name, required this.quantity, required this.netCost});
+  const ShoppingItem({
+    this.ingredientCode = '',
+    required this.name,
+    required this.quantity,
+    required this.netCost,
+    this.inPantry = 0,
+    this.toBuy,
+    this.addedToPantry = false,
+  });
 
   factory ShoppingItem.fromJson(Map<String, dynamic> json) => ShoppingItem(
+        ingredientCode: json['ingredient_code'] as String? ?? '',
         name: json['name'] as String,
         quantity: json['quantity'] as num? ?? 0,
         netCost: _int(json['net_cost'] ?? json['cost']),
+        inPantry: json['in_pantry'] as num? ?? 0,
+        toBuy: json['to_buy'] as num?,
+        addedToPantry: json['added_to_pantry'] == true,
       );
 
+  final String ingredientCode;
   final String name;
 
   /// Jumlah dalam gram.
   final num quantity;
   final int netCost;
+  final num inPantry;
+  final num? toBuy;
+  final bool addedToPantry;
+
+  /// Gram yang perlu dibeli / dimasukkan ke Pantry.
+  num get gramsToAdd => toBuy ?? quantity;
 }
 
 /// Kelompok bahan belanja, mis. "Bumbu".
@@ -183,9 +342,6 @@ class PlanDetail {
     required this.summary,
     required this.days,
     required this.servings,
-    required this.mealTypes,
-    required this.targets,
-    required this.rice,
     required this.withinBudget,
     required this.schedule,
     required this.shoppingGroups,
@@ -199,9 +355,6 @@ class PlanDetail {
       summary: PlanSummary.fromJson(json),
       days: _int(inputs['days']),
       servings: _int(inputs['servings']),
-      mealTypes: List<String>.from(inputs['meal_types'] as List),
-      targets: List<String>.from(inputs['targets'] as List),
-      rice: inputs['rice'] as String? ?? 'no',
       withinBudget: result['within_budget'] == true,
       schedule: [for (final day in result['schedule'] as List? ?? []) PlanDay.fromJson(day as Map<String, dynamic>)],
       shoppingGroups: [
@@ -214,9 +367,6 @@ class PlanDetail {
   final PlanSummary summary;
   final int days;
   final int servings;
-  final List<String> mealTypes;
-  final List<String> targets;
-  final String rice;
   final bool withinBudget;
   final List<PlanDay> schedule;
   final List<ShoppingGroup> shoppingGroups;
@@ -258,6 +408,3 @@ class PlanInput {
         'exclude_ingredients': excludeIngredients.join(', '),
       };
 }
-
-/// Format tanggal `yyyy-mm-dd` yang diterima API.
-String apiDate(DateTime date) => _date(date);

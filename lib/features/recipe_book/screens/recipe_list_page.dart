@@ -19,8 +19,8 @@ import '../providers/recipe_book_provider.dart';
 import '../widgets/recipe_visual.dart';
 import 'recipe_detail_page.dart';
 
-/// Halaman utama Modul 4 (Recipe Book & Cooking Tracker):
-/// pencarian ber-debounce, filter waktu makan/favorit/stok/harga, riwayat masak,
+/// Halaman utama Modul 4 (Recipe Book):
+/// pencarian ber-debounce, filter waktu makan/favorit/stok/harga,
 /// dukungan cache offline, serta layout 2-panel responsif untuk layar Tablet.
 class RecipeListPage extends StatelessWidget {
   const RecipeListPage({super.key});
@@ -66,10 +66,17 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
     if (_wasVisible == false && visible) {
       final provider = context.read<RecipeBookProvider>();
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
+        if (!mounted) return;
+        // Tanpa alasan memuat ulang, daftar (halaman, urutan, posisi) dibiarkan seperti saat ditinggal.
+        final query = provider.query;
+        if (query.stock != null ||
+            query.favoritesOnly ||
+            provider.offline ||
+            provider.error != null ||
+            provider.recipes.isEmpty) {
           provider.loadRecipes();
-          provider.loadFavorites();
         }
+        provider.loadFavorites();
       });
     }
     _wasVisible = visible;
@@ -285,7 +292,7 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
                 ),
                 labelStyle: TextStyle(
                   color: activeMeal == 'semua'
-                      ? AppColors.surface
+                      ? AppColors.onGreen
                       : AppColors.ink,
                   fontWeight: activeMeal == 'semua'
                       ? FontWeight.w700
@@ -301,24 +308,24 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
                       : Icons.favorite_border_rounded,
                   size: 16,
                   color: provider.query.favoritesOnly
-                      ? AppColors.surface
-                      : AppColors.danger,
+                      ? AppColors.pinkText
+                      : AppColors.pinkText,
                 ),
                 label: const Text('Favorit'),
                 selected: provider.query.favoritesOnly,
                 showCheckmark: false,
-                selectedColor: AppColors.green,
+                selectedColor: AppColors.pinkSoft,
                 backgroundColor: AppColors.surface,
                 side: BorderSide(
                   color: provider.query.favoritesOnly
-                      ? AppColors.green
+                      ? AppColors.pink
                       : AppColors.border,
                 ),
                 labelStyle: TextStyle(
                   color: provider.query.favoritesOnly
-                      ? AppColors.surface
+                      ? AppColors.pinkText
                       : AppColors.ink,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w700,
                 ),
                 onSelected: provider.setFavoritesOnly,
               ),
@@ -337,7 +344,7 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
                   ),
                   labelStyle: TextStyle(
                     color: activeMeal == value
-                        ? AppColors.surface
+                        ? AppColors.onGreen
                         : AppColors.ink,
                     fontWeight: activeMeal == value
                         ? FontWeight.w700
@@ -475,8 +482,7 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
     final visual = RecipeVisual(
       recipeName: recipe.name,
       mealType: recipe.mealType,
-      apiPhoto: recipe.photo,
-      recipeCode: recipe.recipeCode,
+      photo: recipe.photo,
       compact: true,
     );
     final price = recipe.cost == null
@@ -667,7 +673,7 @@ class _AdvancedFilterSheetState extends State<_AdvancedFilterSheet> {
                     color: _stock == value ? AppColors.green : AppColors.border,
                   ),
                   labelStyle: TextStyle(
-                    color: _stock == value ? AppColors.surface : AppColors.ink,
+                    color: _stock == value ? AppColors.onGreen : AppColors.ink,
                     fontWeight: FontWeight.w600,
                   ),
                   onSelected: (_) => setState(() => _stock = value),

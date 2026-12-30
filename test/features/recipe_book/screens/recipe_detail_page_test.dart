@@ -143,7 +143,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Per 1 porsi'), findsOneWidget);
       expect(find.textContaining('Total ('), findsNothing);
-      expect(find.textContaining('300 kkal'), findsOneWidget);
+      // Pill di atas dan tabel gizi memakai angka per porsi yang sama.
+      expect(find.textContaining('300 kkal'), findsNWidgets(2));
     },
   );
 
@@ -319,4 +320,76 @@ void main() {
     expect(scale(), 1);
     expect(find.byTooltip('Hapus dari favorit'), findsOneWidget);
   });
+
+  testWidgets('menampilkan kredit dan lisensi foto ketika metadata tersedia', (
+    tester,
+  ) async {
+    final client = MockClient(
+      (_) async => _json({
+        ..._detailPayload(),
+        'photo': {
+          'image_url': 'https://api.test/static/foto.jpg',
+          'creator': 'Sari Wulandari',
+          'license_name': 'CC BY 4.0',
+          'license_url': 'https://creativecommons.org/licenses/by/4.0/',
+        },
+      }),
+    );
+
+    await tester.pumpWidget(
+      _wrapWithApi(client, const RecipeDetailPage(recipeCode: 'RCP-01')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Foto: Sari Wulandari, CC BY 4.0'), findsOneWidget);
+  });
+
+  testWidgets(
+    'saat dibuka dari jadwal rencana, tombol Sudah dimasak memanggil POST & DELETE cook',
+    (tester) async {
+      final calls = <(String, String)>[];
+      final client = MockClient((request) async {
+        calls.add((request.method, request.url.path));
+        if (request.url.path == '/api/planner/meals/77/cook/') {
+          if (request.method == 'POST') {
+            return _json({
+              'slot_id': 77,
+              'plan_id': 'plan-1',
+              'status': 'cooked',
+              'recipe_code': 'RCP-01',
+              'name': 'Asam Padeh Ikan Tongkol',
+              'servings': 2,
+              'cooked_at': '2026-12-30T10:00:00Z',
+              'used': [],
+              'short': [],
+            });
+          }
+          return _json({'slot_id': 77, 'plan_id': 'plan-1', 'status': 'planned'});
+        }
+        return _json(_detailPayload());
+      });
+
+      await tester.pumpWidget(
+        _wrapWithApi(
+          client,
+          const RecipeDetailPage(
+            recipeCode: 'RCP-01',
+            mealSlotId: 77,
+            canCook: true,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Sudah dimasak'));
+      await tester.pumpAndSettle();
+      expect(calls, contains(('POST', '/api/planner/meals/77/cook/')));
+      expect(find.text('Sudah dimasak · Urungkan'), findsOneWidget);
+
+      await tester.tap(find.text('Sudah dimasak · Urungkan'));
+      await tester.pumpAndSettle();
+      expect(calls, contains(('DELETE', '/api/planner/meals/77/cook/')));
+      expect(find.text('Sudah dimasak'), findsOneWidget);
+    },
+  );
 }

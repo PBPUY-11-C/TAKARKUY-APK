@@ -299,4 +299,24 @@ void main() {
       },
     );
   }
+
+  test('login langsung memuat profil untuk Beranda dan form Buat Rencana', () async {
+    SharedPreferences.setMockInitialValues({});
+    final client = MockClient(
+      (request) async => http.Response(
+        jsonEncode(
+          request.url.path == '/api/auth/profile/'
+              ? {'username': 'attar', 'full_name': 'Attar', 'preferences': {'servings': 4}}
+              : {'status': true, 'username': 'attar', 'token': 'abc123'},
+        ),
+        200,
+      ),
+    );
+    final auth = AuthState(ApiClient(client: client));
+
+    await auth.login('attar', 'Rahasia!123');
+    await pumpEventQueue();
+
+    expect(auth.profile?['full_name'], 'Attar');
+  });
 }

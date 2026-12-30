@@ -10,6 +10,7 @@ import 'package:takarkuy_apk/core/router/app_router.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
 import 'package:takarkuy_apk/core/widgets/takar_aurora_background.dart';
 import 'package:takarkuy_apk/core/utils/format_utils.dart';
+import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
 import 'package:takarkuy_apk/core/widgets/async_state_view.dart';
 import 'package:takarkuy_apk/core/widgets/brand_avatar.dart';
 import 'package:takarkuy_apk/core/widgets/motion.dart';
@@ -17,6 +18,7 @@ import 'package:takarkuy_apk/core/widgets/recipe_grid_card.dart';
 import 'package:takarkuy_apk/core/widgets/status_pill.dart';
 import 'package:takarkuy_apk/core/widgets/takar_card.dart';
 import 'package:takarkuy_apk/features/akun/data/auth_state.dart';
+import 'package:takarkuy_apk/features/planner/data/plan_models.dart';
 import 'package:takarkuy_apk/features/recipe_book/data/recipe_models.dart';
 import 'package:takarkuy_apk/features/recipe_book/data/recipe_repository.dart';
 import 'package:takarkuy_apk/features/recipe_book/widgets/recipe_visual.dart';
@@ -27,7 +29,7 @@ import '../providers/dashboard_provider.dart';
 export 'market_locator_page.dart';
 
 /// Beranda utama TAKARKUY (Modul 5), terhubung ke `/api/dashboard/summary/`
-/// dan `/api/pantry/recipes/?servings=2`.
+/// dan `/api/recipes/`.
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key, this.repository});
 
@@ -81,6 +83,16 @@ class _DashboardViewState extends State<_DashboardView> {
   Future<void> _pushSub(BuildContext context, String path) async {
     await openRoute(context, path);
     if (!context.mounted) return;
+    await context.read<DashboardProvider>().load(silent: true);
+  }
+
+  /// Rencana yang baru disusun langsung dibuka, sama seperti dari tab Planner.
+  Future<void> _createPlan(BuildContext context) async {
+    final plan = await openRoute<Object?>(context, AppRoutes.plannerNew);
+    if (!context.mounted) return;
+    if (plan is PlanDetail) {
+      return _pushSub(context, AppRoutes.plannerDetail(plan.summary.id));
+    }
     await context.read<DashboardProvider>().load(silent: true);
   }
 
@@ -163,20 +175,66 @@ class _DashboardViewState extends State<_DashboardView> {
                         index: 0,
                         child: _HeroPlanBanner(
                           summary: data,
+                          cookingSlotId: dashboard.cookingSlotId,
+                          onCookMeal: (meal) async {
+                            final res = await dashboard.cookTodayMeal(meal);
+                            if (!context.mounted) return;
+                            if (res == null) {
+                              showAppSnackBar(
+                                context,
+                                dashboard.actionError ??
+                                    'Gagal menandai sudah dimasak.',
+                                error: true,
+                              );
+                              return;
+                            }
+                            showAppSnackBar(
+                              context,
+                              'Sudah dimasak! Stok dapur diperbarui.',
+                              success: true,
+                              actionLabel: 'Urungkan',
+                              onAction: () async {
+                                final ok = await dashboard.undoCookTodayMeal(
+                                  meal,
+                                );
+                                if (!context.mounted) return;
+                                showAppSnackBar(
+                                  context,
+                                  ok
+                                      ? 'Status masak dibatalkan, stok dikembalikan.'
+                                      : (dashboard.actionError ??
+                                            'Gagal membatalkan status masak.'),
+                                  success: ok,
+                                  error: !ok,
+                                );
+                              },
+                            );
+                          },
+                          onUndoCookMeal: (meal) async {
+                            final ok = await dashboard.undoCookTodayMeal(meal);
+                            if (!context.mounted) return;
+                            showAppSnackBar(
+                              context,
+                              ok
+                                  ? 'Status masak dibatalkan, stok dikembalikan.'
+                                  : (dashboard.actionError ??
+                                        'Gagal membatalkan status masak.'),
+                              success: ok,
+                              error: !ok,
+                            );
+                          },
                           onOpenPlan: (id) =>
                               _pushSub(context, AppRoutes.plannerDetail(id)),
                           onOpenPlanner: () =>
                               _goTab(context, AppRoutes.planner),
-                          onCreatePlan: () =>
-                              _pushSub(context, AppRoutes.plannerNew),
+                          onCreatePlan: () => _createPlan(context),
                         ),
                       ),
                       const SizedBox(height: 20),
                       StaggeredFadeSlide(
                         index: 1,
                         child: _QuickActionRow(
-                          onCreatePlan: () =>
-                              _pushSub(context, AppRoutes.plannerNew),
+                          onCreatePlan: () => _createPlan(context),
                           onScanReceipt: () =>
                               _pushSub(context, AppRoutes.pantryScan),
                           onMyRecipes: () =>
@@ -212,7 +270,9 @@ class _DashboardViewState extends State<_DashboardView> {
                       const SizedBox(height: 10),
                       _RecommendedRecipeGridSection(
                         recipes: dashboard.recommendedRecipes,
-                        suggestions: dashboard.suggestions,
+                        loading: dashboard.recommendationsLoading,
+                        error: dashboard.recommendationsError,
+                        onRetry: dashboard.loadRecommendations,
                         onOpenRecipe: (code) =>
                             _pushSub(context, AppRoutes.resepDetail(code)),
                         onBrowseRecipes: () => _goTab(context, AppRoutes.resep),
@@ -374,7 +434,7 @@ class _SearchBarPill extends StatelessWidget {
                 ),
                 child: Icon(
                   Icons.tune_rounded,
-                  color: AppColors.surface,
+                  color: AppColors.onGreen,
                   size: 18,
                 ),
               ),
@@ -386,50 +446,52 @@ class _SearchBarPill extends StatelessWidget {
   }
 }
 
-/// Hero Banner Beranda: selalu memakai Deep Forest Emerald gelap baik di Light
-/// maupun Dark Mode agar teks putih & pill lime tetap tegas dan premium.
+/// Hero Banner Beranda bergaya Kue Lapis Modern:
+/// - Mode Terang: Playful Jambu Pink spotlight (`#FF94C6 -> #FFB7D8`) dengan tinta `#0E291D`
+/// - Mode Gelap: Velvety Rose-Charcoal (`#261D24 -> #32212E -> #1C2B24`) berbingkai `#59394C`
+///   dengan teks `#FAF4F7` dan tombol Pandan Mint `#2EC47F`.
 class _HeroPlanBanner extends StatelessWidget {
   const _HeroPlanBanner({
     required this.summary,
+    this.cookingSlotId,
+    this.onCookMeal,
+    this.onUndoCookMeal,
     required this.onOpenPlan,
     required this.onOpenPlanner,
     required this.onCreatePlan,
   });
 
   final DashboardSummary summary;
+  final int? cookingSlotId;
+  final ValueChanged<DashboardMeal>? onCookMeal;
+  final ValueChanged<DashboardMeal>? onUndoCookMeal;
   final ValueChanged<String> onOpenPlan;
   final VoidCallback onOpenPlanner;
   final VoidCallback onCreatePlan;
-
-  static const _heroLime = Color(0xFFD4F45A);
-  static const _heroForestText = Color(0xFF0F3D2E);
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final activePlan = summary.plans.isNotEmpty ? summary.plans.first : null;
     final draft = summary.unsavedDraft;
-
-    final gradientColors = isDark
-        ? const [Color(0xFF123C2D), Color(0xFF184F3B)]
-        : const [Color(0xFF0F3D2E), Color(0xFF185A43)];
+    final heroBorder = AppColors.heroBorder;
 
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: gradientColors,
+          colors: AppColors.heroGradient,
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(28),
-        border: isDark
-            ? Border.all(color: const Color(0xFF265A45))
+        borderRadius: BorderRadius.circular(26),
+        border: heroBorder.a > 0
+            ? Border.all(color: heroBorder, width: 1.5)
             : null,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.16),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
+            color: Colors.black.withValues(alpha: isDark ? 0.34 : 0.10),
+            blurRadius: 22,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -437,7 +499,7 @@ class _HeroPlanBanner extends StatelessWidget {
       child: Stack(
         children: [
           Positioned.fill(
-            child: CustomPaint(painter: const _HeroPatternPainter()),
+            child: CustomPaint(painter: _HeroPatternPainter(isDark: isDark)),
           ),
           Padding(
             padding: const EdgeInsets.all(20),
@@ -445,6 +507,9 @@ class _HeroPlanBanner extends StatelessWidget {
                 ? _ActivePlanHeroContent(
                     plan: activePlan,
                     isDark: isDark,
+                    cookingSlotId: cookingSlotId,
+                    onCookMeal: onCookMeal,
+                    onUndoCookMeal: onUndoCookMeal,
                     onOpen: () => onOpenPlan(activePlan.id),
                   )
                 : draft != null
@@ -471,14 +536,18 @@ class _HeroPlanBanner extends StatelessWidget {
 }
 
 class _HeroPatternPainter extends CustomPainter {
-  const _HeroPatternPainter();
+  const _HeroPatternPainter({required this.isDark});
+
+  final bool isDark;
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.4
-      ..color = const Color(0xFFD4F45A).withValues(alpha: 0.14);
+      ..color = isDark
+          ? const Color(0xFFFF9BC8).withValues(alpha: 0.14)
+          : Colors.white.withValues(alpha: 0.34);
 
     final wave1 = Path()
       ..moveTo(-16, size.height * 0.22)
@@ -524,57 +593,81 @@ class _HeroPatternPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_HeroPatternPainter oldDelegate) => false;
+  bool shouldRepaint(_HeroPatternPainter oldDelegate) =>
+      oldDelegate.isDark != isDark;
+}
+
+class _HeroTagPill extends StatelessWidget {
+  const _HeroTagPill({required this.label, required this.isDark});
+
+  final String label;
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      decoration: BoxDecoration(
+        color: isDark
+            ? const Color(0x26FF9BC8)
+            : const Color(0xFF0E291D),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        border: isDark
+            ? Border.all(color: const Color(0x40FF9BC8))
+            : null,
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.4,
+          color: isDark ? const Color(0xFFFFD6E9) : AppColors.yellow,
+        ),
+      ),
+    );
+  }
 }
 
 class _ActivePlanHeroContent extends StatelessWidget {
   const _ActivePlanHeroContent({
     required this.plan,
     required this.isDark,
+    this.cookingSlotId,
+    this.onCookMeal,
+    this.onUndoCookMeal,
     required this.onOpen,
   });
 
   final DashboardPlan plan;
   final bool isDark;
+  final int? cookingSlotId;
+  final ValueChanged<DashboardMeal>? onCookMeal;
+  final ValueChanged<DashboardMeal>? onUndoCookMeal;
   final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
+    final heroInk = AppColors.heroInk;
+    final subInk = heroInk.withValues(alpha: isDark ? 0.82 : 0.78);
     final budgetCaption = plan.overBudget ? 'Melebihi Budget' : 'Sisa Budget';
     final budgetAmount = plan.remaining == null
         ? 'Belum tersedia'
         : formatRupiah(plan.remaining!);
-    final ctaBg = isDark ? const Color(0xFF13221B) : Colors.white;
-    final ctaFg = isDark ? _HeroPlanBanner._heroLime : _HeroPlanBanner._heroForestText;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              decoration: BoxDecoration(
-                color: _HeroPlanBanner._heroLime,
-                borderRadius: BorderRadius.circular(AppRadius.pill),
-              ),
-              child: const Text(
-                'MENU HARI INI',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.4,
-                  color: _HeroPlanBanner._heroForestText,
-                ),
-              ),
-            ),
+            _HeroTagPill(label: 'MENU HARI INI', isDark: isDark),
             const Spacer(),
             Text(
               '${plan.todayMeals.length} jadwal',
               style: TextStyle(
                 fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: Colors.white.withValues(alpha: 0.78),
+                fontWeight: FontWeight.w700,
+                color: subInk,
               ),
             ),
           ],
@@ -582,24 +675,28 @@ class _ActivePlanHeroContent extends StatelessWidget {
         const SizedBox(height: 12),
         Text(
           plan.title,
-          style: const TextStyle(
-            fontSize: 19,
+          style: TextStyle(
+            fontSize: 20,
             fontWeight: FontWeight.w800,
-            letterSpacing: -0.2,
-            color: Colors.white,
+            letterSpacing: -0.3,
+            color: heroInk,
           ),
         ),
         if (plan.todayMeals.isNotEmpty) ...[
           const SizedBox(height: 10),
           for (final meal in plan.todayMeals.take(3))
             Padding(
-              padding: const EdgeInsets.only(bottom: 5),
+              padding: const EdgeInsets.only(bottom: 7),
               child: Row(
                 children: [
                   Icon(
-                    _mealTimeIcon(meal.label),
+                    meal.isCooked
+                        ? Icons.check_circle_rounded
+                        : _mealTimeIcon(meal.label),
                     size: 16,
-                    color: _HeroPlanBanner._heroLime,
+                    color: meal.isCooked
+                        ? (isDark ? AppColors.green : const Color(0xFF005935))
+                        : (isDark ? AppColors.pink : const Color(0xFF0E291D)),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -609,17 +706,34 @@ class _ActivePlanHeroContent extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.white.withValues(alpha: 0.92),
+                        fontWeight: FontWeight.w600,
+                        color: heroInk,
+                        decoration:
+                            meal.isCooked ? TextDecoration.lineThrough : null,
                       ),
                     ),
                   ),
+                  if (meal.slotId != null &&
+                      (meal.canCook || (meal.isCooked && meal.canUndo))) ...[
+                    const SizedBox(width: 6),
+                    _HeroCookChip(
+                      isCooked: meal.isCooked,
+                      busy: cookingSlotId == meal.slotId,
+                      isDark: isDark,
+                      onTap: meal.isCooked
+                          ? () => onUndoCookMeal?.call(meal)
+                          : () => onCookMeal?.call(meal),
+                    ),
+                  ],
                 ],
               ),
             ),
         ],
-        const SizedBox(height: 12),
-        Divider(height: 1, color: Colors.white.withValues(alpha: 0.16)),
+        const SizedBox(height: 10),
+        Divider(
+          height: 1,
+          color: heroInk.withValues(alpha: isDark ? 0.16 : 0.14),
+        ),
         const SizedBox(height: 12),
         Row(
           children: [
@@ -631,21 +745,23 @@ class _ActivePlanHeroContent extends StatelessWidget {
                     budgetCaption,
                     style: TextStyle(
                       fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white.withValues(alpha: 0.75),
+                      fontWeight: FontWeight.w700,
+                      color: subInk,
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    budgetAmount,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                    ),
-                  ),
+                  const SizedBox(height: 4),
+                  plan.remaining != null
+                      ? PricePill(label: budgetAmount)
+                      : Text(
+                          budgetAmount,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w800,
+                            color: heroInk,
+                          ),
+                        ),
                 ],
               ),
             ),
@@ -653,20 +769,69 @@ class _ActivePlanHeroContent extends StatelessWidget {
             FilledButton(
               onPressed: onOpen,
               style: FilledButton.styleFrom(
-                backgroundColor: ctaBg,
-                foregroundColor: ctaFg,
-                minimumSize: const Size(0, 42),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                backgroundColor: AppColors.green,
+                foregroundColor: AppColors.onGreen,
+                minimumSize: const Size(0, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 18),
                 elevation: 0,
               ),
               child: const Text(
                 'Lihat Jadwal',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
               ),
             ),
           ],
         ),
       ],
+    );
+  }
+}
+
+class _HeroCookChip extends StatelessWidget {
+  const _HeroCookChip({
+    required this.isCooked,
+    required this.busy,
+    required this.isDark,
+    required this.onTap,
+  });
+
+  final bool isCooked;
+  final bool busy;
+  final bool isDark;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = isCooked
+        ? (isDark ? const Color(0x282EC47F) : Colors.white.withValues(alpha: 0.72))
+        : (isDark ? AppColors.green : const Color(0xFF0E291D));
+    final fg = isCooked
+        ? (isDark ? AppColors.green : const Color(0xFF005935))
+        : (isDark ? AppColors.onGreen : Colors.white);
+
+    return Material(
+      color: bg,
+      shape: const StadiumBorder(),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: busy ? null : onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          child: busy
+              ? SizedBox.square(
+                  dimension: 13,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: fg),
+                )
+              : Text(
+                  isCooked ? 'Batal masak' : 'Sudah dimasak',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                    color: fg,
+                  ),
+                ),
+        ),
+      ),
     );
   }
 }
@@ -684,32 +849,18 @@ class _DraftHeroContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ctaBg = isDark ? _HeroPlanBanner._heroLime : Colors.white;
+    final heroInk = AppColors.heroInk;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          decoration: BoxDecoration(
-            color: _HeroPlanBanner._heroLime,
-            borderRadius: BorderRadius.circular(AppRadius.pill),
-          ),
-          child: const Text(
-            'Lanjutkan Draft',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              color: _HeroPlanBanner._heroForestText,
-            ),
-          ),
-        ),
+        _HeroTagPill(label: 'Lanjutkan Draft', isDark: isDark),
         const SizedBox(height: 12),
         Text(
           draft.title,
-          style: const TextStyle(
-            fontSize: 19,
+          style: TextStyle(
+            fontSize: 20,
             fontWeight: FontWeight.w800,
-            color: Colors.white,
+            color: heroInk,
           ),
         ),
         const SizedBox(height: 4),
@@ -717,16 +868,17 @@ class _DraftHeroContent extends StatelessWidget {
           'Ada rencana makan yang belum disimpan ke jadwalmu.',
           style: TextStyle(
             fontSize: 14,
-            color: Colors.white.withValues(alpha: 0.85),
+            fontWeight: FontWeight.w500,
+            color: heroInk.withValues(alpha: 0.82),
           ),
         ),
         const SizedBox(height: 14),
         FilledButton(
           onPressed: onOpen,
           style: FilledButton.styleFrom(
-            backgroundColor: ctaBg,
-            foregroundColor: _HeroPlanBanner._heroForestText,
-            minimumSize: const Size(0, 42),
+            backgroundColor: AppColors.green,
+            foregroundColor: AppColors.onGreen,
+            minimumSize: const Size(0, 44),
             padding: const EdgeInsets.symmetric(horizontal: 18),
           ),
           child: const Text(
@@ -752,6 +904,7 @@ class _UpcomingPlanHeroContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final heroInk = AppColors.heroInk;
     final nextDay = week.firstWhere(
       (d) => d.meals.isNotEmpty,
       orElse: () => const DashboardWeekDay(date: null, meals: []),
@@ -762,37 +915,20 @@ class _UpcomingPlanHeroContent extends StatelessWidget {
     final dayLabel = nextDay.date == null
         ? 'Jadwal mendatang'
         : _formatIndoShortDate(nextDay.date!);
-    final ctaBg = isDark ? const Color(0xFF13221B) : Colors.white;
-    final ctaFg = isDark ? _HeroPlanBanner._heroLime : _HeroPlanBanner._heroForestText;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              decoration: BoxDecoration(
-                color: _HeroPlanBanner._heroLime,
-                borderRadius: BorderRadius.circular(AppRadius.pill),
-              ),
-              child: const Text(
-                'MENU MENDATANG',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.4,
-                  color: _HeroPlanBanner._heroForestText,
-                ),
-              ),
-            ),
+            _HeroTagPill(label: 'MENU MENDATANG', isDark: isDark),
             const Spacer(),
             Text(
               dayLabel,
               style: TextStyle(
                 fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: Colors.white.withValues(alpha: 0.78),
+                fontWeight: FontWeight.w700,
+                color: heroInk.withValues(alpha: 0.78),
               ),
             ),
           ],
@@ -800,11 +936,11 @@ class _UpcomingPlanHeroContent extends StatelessWidget {
         const SizedBox(height: 12),
         Text(
           title,
-          style: const TextStyle(
-            fontSize: 19,
+          style: TextStyle(
+            fontSize: 20,
             fontWeight: FontWeight.w800,
             letterSpacing: -0.2,
-            color: Colors.white,
+            color: heroInk,
           ),
         ),
         if (nextDay.meals.isNotEmpty) ...[
@@ -817,7 +953,7 @@ class _UpcomingPlanHeroContent extends StatelessWidget {
                   Icon(
                     _mealTimeIcon(meal.label),
                     size: 16,
-                    color: _HeroPlanBanner._heroLime,
+                    color: isDark ? AppColors.pink : const Color(0xFF0E291D),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -827,8 +963,8 @@ class _UpcomingPlanHeroContent extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.white.withValues(alpha: 0.92),
+                        fontWeight: FontWeight.w600,
+                        color: heroInk,
                       ),
                     ),
                   ),
@@ -840,15 +976,15 @@ class _UpcomingPlanHeroContent extends StatelessWidget {
         FilledButton(
           onPressed: onOpenPlanner,
           style: FilledButton.styleFrom(
-            backgroundColor: ctaBg,
-            foregroundColor: ctaFg,
-            minimumSize: const Size(0, 42),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            backgroundColor: AppColors.green,
+            foregroundColor: AppColors.onGreen,
+            minimumSize: const Size(0, 44),
+            padding: const EdgeInsets.symmetric(horizontal: 18),
             elevation: 0,
           ),
           child: const Text(
             'Lihat Jadwal',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
           ),
         ),
       ],
@@ -867,31 +1003,18 @@ class _EmptyPlanHeroContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final heroInk = AppColors.heroInk;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          decoration: BoxDecoration(
-            color: _HeroPlanBanner._heroLime,
-            borderRadius: BorderRadius.circular(AppRadius.pill),
-          ),
-          child: const Text(
-            'Rencana Makan Hemat',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              color: _HeroPlanBanner._heroForestText,
-            ),
-          ),
-        ),
+        _HeroTagPill(label: 'Rencana Makan Hemat', isDark: isDark),
         const SizedBox(height: 12),
-        const Text(
+        Text(
           'Belum ada jadwal makan hari ini',
           style: TextStyle(
-            fontSize: 19,
+            fontSize: 20,
             fontWeight: FontWeight.w800,
-            color: Colors.white,
+            color: heroInk,
           ),
         ),
         const SizedBox(height: 4),
@@ -899,17 +1022,18 @@ class _EmptyPlanHeroContent extends StatelessWidget {
           'Susun menu harian sesuai budget dan stok dapurmu agar hemat tanpa sisa.',
           style: TextStyle(
             fontSize: 14,
-            color: Colors.white.withValues(alpha: 0.85),
+            fontWeight: FontWeight.w500,
+            color: heroInk.withValues(alpha: 0.84),
           ),
         ),
         const SizedBox(height: 14),
         FilledButton(
           onPressed: onCreatePlan,
           style: FilledButton.styleFrom(
-            backgroundColor: isDark ? _HeroPlanBanner._heroLime : Colors.white,
-            foregroundColor: _HeroPlanBanner._heroForestText,
-            minimumSize: const Size(0, 42),
-            padding: const EdgeInsets.symmetric(horizontal: 18),
+            backgroundColor: AppColors.green,
+            foregroundColor: AppColors.onGreen,
+            minimumSize: const Size(0, 46),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
           ),
           child: const Text(
             'Susun Rencana Makan',
@@ -936,34 +1060,37 @@ class _QuickActionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final actions = [
       (
         icon: Icons.calendar_month_outlined,
         label: 'Buat Rencana',
-        bg: isDark ? const Color(0xFF1B3529) : const Color(0xFFE6F5EC),
-        fg: isDark ? const Color(0xFF9FE3B9) : const Color(0xFF0F3D2E),
+        bg: AppColors.soft,
+        fg: AppColors.green,
+        border: AppColors.sageSoft,
         onTap: onCreatePlan,
       ),
       (
         icon: Icons.document_scanner_outlined,
         label: 'Pindai Struk',
-        bg: isDark ? const Color(0xFF2D3C19) : const Color(0xFFEEF9C4),
-        fg: isDark ? const Color(0xFFD4F45A) : const Color(0xFF0F3D2E),
+        bg: AppColors.pinkSoft,
+        fg: AppColors.pinkText,
+        border: AppColors.pinkBorder,
         onTap: onScanReceipt,
       ),
       (
         icon: Icons.menu_book_outlined,
         label: 'Resepku',
-        bg: isDark ? const Color(0xFF382414) : const Color(0xFFFDF0E6),
-        fg: isDark ? const Color(0xFFF7B277) : const Color(0xFFAF5613),
+        bg: AppColors.yellowSoft,
+        fg: AppColors.warn,
+        border: AppColors.border,
         onTap: onMyRecipes,
       ),
       (
         icon: Icons.storefront_outlined,
         label: 'Pasar',
-        bg: isDark ? const Color(0xFF1E3A30) : const Color(0xFFDCE7D7),
-        fg: isDark ? const Color(0xFF86E2AD) : const Color(0xFF0F3D2E),
+        bg: AppColors.soft,
+        fg: AppColors.green,
+        border: AppColors.sageSoft,
         onTap: onMarkets,
       ),
     ];
@@ -972,31 +1099,37 @@ class _QuickActionRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (var i = 0; i < actions.length; i++) ...[
-          if (i > 0) const SizedBox(width: 6),
+          if (i > 0) const SizedBox(width: 8),
           Expanded(
             child: InkWell(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(18),
               hoverColor: Colors.transparent,
               focusColor: Colors.transparent,
               highlightColor: Colors.transparent,
               splashColor: Colors.transparent,
               onTap: actions[i].onTap,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: AppColors.border, width: 1.4),
+                  boxShadow: [AppColors.cardShadow],
+                ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Ketukan di lingkaran ditangani TakarTapScale (membal + getar); label tetap lewat InkWell.
+                    // Ketukan di ikon ditangani TakarTapScale (membal + getar); label tetap lewat InkWell.
                     TakarTapScale(
                       scale: 0.92,
                       onTap: actions[i].onTap,
                       child: Container(
-                        width: 48,
-                        height: 48,
+                        width: 44,
+                        height: 44,
                         decoration: BoxDecoration(
                           color: actions[i].bg,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.border),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: actions[i].border),
                         ),
                         child: Icon(
                           actions[i].icon,
@@ -1014,7 +1147,7 @@ class _QuickActionRow extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 12,
                         height: 1.15,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w700,
                         color: AppColors.ink,
                       ),
                     ),
@@ -1180,22 +1313,22 @@ class _UrgentStockSection extends StatelessWidget {
 class _RecommendedRecipeGridSection extends StatelessWidget {
   const _RecommendedRecipeGridSection({
     required this.recipes,
-    required this.suggestions,
+    required this.loading,
+    required this.error,
+    required this.onRetry,
     required this.onOpenRecipe,
     required this.onBrowseRecipes,
   });
 
   final List<RecipeSummary> recipes;
-  final List<DashboardRecipeSuggestion> suggestions;
+  final bool loading;
+  final String? error;
+  final VoidCallback onRetry;
   final ValueChanged<String> onOpenRecipe;
   final VoidCallback onBrowseRecipes;
 
   @override
   Widget build(BuildContext context) {
-    final suggestionMap = {
-      for (final item in suggestions) item.recipeCode: item,
-    };
-
     final cards = <Widget>[];
     final seenHeroCodes = <String>{};
 
@@ -1203,13 +1336,9 @@ class _RecommendedRecipeGridSection extends StatelessWidget {
       final visible = recipes.take(12).toList();
       for (var index = 0; index < visible.length; index++) {
         final item = visible[index];
-        final pantryMatch = suggestionMap[item.recipeCode];
         final stockMatch = item.stockMatch;
-        final isComplete =
-            (stockMatch?.complete == true) || (pantryMatch?.complete == true);
-        final missingCount = stockMatch != null
-            ? stockMatch.missingIngredients.length
-            : (pantryMatch?.missingIngredients ?? 0);
+        final isComplete = stockMatch?.complete == true;
+        final missingCount = stockMatch?.missingIngredients.length ?? 0;
 
         final (statusLabel, statusTone, statusIcon) = isComplete
             ? ('Semua bahan tersedia', StatusPillTone.safe, Icons.check_circle)
@@ -1235,7 +1364,7 @@ class _RecommendedRecipeGridSection extends StatelessWidget {
         final photo = RecipeVisual(
           recipeName: item.name,
           mealType: item.mealType,
-          apiPhoto: item.photo,
+          photo: item.photo,
           compact: true,
         );
         final addHero = seenHeroCodes.add(item.recipeCode);
@@ -1258,38 +1387,32 @@ class _RecommendedRecipeGridSection extends StatelessWidget {
           ),
         );
       }
-    } else if (suggestions.isNotEmpty) {
-      final visible = suggestions.take(12).toList();
-      for (var index = 0; index < visible.length; index++) {
-        final item = visible[index];
-        final isComplete = item.complete;
-        final statusLabel = isComplete
-            ? 'Semua bahan tersedia'
-            : 'Kurang ${item.missingIngredients} bahan';
-        final photo = RecipeVisual(recipeName: item.name, compact: true);
-        final addHero = seenHeroCodes.add(item.recipeCode);
-        cards.add(
-          StaggeredFadeSlide(
-            index: index % 4,
-            child: RecipeGridCard(
-              title: item.name,
-              subtitle:
-                  'Cocok ${item.coveragePercent}% - maks. ${item.maxServings} porsi',
-              statusLabel: statusLabel,
-              statusTone: isComplete
-                  ? StatusPillTone.safe
-                  : StatusPillTone.warn,
-              statusIcon: isComplete ? Icons.check_circle : Icons.add_circle,
-              imageWidget: addHero
-                  ? Hero(tag: 'recipe-photo-${item.recipeCode}', child: photo)
-                  : photo,
-              onTap: () => onOpenRecipe(item.recipeCode),
-            ),
-          ),
-        );
-      }
     }
 
+    if (cards.isEmpty && loading) {
+      return Semantics(
+        label: 'Memuat rekomendasi resep…',
+        child: const TakarShimmer(child: TakarSkeletonCard()),
+      );
+    }
+    if (cards.isEmpty && error != null) {
+      return TakarCard(
+        child: Row(
+          children: [
+            Icon(Icons.cloud_off_outlined, color: AppColors.muted, size: 24),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                error!,
+                style: TextStyle(fontSize: 14, color: AppColors.muted),
+              ),
+            ),
+            const SizedBox(width: 8),
+            TextButton(onPressed: onRetry, child: const Text('Coba Lagi')),
+          ],
+        ),
+      );
+    }
     if (cards.isEmpty) {
       return TakarCard(
         onTap: onBrowseRecipes,
@@ -1634,7 +1757,7 @@ class _FavoriteRecipesSheetState extends State<_FavoriteRecipesSheet> {
                                   height: 52,
                                   child: RecipeVisual(
                                     recipeName: item.name,
-                                    apiPhoto: item.photo,
+                                    photo: item.photo,
                                     compact: true,
                                   ),
                                 ),
@@ -1673,30 +1796,6 @@ class _FavoriteRecipesSheetState extends State<_FavoriteRecipesSheet> {
   }
 }
 
-const _indoDaysFull = [
-  'Senin',
-  'Selasa',
-  'Rabu',
-  'Kamis',
-  'Jumat',
-  'Sabtu',
-  'Minggu',
-];
-const _indoMonths = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'Mei',
-  'Jun',
-  'Jul',
-  'Agu',
-  'Sep',
-  'Okt',
-  'Nov',
-  'Des',
-];
-
 IconData _mealTimeIcon(String label) {
   final lower = label.toLowerCase();
   if (lower.contains('sarapan') || lower.contains('pagi')) {
@@ -1727,7 +1826,7 @@ const _indoMonthsFull = [
 ];
 
 String _formatIndoFullDate(DateTime date) =>
-    '${_indoDaysFull[date.weekday - 1]}, ${date.day} ${_indoMonthsFull[date.month - 1]} ${date.year}';
+    '${weekdayNames[date.weekday - 1]}, ${date.day} ${_indoMonthsFull[date.month - 1]} ${date.year}';
 
 String _formatIndoShortDate(DateTime date) =>
-    '${_indoDaysFull[date.weekday - 1]}, ${date.day} ${_indoMonths[date.month - 1]}';
+    '${weekdayNames[date.weekday - 1]}, ${date.day} ${shortMonthNames[date.month - 1]}';

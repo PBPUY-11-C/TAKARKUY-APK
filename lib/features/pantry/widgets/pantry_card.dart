@@ -22,7 +22,6 @@ class PantryCard extends StatelessWidget {
     this.onToggle,
     required this.onEdit,
     this.onDiscard,
-    this.onMovements,
   });
 
   final String name;
@@ -37,7 +36,6 @@ class PantryCard extends StatelessWidget {
   final VoidCallback? onToggle;
   final VoidCallback onEdit;
   final VoidCallback? onDiscard;
-  final VoidCallback? onMovements;
 
   IconData _locationIcon() {
     final normalized = location.toLowerCase();
@@ -150,21 +148,10 @@ class PantryCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              if (onMovements != null) ...[
-                OutlinedButton(
-                  onPressed: onMovements,
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 38),
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                  ),
-                  child: const Text(
-                    'Riwayat',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-                  ),
-                ),
-                const SizedBox(width: 8),
-              ],
-              if (isExpired)
+              if (isExpired) ...[
+                // Tanggal perkiraan bisa salah, jadi bahan kedaluwarsa tetap bisa diubah.
+                if (onDiscard != null)
+                  TextButton(onPressed: onEdit, child: const Text('Ubah')),
                 FilledButton(
                   onPressed: onDiscard ?? onEdit,
                   style: FilledButton.styleFrom(
@@ -177,8 +164,8 @@ class PantryCard extends StatelessWidget {
                     'Buang',
                     style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
                   ),
-                )
-              else
+                ),
+              ] else
                 FilledButton(
                   onPressed: onEdit,
                   style: FilledButton.styleFrom(

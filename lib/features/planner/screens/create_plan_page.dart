@@ -3,12 +3,12 @@ import 'package:provider/provider.dart';
 
 import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/utils/format_utils.dart';
 import 'package:takarkuy_apk/core/widgets/takar_aurora_background.dart';
 import 'package:takarkuy_apk/core/widgets/takar_card.dart';
 import 'package:takarkuy_apk/features/akun/data/auth_state.dart';
 
 import '../data/planner_repository.dart';
-import '../planner_format.dart';
 import '../providers/create_plan_provider.dart';
 import '../widgets/planner_pill.dart';
 
@@ -64,6 +64,11 @@ class _CreatePlanViewState extends State<_CreatePlanView> {
   }
 
   Future<void> _submit(CreatePlanProvider form) async {
+    // Bahan yang sudah diketik tetapi belum ditekan "+" ikut dihindari, bukan diabaikan diam-diam.
+    if (_exclusion.text.trim().isNotEmpty) {
+      _addExclusion(form);
+      if (_exclusionError != null) return;
+    }
     var plan = await form.submit();
     if (!mounted) return;
     if (plan == null && form.needsReplaceConfirmation) {
@@ -254,10 +259,17 @@ class _CreatePlanViewState extends State<_CreatePlanView> {
               _gap,
               Text('Karbohidrat', style: _label),
               const SizedBox(height: 8),
-              _SingleRowPills(
-                choices: CreatePlanProvider.riceChoices,
-                isSelected: (code) => form.rice == code,
-                onSelected: form.setRice,
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final (code, label) in CreatePlanProvider.riceChoices)
+                    PlannerPill(
+                      label: label,
+                      selected: form.rice == code,
+                      onSelected: () => form.setRice(code),
+                    ),
+                ],
               ),
               _gap,
               Text('Bahan yang dihindari (opsional)', style: _label),
@@ -328,16 +340,25 @@ class _CreatePlanViewState extends State<_CreatePlanView> {
               FilledButton(
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.green,
-                  foregroundColor: AppColors.surface,
-                  minimumSize: const Size.fromHeight(56),
+                  foregroundColor: AppColors.onGreen,
+                  minimumSize: const Size.fromHeight(54),
                 ),
                 onPressed: form.submitting ? null : () => _submit(form),
                 child: form.submitting
                     ? SizedBox.square(
                         dimension: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.surface),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.4,
+                          color: AppColors.onGreen,
+                        ),
                       )
-                    : const Text('Susun Rencana', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                    : const Text(
+                        'Susun Rencana',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
               ),
             ],
           ),
@@ -348,8 +369,9 @@ class _CreatePlanViewState extends State<_CreatePlanView> {
   }
 }
 
-final _label = TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.ink);
-final _hint = TextStyle(fontSize: 12, color: AppColors.muted);
+// Getter, bukan final: warnanya harus ikut berganti saat mode gelap dinyalakan.
+TextStyle get _label => TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.ink);
+TextStyle get _hint => TextStyle(fontSize: 12, color: AppColors.muted);
 const _gap = SizedBox(height: 22);
 
 class _SingleRowPills extends StatelessWidget {
@@ -396,7 +418,7 @@ class _SingleRowPills extends StatelessWidget {
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
                 color: isSelected(choices[i].$1)
-                    ? AppColors.surface
+                    ? AppColors.onGreen
                     : AppColors.ink,
               ),
               onSelected: (_) => onSelected(choices[i].$1),
@@ -444,7 +466,7 @@ class _DaySelector extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
-                            color: d == days ? AppColors.surface : AppColors.ink,
+                            color: d == days ? AppColors.onGreen : AppColors.ink,
                           ),
                         ),
                       ),

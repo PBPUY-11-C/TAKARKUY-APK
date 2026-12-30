@@ -138,6 +138,45 @@ void main() {
       });
     });
 
+    testWidgets('baris yang salah ditolak dengan pesan, bukan diam saja', (tester) async {
+      usePhoneScreen(tester);
+      final repo = PantryRepository(
+        ApiClient(
+          client: MockClient(
+            (_) async => http.Response(
+              jsonEncode({
+                'items': [
+                  {'raw': 'BAYAM', 'name': '', 'quantity': 2, 'unit': 'ikat'},
+                ],
+              }),
+              200,
+            ),
+          ),
+          baseUrl: 'https://api.test',
+        ),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ScanReceiptPage(
+            repository: repo,
+            enableCamera: false,
+            pickPhoto: (_) async => (
+              bytes: const [1, 2, 3],
+              filename: 'struk.jpg',
+              contentType: 'image/jpeg',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Galeri'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, '');
+      await tester.tap(find.textContaining('Simpan').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Cek lagi bahan yang ditandai merah, ya.'), findsOneWidget);
+    });
+
     testWidgets('error OCR dari server menampilkan pesan ramah via SnackBar', (
       tester,
     ) async {

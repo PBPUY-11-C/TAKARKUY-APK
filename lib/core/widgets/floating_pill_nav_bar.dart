@@ -4,7 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
 import 'package:takarkuy_apk/core/widgets/motion.dart';
 
-/// Dock navigasi putih mengambang untuk 5 tab utama; urutannya sama dengan cabang shell router.
+/// Dock navigasi mengambang bergaya Kue Lapis Modern untuk 5 tab utama;
+/// urutannya sama dengan cabang shell router.
 class FloatingPillNavBar extends StatelessWidget {
   const FloatingPillNavBar({
     super.key,
@@ -33,21 +34,23 @@ class FloatingPillNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark;
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.1,
       child: SafeArea(
         top: false,
-        minimum: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        minimum: const EdgeInsets.fromLTRB(16, 0, 16, 14),
         child: Container(
           padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(AppRadius.pill),
-            boxShadow: const [
+            border: Border.all(color: AppColors.border, width: 1.4),
+            boxShadow: [
               BoxShadow(
-                color: Color(0x1A0F3D2E),
+                color: Colors.black.withValues(alpha: isDark ? 0.42 : 0.10),
                 blurRadius: 24,
-                offset: Offset(0, 8),
+                offset: const Offset(0, 8),
               ),
             ],
           ),
@@ -100,7 +103,7 @@ class _NavItem extends StatelessWidget {
         onTap: onTap,
         customBorder: const StadiumBorder(),
         child: AnimatedContainer(
-          duration: TakarMotion.of(context, const Duration(milliseconds: 240)),
+          duration: TakarMotion.of(context, const Duration(milliseconds: 220)),
           curve: TakarMotion.curve,
           constraints: const BoxConstraints(minHeight: 52),
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
@@ -116,7 +119,7 @@ class _NavItem extends StatelessWidget {
                 scale: selected ? 1.08 : 1,
                 duration: TakarMotion.of(
                   context,
-                  const Duration(milliseconds: 240),
+                  const Duration(milliseconds: 220),
                 ),
                 curve: TakarMotion.curve,
                 child: Icon(icon, size: 22, color: color),
@@ -128,7 +131,7 @@ class _NavItem extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 12,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                   color: color,
                 ),
               ),

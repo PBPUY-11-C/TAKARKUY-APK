@@ -1,6 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
+
 import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
 import 'package:takarkuy_apk/core/utils/format_utils.dart';
@@ -8,6 +12,7 @@ import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
 import 'package:takarkuy_apk/core/widgets/async_state_view.dart';
 import 'package:takarkuy_apk/core/widgets/motion.dart';
 import 'package:takarkuy_apk/core/widgets/status_pill.dart';
+import 'package:takarkuy_apk/features/planner/data/planner_repository.dart';
 
 import '../data/recipe_models.dart';
 import '../data/recipe_repository.dart';
@@ -17,18 +22,29 @@ import '../widgets/recipe_visual.dart';
 
 /// Halaman/panel Detail Resep (`GET /api/recipes/{code}/`).
 /// Saat `embedded == true`, tampil sebagai panel kanan pada layar Tablet tanpa tombol Kembali.
+/// Bila dibuka dari jadwal rencana (`mealSlotId != null`), menampilkan tombol "Sudah dimasak".
 class RecipeDetailPage extends StatelessWidget {
   const RecipeDetailPage({
     super.key,
     required this.recipeCode,
     this.embedded = false,
     this.onFavoriteChanged,
+    this.mealSlotId,
+    this.initialCooked = false,
+    this.canCook = false,
+    this.canUndo = false,
   });
 
   final String recipeCode;
   final bool embedded;
   final void Function(String code, bool favorite, String name)?
   onFavoriteChanged;
+
+  /// Konteks opsional saat dibuka dari jadwal rencana tersimpan.
+  final int? mealSlotId;
+  final bool initialCooked;
+  final bool canCook;
+  final bool canUndo;
 
   @override
   Widget build(BuildContext context) {
@@ -38,15 +54,89 @@ class RecipeDetailPage extends StatelessWidget {
         recipeCode: recipeCode,
         onFavoriteChanged: onFavoriteChanged,
       )..load(),
-      child: _RecipeDetailView(embedded: embedded),
+      child: _RecipeDetailView(
+        embedded: embedded,
+        mealSlotId: mealSlotId,
+        initialCooked: initialCooked,
+        canCook: canCook,
+        canUndo: canUndo,
+      ),
     );
   }
 }
 
-class _RecipeDetailView extends StatelessWidget {
-  const _RecipeDetailView({required this.embedded});
+class _RecipeDetailView extends StatefulWidget {
+  const _RecipeDetailView({
+    required this.embedded,
+    this.mealSlotId,
+    this.initialCooked = false,
+    this.canCook = false,
+    this.canUndo = false,
+  });
 
   final bool embedded;
+  final int? mealSlotId;
+  final bool initialCooked;
+  final bool canCook;
+  final bool canUndo;
+
+  @override
+  State<_RecipeDetailView> createState() => _RecipeDetailViewState();
+}
+
+class _RecipeDetailViewState extends State<_RecipeDetailView> {
+  late bool _cooked = widget.initialCooked;
+  late bool _canCook = widget.canCook;
+  late bool _canUndo = widget.canUndo;
+  bool _cookingBusy = false;
+
+  Future<void> _toggleCook(RecipeDetail data) async {
+    final slotId = widget.mealSlotId;
+    if (slotId == null || _cookingBusy) return;
+    final repo = PlannerRepository(context.read<ApiClient?>() ?? ApiClient());
+    setState(() => _cookingBusy = true);
+    try {
+      if (_cooked) {
+        await repo.undoCookMeal(slotId);
+        if (!mounted) return;
+        setState(() {
+          _cooked = false;
+          _canCook = true;
+          _canUndo = false;
+        });
+        showAppSnackBar(
+          context,
+          'Status masak dibatalkan, stok dikembalikan.',
+          success: true,
+        );
+      } else {
+        final result = await repo.cookMeal(
+          slotId,
+          recipeCode: data.recipeCode,
+        );
+        if (!mounted) return;
+        setState(() {
+          _cooked = true;
+          _canCook = false;
+          _canUndo = true;
+        });
+        final msg = result.shortNames.isEmpty
+            ? 'Sudah dimasak! Stok dapur diperbarui.'
+            : 'Sudah dimasak! Bahan kurang di pantry: ${result.shortNames.take(2).join(', ')}.';
+        showAppSnackBar(
+          context,
+          msg,
+          success: true,
+          actionLabel: 'Urungkan',
+          onAction: () => _toggleCook(data),
+        );
+      }
+    } on ApiException catch (e) {
+      if (mounted) showAppSnackBar(context, e.message, error: true);
+    } finally {
+      if (mounted) setState(() => _cookingBusy = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -60,6 +150,9 @@ class _RecipeDetailView extends StatelessWidget {
     }
 
     final detail = provider.detail;
+    final showCookAction =
+        widget.mealSlotId != null && (_canCook || _canUndo || _cooked);
+
     final asyncBody = AsyncStateView(
       loading: provider.loading,
       hasData: detail != null,
@@ -80,7 +173,7 @@ class _RecipeDetailView extends StatelessWidget {
                   children: [
                     _Hero(
                       detail: data,
-                      showBack: !embedded && Navigator.canPop(context),
+                      showBack: !widget.embedded && Navigator.canPop(context),
                       onToggleFavorite: provider.toggleFavorite,
                     ),
                     Padding(
@@ -91,13 +184,20 @@ class _RecipeDetailView extends StatelessWidget {
                 ),
               ),
             ),
-            _BottomActionBar(cost: data.cost),
+            _BottomActionBar(
+              cost: data.cost,
+              showCookAction: showCookAction,
+              cooked: _cooked,
+              canUndo: _canUndo,
+              cookingBusy: _cookingBusy,
+              onToggleCook: () => _toggleCook(data),
+            ),
           ],
         );
       },
     );
 
-    if (embedded) {
+    if (widget.embedded) {
       return ColoredBox(color: AppColors.surface, child: asyncBody);
     }
     return Scaffold(
@@ -133,8 +233,7 @@ class _Hero extends StatelessWidget {
             child: RecipeVisual(
               recipeName: detail.name,
               mealType: detail.mealType,
-              apiPhoto: detail.photo,
-              recipeCode: detail.recipeCode,
+              photo: detail.photo,
             ),
           ),
           Positioned(
@@ -172,7 +271,9 @@ class _Hero extends StatelessWidget {
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: AppColors.surface,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(28),
+                  ),
                 ),
               ),
             ),
@@ -218,6 +319,7 @@ class _FavoritePopState extends State<_FavoritePop> {
         icon: widget.favorite
             ? Icons.favorite_rounded
             : Icons.favorite_border_rounded,
+        foregroundColor: widget.favorite ? AppColors.pinkText : AppColors.green,
         onPressed: _tap,
       ),
     );
@@ -229,11 +331,13 @@ class _RoundButton extends StatelessWidget {
     required this.label,
     required this.icon,
     required this.onPressed,
+    this.foregroundColor,
   });
 
   final String label;
   final IconData icon;
   final VoidCallback onPressed;
+  final Color? foregroundColor;
 
   @override
   Widget build(BuildContext context) {
@@ -243,12 +347,80 @@ class _RoundButton extends StatelessWidget {
       child: IconButton(
         onPressed: onPressed,
         style: IconButton.styleFrom(
-          backgroundColor: AppColors.surface.withValues(alpha: 0.92),
-          foregroundColor: AppColors.green,
+          backgroundColor: AppColors.surface.withValues(alpha: 0.94),
+          foregroundColor: foregroundColor ?? AppColors.green,
           minimumSize: const Size(48, 48),
         ),
         icon: Icon(icon, semanticLabel: label),
       ),
+    );
+  }
+}
+
+/// Baris atribusi kredit & lisensi foto resep (`Foto: <creator>, <license_name>`).
+class _PhotoCreditCaption extends StatelessWidget {
+  const _PhotoCreditCaption({required this.photo});
+
+  final RecipePhoto photo;
+
+  Future<void> _openLicense(BuildContext context) async {
+    final raw = photo.licenseUrl?.trim() ?? '';
+    final uri = Uri.tryParse(raw);
+    if (uri == null || !(uri.scheme == 'http' || uri.scheme == 'https')) {
+      return;
+    }
+    try {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } on PlatformException {
+      if (context.mounted) {
+        showAppSnackBar(context, 'Tautan lisensi tidak dapat dibuka.', error: true);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = photo.attributionText;
+    if (text == null) return const SizedBox.shrink();
+    final hasLink = (photo.licenseUrl?.trim() ?? '').startsWith(
+      RegExp(r'https?://'),
+    );
+
+    final row = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.photo_camera_outlined, size: 14, color: AppColors.muted),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.muted,
+              decoration: hasLink ? TextDecoration.underline : null,
+            ),
+          ),
+        ),
+        if (hasLink) ...[
+          const SizedBox(width: 4),
+          Icon(Icons.open_in_new_rounded, size: 13, color: AppColors.muted),
+        ],
+      ],
+    );
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: hasLink
+          ? InkWell(
+              onTap: () => _openLicense(context),
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: row,
+              ),
+            )
+          : row,
     );
   }
 }
@@ -267,10 +439,13 @@ class _DetailBody extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (detail.photo?.attributionText != null)
+          _PhotoCreditCaption(photo: detail.photo!),
         if (provider.offline)
           _Notice(
             icon: Icons.wifi_off_rounded,
-            text: 'Kamu lagi offline. Takaran dihitung dari data terakhir yang tersimpan.',
+            text:
+                'Kamu lagi offline. Takaran dihitung dari data terakhir yang tersimpan.',
             background: AppColors.warnSoft,
             foreground: AppColors.warn,
           ),
@@ -289,7 +464,7 @@ class _DetailBody extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 10),
-            StatusPill(label: detail.mealLabel, tone: StatusPillTone.safe),
+            StatusPill(label: detail.mealLabel, tone: StatusPillTone.pink),
           ],
         ),
         const SizedBox(height: 10),
@@ -310,7 +485,9 @@ class _DetailBody extends StatelessWidget {
                   ),
             if (calories != null)
               StatusPill(
-                label: '${calories.round()} kkal',
+                // Gizi dari server untuk seluruh porsi.
+                label:
+                    '${(calories / math.max(1, detail.servings)).round()} kkal/porsi',
                 tone: StatusPillTone.neutral,
                 icon: Icons.local_fire_department_outlined,
               ),
@@ -320,7 +497,8 @@ class _DetailBody extends StatelessWidget {
           const SizedBox(height: 12),
           _Notice(
             icon: Icons.info_outline_rounded,
-            text: 'Sebagian stok yang dipakai belum punya tanggal kedaluwarsa. Cek kesegarannya sebelum memasak.',
+            text:
+                'Sebagian stok yang dipakai belum punya tanggal kedaluwarsa. Cek kesegarannya sebelum memasak.',
             background: AppColors.unknownSoft,
             foreground: AppColors.unknown,
           ),
@@ -364,7 +542,7 @@ class _Notice extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 4),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -492,13 +670,14 @@ class _ServingsCircleButton extends StatelessWidget {
           customBorder: const CircleBorder(),
           child: Center(
             child: Container(
-              width: 32,
-              height: 32,
+              width: 34,
+              height: 34,
               decoration: BoxDecoration(
                 color: enabled ? AppColors.soft : AppColors.canvas,
                 shape: BoxShape.circle,
                 border: Border.all(
                   color: enabled ? AppColors.green : AppColors.border,
+                  width: 1.4,
                 ),
               ),
               child: Icon(
@@ -540,7 +719,7 @@ class _IngredientsAndStepsState extends State<_IngredientsAndSteps> {
           decoration: BoxDecoration(
             color: AppColors.canvas,
             borderRadius: BorderRadius.circular(AppRadius.pill),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: AppColors.border, width: 1.4),
           ),
           child: Row(
             children: [
@@ -562,9 +741,9 @@ class _IngredientsAndStepsState extends State<_IngredientsAndSteps> {
                               _labels[i],
                               style: TextStyle(
                                 fontSize: 14,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w800,
                                 color: _tab == i
-                                    ? AppColors.surface
+                                    ? AppColors.onGreen
                                     : AppColors.muted,
                               ),
                             ),
@@ -681,7 +860,7 @@ class _StepCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.border, width: 1.4),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -699,7 +878,7 @@ class _StepCard extends StatelessWidget {
               style: TextStyle(
                 fontWeight: FontWeight.w800,
                 fontSize: 13,
-                color: AppColors.surface,
+                color: AppColors.onGreen,
               ),
             ),
           ),
@@ -720,11 +899,24 @@ class _StepCard extends StatelessWidget {
   }
 }
 
-/// Bar bawah lengket: menampilkan Estimasi Biaya resep.
+/// Bar bawah lengket: menampilkan Estimasi Biaya resep (dan tombol "Sudah dimasak"
+/// ketika dibuka dari jadwal rencana tersimpan).
 class _BottomActionBar extends StatelessWidget {
-  const _BottomActionBar({required this.cost});
+  const _BottomActionBar({
+    required this.cost,
+    this.showCookAction = false,
+    this.cooked = false,
+    this.canUndo = false,
+    this.cookingBusy = false,
+    this.onToggleCook,
+  });
 
   final int? cost;
+  final bool showCookAction;
+  final bool cooked;
+  final bool canUndo;
+  final bool cookingBusy;
+  final VoidCallback? onToggleCook;
 
   @override
   Widget build(BuildContext context) {
@@ -734,7 +926,7 @@ class _BottomActionBar extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          border: Border(top: BorderSide(color: AppColors.border)),
+          border: Border(top: BorderSide(color: AppColors.border, width: 1.4)),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.06),
@@ -743,35 +935,90 @@ class _BottomActionBar extends StatelessWidget {
             ),
           ],
         ),
-        child: Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: Text(
-                'Estimasi Biaya',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.muted,
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
-                child: Text(
-                  cost == null ? 'Belum tersedia' : formatRupiah(cost!),
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.ink,
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Estimasi Biaya',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.muted,
+                    ),
                   ),
                 ),
-              ),
+                const SizedBox(width: 12),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: cost == null
+                        ? Text(
+                            'Belum tersedia',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.muted,
+                            ),
+                          )
+                        : PricePill(label: formatRupiah(cost!), large: true),
+                  ),
+                ),
+              ],
             ),
+            if (showCookAction) ...[
+              const SizedBox(height: 12),
+              if (cooked)
+                OutlinedButton.icon(
+                  onPressed: cookingBusy || !canUndo ? null : onToggleCook,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(50),
+                    foregroundColor: AppColors.green,
+                    side: BorderSide(color: AppColors.green, width: 1.5),
+                  ),
+                  icon: cookingBusy
+                      ? SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppColors.green,
+                          ),
+                        )
+                      : const Icon(Icons.check_circle_rounded, size: 20),
+                  label: Text(
+                    canUndo ? 'Sudah dimasak · Urungkan' : 'Sudah dimasak',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                )
+              else
+                FilledButton.icon(
+                  onPressed: cookingBusy ? null : onToggleCook,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.green,
+                    foregroundColor: AppColors.onGreen,
+                    minimumSize: const Size.fromHeight(50),
+                  ),
+                  icon: cookingBusy
+                      ? SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppColors.onGreen,
+                          ),
+                        )
+                      : const Icon(Icons.check_circle_outline_rounded, size: 20),
+                  label: const Text(
+                    'Sudah dimasak',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
+            ],
           ],
         ),
       ),

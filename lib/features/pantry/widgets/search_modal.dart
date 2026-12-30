@@ -14,7 +14,6 @@ Future<void> showSearchStockModal(
   required DateTime today,
   required ValueChanged<PantryItem> onEdit,
   ValueChanged<PantryItem>? onDiscard,
-  ValueChanged<PantryItem>? onMovements,
   String initialQuery = '',
 }) {
   return showGeneralDialog<void>(
@@ -54,12 +53,6 @@ Future<void> showSearchStockModal(
                         Navigator.pop(dialogContext);
                         onDiscard(item);
                       },
-                onMovements: onMovements == null
-                    ? null
-                    : (item) {
-                        Navigator.pop(dialogContext);
-                        onMovements(item);
-                      },
               ),
             ),
           ),
@@ -84,7 +77,6 @@ class _SearchStockContent extends StatefulWidget {
     required this.onClose,
     required this.onEdit,
     this.onDiscard,
-    this.onMovements,
   });
 
   final List<PantryItem> items;
@@ -93,7 +85,6 @@ class _SearchStockContent extends StatefulWidget {
   final VoidCallback onClose;
   final ValueChanged<PantryItem> onEdit;
   final ValueChanged<PantryItem>? onDiscard;
-  final ValueChanged<PantryItem>? onMovements;
 
   @override
   State<_SearchStockContent> createState() => _SearchStockContentState();
@@ -226,9 +217,6 @@ class _SearchStockContentState extends State<_SearchStockContent> {
                         onDiscard: widget.onDiscard == null
                             ? null
                             : () => widget.onDiscard!(it),
-                        onMovements: widget.onMovements == null
-                            ? null
-                            : () => widget.onMovements!(it),
                       ),
                       const SizedBox(height: 12),
                     ],

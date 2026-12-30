@@ -39,6 +39,18 @@ void main() {
     expect(detail.loading, isFalse);
   });
 
+  test('foto menu dibaca dari detail rencana tanpa meminta tiap resep', () async {
+    final server = _Server();
+    final detail = server.provider();
+
+    await detail.load();
+
+    final meals = detail.plan!.schedule.first.meals;
+    expect(meals.first.photo!.imageUrl, '/static/catalog/recipe_photos/nasi.jpg');
+    expect(meals.last.photo, isNull);
+    expect(server.requests, hasLength(1));
+  });
+
   test('load gagal menyimpan pesan error', () async {
     final server = _Server()..reply = (_) => throw http.ClientException('offline');
     final detail = server.provider();
@@ -62,6 +74,21 @@ void main() {
     expect(jsonDecode(server.requests.last.body), {'version': 1, 'title': 'Minggu ini', 'starts_on': '2026-11-30'});
     expect(detail.plan!.summary.id, 'saved-1');
     expect(detail.plan!.summary.isDraft, isFalse);
+  });
+
+  test('ketuk ganda Simpan hanya mengirim satu permintaan', () async {
+    final server = _Server();
+    final detail = server.provider();
+    await detail.load();
+    server.reply = (_) => http.Response(jsonEncode(savedDetail), 200);
+
+    final results = await Future.wait([
+      detail.save(title: 'Minggu ini', startsOn: DateTime(2026, 11, 26)),
+      detail.save(title: 'Minggu ini', startsOn: DateTime(2026, 11, 26)),
+    ]);
+
+    expect(results, [true, false]);
+    expect(server.requests.where((r) => r.method != 'GET'), hasLength(1));
   });
 
   test('save menolak judul kosong tanpa memanggil server', () async {

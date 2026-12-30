@@ -238,6 +238,13 @@ void main() {
     expect(form.needsReplaceConfirmation, isFalse);
   });
 
+  test('form yang ditutup saat masih menyusun tidak memicu error', () async {
+    final form = _Server().provider();
+    final result = form.submit();
+    form.dispose();
+    expect(await result, isNotNull);
+  });
+
   test('format input rupiah menambah titik ribuan dan membuang selain angka', () {
     const formatter = RupiahInputFormatter();
     TextEditingValue type(String text) =>
@@ -248,5 +255,21 @@ void main() {
     expect(type('').text, '');
     expect(parseRupiah('150.000'), 150000);
     expect(parseRupiah(''), 0);
+  });
+
+  test('ketuk ganda Susun Rencana hanya mengirim satu permintaan', () async {
+    final server = _Server();
+    final form = server.provider();
+    await Future.wait([form.submit(), form.submit()]);
+    expect(server.requests, hasLength(1));
+  });
+
+  test('angka budget yang terlalu panjang tidak meluap', () {
+    const before = TextEditingValue(text: '100.000.000');
+    final after = RupiahInputFormatter().formatEditUpdate(
+      before,
+      const TextEditingValue(text: '99999999999999999999'),
+    );
+    expect(after, before);
   });
 }

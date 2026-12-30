@@ -9,7 +9,7 @@ Widget cardHost({
   bool expanded = false,
   VoidCallback? onToggle,
   VoidCallback? onEdit,
-  VoidCallback? onMovements,
+  VoidCallback? onDiscard,
   String expiry = '1 hari lagi',
   StatusPillTone tone = StatusPillTone.warn,
   String expiryDate = '24 Nov 2026',
@@ -28,7 +28,8 @@ Widget cardHost({
         expanded: expanded,
         onToggle: onToggle ?? () {},
         onEdit: onEdit ?? () {},
-        onMovements: onMovements,
+        onDiscard: onDiscard,
+        isExpired: onDiscard != null,
       ),
     ),
   ),
@@ -41,15 +42,29 @@ void main() {
     testWidgets('menampilkan ringkasan: nama, pill status, jumlah, Ubah tanpa subjudul kategori/lokasi', (
       tester,
     ) async {
-      await tester.pumpWidget(cardHost(onMovements: () {}));
+      await tester.pumpWidget(cardHost());
 
       expect(find.text('Daging Ayam'), findsOneWidget);
       expect(find.text('Daging & Seafood · Kulkas'), findsNothing);
       expect(find.text('1 hari lagi'), findsOneWidget);
       expect(find.text('620 gram (g)'), findsOneWidget);
-      expect(find.text('Riwayat'), findsOneWidget);
       expect(find.text('Ubah'), findsOneWidget);
       expect(find.byType(StatusPill), findsOneWidget);
+    });
+
+    testWidgets('bahan kedaluwarsa bisa dibuang dan tetap bisa diubah', (tester) async {
+      var edits = 0, discards = 0;
+      await tester.pumpWidget(
+        cardHost(
+          expiry: 'Kedaluwarsa 2 hari lalu',
+          tone: StatusPillTone.danger,
+          onEdit: () => edits++,
+          onDiscard: () => discards++,
+        ),
+      );
+      await tester.tap(find.text('Ubah'));
+      await tester.tap(find.text('Buang'));
+      expect((edits, discards), (1, 1));
     });
 
     testWidgets('tertutup: tanggal kedaluwarsa tersembunyi, terbuka: tampil', (
@@ -63,27 +78,23 @@ void main() {
       expect(find.textContaining('24 Nov 2026'), findsOneWidget);
     });
 
-    testWidgets('ketuk Ubah dan Riwayat memanggil callback masing-masing', (
+    testWidgets('ketuk Ubah dan kartu memanggil callback masing-masing', (
       tester,
     ) async {
-      var toggles = 0, edits = 0, movements = 0;
+      var toggles = 0, edits = 0;
       await tester.pumpWidget(
         cardHost(
           onToggle: () => toggles++,
           onEdit: () => edits++,
-          onMovements: () => movements++,
         ),
       );
 
       await tester.tap(find.text('Ubah'));
       await tester.pump();
-      await tester.tap(find.text('Riwayat'));
-      await tester.pump();
       await tester.tap(find.text('Daging Ayam'));
       await tester.pump();
 
       expect(edits, 1);
-      expect(movements, 1);
       expect(toggles, 1);
     });
   });

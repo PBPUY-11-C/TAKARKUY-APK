@@ -224,6 +224,32 @@ void main() {
     });
   }
 
+  for (final newToken in [null, 'token-baru']) {
+    testWidgets('ganti kata sandi, token balasan: $newToken', (tester) async {
+      final requests = <http.Request>[];
+      await pumpSetting(tester, AccountSetting.password, (request) async {
+        requests.add(request);
+        if (request.method == 'GET') return json(profileWith(version: 4));
+        return json({'status': true, 'token': ?newToken});
+      });
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setString('takarkuy.auth.token', 'test-token');
+      for (final (key, value) in [
+        ('old_password', 'sandi-lama'),
+        ('new_password1', 'TestBaru34!'),
+        ('new_password2', 'TestBaru34!'),
+      ]) {
+        await tester.enterText(find.byKey(ValueKey('account-$key')), value);
+      }
+      await tapText(tester, 'Simpan Kata Sandi');
+
+      final expected = newToken ?? 'test-token';
+      expect(requests.last.url.path, '/api/auth/profile/');
+      expect(requests.last.headers['authorization'], 'Token $expected');
+      expect(preferences.getString('takarkuy.auth.token'), expected);
+    });
+  }
+
   testWidgets(
     '409: Muat ulang profil memanggil loadProfile dan menyegarkan form',
     (tester) async {
@@ -291,21 +317,29 @@ void main() {
   });
 
   testWidgets('error.fields tampil di kolom profil yang tepat', (tester) async {
+    var sent = 0;
     await pumpSetting(
       tester,
       AccountSetting.account,
-      (_) async => json({
-        'error': 'Username sudah dipakai.',
-        'fields': {
-          'username': [
-            {'message': 'Username sudah dipakai.', 'code': 'unique'},
-          ],
-        },
-      }, 400),
+      (request) async {
+        if (request.method != 'GET') sent++;
+        return json({
+          'error': 'Username sudah dipakai.',
+          'fields': {
+            'username': [
+              {'message': 'Username sudah dipakai.', 'code': 'unique'},
+            ],
+          },
+        }, 400);
+      },
     );
     await tapText(tester, 'Simpan Profil');
     expect(inField('username', 'Username sudah dipakai.'), findsOneWidget);
     expect(find.text('Username sudah dipakai.'), findsOneWidget);
+    // Simpan lagi harus terkirim ke server, bukan tertahan oleh pesan lama.
+    final before = sent;
+    await tapText(tester, 'Simpan Profil');
+    expect(sent, before + 1);
     // Kolom yang diperbaiki langsung membersihkan pesannya.
     await tester.enterText(
       find.byKey(const ValueKey('account-username')),

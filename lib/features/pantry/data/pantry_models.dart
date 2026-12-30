@@ -1,6 +1,8 @@
 /// Model dan pilihan tetap Pantry, dibaca dari JSON API `/api/pantry/`.
 library;
 
+import 'package:takarkuy_apk/core/utils/format_utils.dart';
+
 double _double(Object? value) =>
     value is num ? value.toDouble() : double.tryParse('$value') ?? 0;
 
@@ -11,9 +13,6 @@ int? _nullableInt(Object? value) {
   if (value is String) return int.tryParse(value.trim());
   return null;
 }
-
-String pantryDate(DateTime d) =>
-    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
 bool _sameDay(DateTime? a, DateTime? b) {
   if (a == null || b == null) return a == b;
@@ -61,6 +60,7 @@ abstract final class PantryValidation {
         return 'Jumlah harus berupa angka lebih dari 0.';
       }
     }
+    if (value >= 100000000) return 'Jumlah maksimal 8 angka di depan koma.';
     final dotIndex = normalized.indexOf('.');
     if (dotIndex >= 0 && normalized.length - dotIndex - 1 > maxDecimalPlaces) {
       return 'Jumlah maksimal $maxDecimalPlaces angka di belakang koma.';
@@ -226,7 +226,7 @@ class PantryItem {
         ? ''
         : PantryOptions.codeOf(PantryOptions.allCategories, category),
     'location': PantryOptions.codeOf(PantryOptions.locations, location),
-    'estimated_expires_on': expiresOn == null ? null : pantryDate(expiresOn!),
+    'estimated_expires_on': expiresOn == null ? null : apiDate(expiresOn!),
     'version': version,
     if (daysRemaining != null) 'days_remaining': daysRemaining,
     if (expiryStatus != null) 'expiry_status': expiryStatus,
@@ -255,7 +255,7 @@ class PantryItem {
     }
     if (!_sameDay(expiresOn, before.expiresOn)) {
       body['estimated_expires_on'] =
-          expiresOn == null ? null : pantryDate(expiresOn!);
+          expiresOn == null ? null : apiDate(expiresOn!);
       body['expiry_mode'] = 'manual';
     }
     return body;
@@ -298,30 +298,9 @@ class PantryItem {
     ingredientCode: ingredientCode,
   );
 
-  static const _months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'Mei',
-    'Jun',
-    'Jul',
-    'Agu',
-    'Sep',
-    'Okt',
-    'Nov',
-    'Des',
-  ];
-
   /// "620 gram (g)" tanpa awalan.
-  String get shortQuantityLabel {
-    final q = quantity == quantity.roundToDouble()
-        ? quantity.toStringAsFixed(0)
-        : quantity.toString().replaceFirst(RegExp(r'\.?0+$'), '');
-    return '$q $unit';
-  }
+  String get shortQuantityLabel => '${formatQuantity(quantity)} $unit';
 
-  /// "Jumlah: 620 gram (g)"
   /// Selisih hari kalender (null jika tanggal belum diketahui).
   int? daysLeft(DateTime today) {
     final d = expiresOn;
@@ -358,91 +337,8 @@ class PantryItem {
   }
 
   /// "31 Okt 2026"
-  String? get expiryDateLabel {
-    final d = expiresOn;
-    if (d == null) return null;
-    return '${d.day} ${_months[d.month - 1]} ${d.year}';
-  }
-}
-
-/// Satu catatan pergerakan stok dari `GET /api/pantry/items/<id>/movements/`.
-class PantryMovement {
-  const PantryMovement({
-    required this.kind,
-    required this.before,
-    required this.after,
-    this.createdAt,
-    this.snapshot = const {},
-  });
-
-  final String kind;
-  final String before;
-  final String after;
-  final DateTime? createdAt;
-  final Map<String, dynamic> snapshot;
-
-  factory PantryMovement.fromJson(Map<String, dynamic> json) => PantryMovement(
-    kind: '${json['kind'] ?? 'Perubahan'}',
-    before: _cleanDecimal('${json['before'] ?? '0'}'),
-    after: _cleanDecimal('${json['after'] ?? '0'}'),
-    createdAt: json['created_at'] is String
-        ? DateTime.tryParse(json['created_at'] as String)
-        : null,
-    snapshot: json['snapshot'] is Map
-        ? Map<String, dynamic>.from(json['snapshot'] as Map)
-        : const {},
-  );
-
-  static String _cleanDecimal(String raw) {
-    final parsed = double.tryParse(raw.trim());
-    if (parsed == null) return raw;
-    if (parsed == parsed.roundToDouble()) return parsed.toStringAsFixed(0);
-    return parsed.toString().replaceFirst(RegExp(r'\.?0+$'), '');
-  }
-}
-
-/// Satu ide resep cocok stok dari `GET /api/pantry/recipes/?servings=1..10`.
-class PantryRecipeMatch {
-  const PantryRecipeMatch({
-    required this.recipeCode,
-    required this.name,
-    required this.complete,
-    required this.maxServings,
-    required this.soon,
-    required this.coverage,
-    required this.available,
-    required this.missingIngredients,
-    this.unknownExpiry = false,
-  });
-
-  final String recipeCode;
-  final String name;
-  final bool complete;
-  final int maxServings;
-  final bool soon;
-  final double coverage;
-  final int available;
-  final int missingIngredients;
-  final bool unknownExpiry;
-
-  int get coveragePercent => (coverage * 100).round().clamp(0, 100);
-
-  factory PantryRecipeMatch.fromJson(Map<String, dynamic> json) {
-    final missingList = json['missing'];
-    final fallbackMissing = missingList is List ? missingList.length : 0;
-    return PantryRecipeMatch(
-      recipeCode: '${json['recipe_code'] ?? ''}',
-      name: '${json['name'] ?? ''}',
-      complete: json['complete'] == true,
-      maxServings: _nullableInt(json['max_servings']) ?? 1,
-      soon: json['soon'] == true,
-      coverage: _double(json['coverage']),
-      available: _nullableInt(json['available']) ?? 0,
-      missingIngredients:
-          _nullableInt(json['missing_ingredients']) ?? fallbackMissing,
-      unknownExpiry: json['unknown_expiry'] == true,
-    );
-  }
+  String? get expiryDateLabel =>
+      expiresOn == null ? null : formatShortDate(expiresOn!);
 }
 
 /// Satu item hasil bacaan OCR dari `POST /api/pantry/receipt/scan/`.
@@ -453,7 +349,6 @@ class ScannedReceiptItem {
     required this.quantity,
     required this.unit,
     this.ingredientCode,
-    this.method = '',
   });
 
   final String raw;
@@ -461,7 +356,6 @@ class ScannedReceiptItem {
   final String quantity;
   final String unit;
   final String? ingredientCode;
-  final String method;
 
   factory ScannedReceiptItem.fromJson(Map<String, dynamic> json) {
     final rawQty = json['quantity'];
@@ -476,7 +370,6 @@ class ScannedReceiptItem {
               (json['ingredient_code'] as String).isNotEmpty
           ? json['ingredient_code'] as String
           : null,
-      method: '${json['method'] ?? ''}',
     );
   }
 }

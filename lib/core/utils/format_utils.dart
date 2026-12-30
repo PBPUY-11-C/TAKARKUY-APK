@@ -49,3 +49,20 @@ String formatDecimalId(double value, {int decimals = 1}) {
       .replaceFirst(RegExp(r'\.$'), '');
   return trimmed.replaceAll('.', ',');
 }
+
+/// Angka jumlah tanpa `.0` (mis. `620.0` -> `620`, `1.5` -> `1.5`).
+String formatQuantity(double value) =>
+    value == value.roundToDouble() ? value.toStringAsFixed(0) : '$value';
+
+const shortMonthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const weekdayNames = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+
+/// Contoh: "25 Nov 2026".
+String formatShortDate(DateTime date) => '${date.day} ${shortMonthNames[date.month - 1]} ${date.year}';
+
+/// Contoh: "Rabu, 25 Nov 2026".
+String formatLongDate(DateTime date) => '${weekdayNames[date.weekday - 1]}, ${formatShortDate(date)}';
+
+/// Format tanggal `yyyy-mm-dd` yang diterima API.
+String apiDate(DateTime date) =>
+    '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';

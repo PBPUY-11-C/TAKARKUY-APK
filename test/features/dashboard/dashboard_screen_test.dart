@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -84,33 +85,67 @@ Map<String, dynamic> _sampleSummary({
   'my_recipe_count': 3,
 };
 
-Map<String, dynamic> _samplePantryRecipes() => {
+/// Halaman `/api/recipes/`; `stock_match` hanya terisi saat `?stock=best`, seperti di server.
+Map<String, dynamic> _sampleRecipes(http.Request request) => {
+  'count': 2,
+  'page': 1,
+  'has_next': false,
   'servings': 2,
-  'recipes': [
-    {
-      'recipe_code': 'RCP-SUP',
-      'name': 'Sup Bayam',
-      'complete': true,
-      'max_servings': 3,
-      'soon': true,
-      'coverage': 1.0,
-      'available': 4,
-      'missing_ingredients': 0,
-      'missing': const [],
-      'unknown_expiry': false,
-    },
-    {
-      'recipe_code': 'RCP-TUMIS',
-      'name': 'Tumis Kangkung',
-      'complete': false,
-      'max_servings': 2,
-      'soon': false,
-      'coverage': 0.75,
-      'available': 3,
-      'missing_ingredients': 2,
-      'missing': const [],
-      'unknown_expiry': false,
-    },
+  'results': [
+    if (request.url.queryParameters['stock'] == 'best') ...[
+      {
+        'recipe_code': 'RCP-SUP',
+        'name': 'Sup Bayam',
+        'meal_type': 'makan_siang',
+        'guidance': true,
+        'cost': 9000,
+        'stock_match': {
+          'complete': true,
+          'max_servings': 3,
+          'soon': true,
+          'coverage': 1.0,
+          'available': [
+            {
+              'ingredient_code': 'ING-BAYAM',
+              'name': 'Bayam',
+              'grams': '150',
+              'required_grams': '150',
+            },
+          ],
+          'missing_ingredients': const [],
+          'missing': const [],
+          'unknown_expiry': false,
+        },
+      },
+      {
+        'recipe_code': 'RCP-TUMIS',
+        'name': 'Tumis Kangkung',
+        'meal_type': 'makan_malam',
+        'guidance': true,
+        'cost': 11000,
+        'stock_match': {
+          'complete': false,
+          'max_servings': 2,
+          'soon': false,
+          'coverage': 0.75,
+          'available': const [],
+          'missing_ingredients': [
+            {'ingredient_code': 'ING-A', 'name': 'A', 'grams': '10'},
+            {'ingredient_code': 'ING-B', 'name': 'B', 'grams': '5'},
+          ],
+          'missing': const [],
+          'unknown_expiry': false,
+        },
+      },
+    ] else
+      {
+        'recipe_code': 'RCP-SUP',
+        'name': 'Sup Bayam',
+        'meal_type': 'makan_siang',
+        'guidance': true,
+        'cost': 9000,
+        'stock_match': null,
+      },
   ],
 };
 
@@ -121,9 +156,8 @@ void main() {
         if (request.url.path == '/api/dashboard/summary/') {
           return _json(_sampleSummary());
         }
-        if (request.url.path == '/api/pantry/recipes/') {
-          expect(request.url.queryParameters['servings'], '2');
-          return _json(_samplePantryRecipes());
+        if (request.url.path == '/api/recipes/') {
+          return _json(_sampleRecipes(request));
         }
         return _json({}, 404);
       });
@@ -139,10 +173,15 @@ void main() {
       expect(provider.summary!.stockGroups.soon.single.quantity, 150.0);
       expect(provider.summary!.stockGroups.soon.single.quantityText, '150 g');
       expect(provider.summary!.stockGroups.expired.single.quantityText, '1.5 liter');
-      expect(provider.summary!.cookingCount, 4);
-      expect(provider.summary!.myRecipeCount, 3);
-      expect(provider.suggestions.length, 2);
-      expect(provider.suggestions.first.complete, isTrue);
+      // Resep cocok stok di depan dan tidak muncul lagi dari katalog.
+      expect(
+        [for (final recipe in provider.recommendedRecipes) recipe.recipeCode],
+        ['RCP-SUP', 'RCP-TUMIS'],
+      );
+      expect(
+        provider.recommendedRecipes.first.stockMatch?.complete,
+        isTrue,
+      );
     });
 
     test('tetap berhasil memuat dashboard meski saran resep gagal', () async {
@@ -160,11 +199,62 @@ void main() {
 
       expect(provider.error, isNull);
       expect(provider.summary, isNotNull);
-      expect(provider.suggestions, isEmpty);
+      expect(provider.recommendedRecipes, isEmpty);
+      expect(provider.recommendationsError, 'Gagal');
+    });
+
+    test('ringkasan tampil tanpa menunggu saran resep', () async {
+      final gate = Completer<http.Response>();
+      final client = MockClient(
+        (request) => request.url.path == '/api/dashboard/summary/'
+            ? Future.value(_json(_sampleSummary()))
+            : gate.future,
+      );
+      final provider = DashboardProvider(
+        DashboardRepository(ApiClient(client: client, baseUrl: 'https://api.test')),
+      );
+
+      final loading = provider.load();
+      await pumpEventQueue();
+      expect(provider.loading, isFalse);
+      expect(provider.summary, isNotNull);
+      expect(provider.recommendationsLoading, isTrue);
+
+      gate.complete(_json({'error': 'Gagal'}, 500));
+      await loading;
+      expect(provider.recommendationsLoading, isFalse);
     });
   });
 
   group('DashboardScreen', () {
+    testWidgets('saran resep gagal: pesan dan Coba Lagi yang memuat ulang', (tester) async {
+      tester.view.physicalSize = const Size(1170, 6000);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      var fail = true;
+      final client = MockClient((request) async {
+        if (request.url.path == '/api/dashboard/summary/') return _json(_sampleSummary());
+        if (fail) return _json({'error': 'Resep gagal dimuat.'}, 500);
+        return request.url.path == '/api/recipes/' ? _json(_sampleRecipes(request)) : _json([]);
+      });
+      final api = ApiClient(client: client, baseUrl: 'https://api.test')..token = 'abc';
+      await tester.pumpWidget(
+        ChangeNotifierProvider(
+          create: (_) => AuthState(api, username: 'budi', token: 'abc'),
+          child: MaterialApp(home: DashboardScreen(repository: DashboardRepository(api))),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Resep gagal dimuat.'), findsOneWidget);
+
+      fail = false;
+      await tester.ensureVisible(find.text('Coba Lagi'));
+      await tester.tap(find.text('Coba Lagi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Resep gagal dimuat.'), findsNothing);
+      expect(find.text('Sup Bayam'), findsWidgets);
+    });
+
     testWidgets('menampilkan data nyata dari API tanpa BottomNavigationBar lokal', (
       tester,
     ) async {
@@ -176,8 +266,8 @@ void main() {
         if (request.url.path == '/api/dashboard/summary/') {
           return _json(_sampleSummary());
         }
-        if (request.url.path == '/api/pantry/recipes/') {
-          return _json(_samplePantryRecipes());
+        if (request.url.path == '/api/recipes/') {
+          return _json(_sampleRecipes(request));
         }
         return _json({}, 404);
       });
@@ -236,8 +326,8 @@ void main() {
           if (request.url.path == '/api/dashboard/summary/') {
             return _json(_sampleSummary());
           }
-          if (request.url.path == '/api/pantry/recipes/') {
-            return _json({'recipes': const [], 'servings': 2});
+          if (request.url.queryParameters['stock'] == 'best') {
+            return _json({'count': 0, 'servings': 2, 'results': const []});
           }
           if (request.url.path == '/api/recipes/') {
             return _json({
@@ -339,6 +429,71 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Mulai Sekarang'), findsOneWidget);
     });
+
+    testWidgets('tombol Sudah dimasak di hero dashboard memanggil endpoint cook', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1170, 2532);
+      tester.view.devicePixelRatio = 3.0;
+      addTearDown(tester.view.reset);
+
+      var cooked = false;
+      final calls = <(String, String)>[];
+      final client = MockClient((request) async {
+        calls.add((request.method, request.url.path));
+        if (request.url.path == '/api/planner/meals/1/cook/') {
+          cooked = request.method == 'POST';
+          return _json({
+            'slot_id': 1,
+            'plan_id': 'plan-uuid-1',
+            'status': cooked ? 'cooked' : 'planned',
+            'used': [],
+            'short': [],
+          });
+        }
+        if (request.url.path == '/api/dashboard/summary/') {
+          return _json(
+            _sampleSummary(
+              plans: [
+                {
+                  'id': 'plan-uuid-1',
+                  'title': 'Rencana Hemat Minggu Ini',
+                  'remaining': 50000,
+                  'over_budget': false,
+                  'today_meals': [
+                    {
+                      'slot_id': 1,
+                      'recipe_code': 'RCP-NASI',
+                      'label': 'Sarapan',
+                      'name': 'Nasi Goreng Telur',
+                      'servings': 2,
+                      'status': cooked ? 'cooked' : 'planned',
+                      'can_cook': !cooked,
+                      'can_undo': cooked,
+                    },
+                  ],
+                },
+              ],
+            ),
+          );
+        }
+        return _json(_sampleRecipes(request));
+      });
+      final api = ApiClient(client: client, baseUrl: 'https://api.test');
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: DashboardScreen(repository: DashboardRepository(api)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Sudah dimasak'));
+      await tester.pumpAndSettle();
+
+      expect(calls, contains(('POST', '/api/planner/meals/1/cook/')));
+      expect(find.text('Batal masak'), findsOneWidget);
+    });
   });
 
   group('DashboardScreen motion (Wave 3)', () {
@@ -353,8 +508,8 @@ void main() {
         if (request.url.path == '/api/dashboard/summary/') {
           return _json(_sampleSummary());
         }
-        if (request.url.path == '/api/pantry/recipes/') {
-          return _json(_samplePantryRecipes());
+        if (request.url.path == '/api/recipes/') {
+          return _json(_sampleRecipes(request));
         }
         return _json({}, 404);
       });
