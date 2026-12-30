@@ -84,33 +84,67 @@ Map<String, dynamic> _sampleSummary({
   'my_recipe_count': 3,
 };
 
-Map<String, dynamic> _samplePantryRecipes() => {
+/// Halaman `/api/recipes/`; `stock_match` hanya terisi saat `?stock=best`, seperti di server.
+Map<String, dynamic> _sampleRecipes(http.Request request) => {
+  'count': 2,
+  'page': 1,
+  'has_next': false,
   'servings': 2,
-  'recipes': [
-    {
-      'recipe_code': 'RCP-SUP',
-      'name': 'Sup Bayam',
-      'complete': true,
-      'max_servings': 3,
-      'soon': true,
-      'coverage': 1.0,
-      'available': 4,
-      'missing_ingredients': 0,
-      'missing': const [],
-      'unknown_expiry': false,
-    },
-    {
-      'recipe_code': 'RCP-TUMIS',
-      'name': 'Tumis Kangkung',
-      'complete': false,
-      'max_servings': 2,
-      'soon': false,
-      'coverage': 0.75,
-      'available': 3,
-      'missing_ingredients': 2,
-      'missing': const [],
-      'unknown_expiry': false,
-    },
+  'results': [
+    if (request.url.queryParameters['stock'] == 'best') ...[
+      {
+        'recipe_code': 'RCP-SUP',
+        'name': 'Sup Bayam',
+        'meal_type': 'makan_siang',
+        'guidance': true,
+        'cost': 9000,
+        'stock_match': {
+          'complete': true,
+          'max_servings': 3,
+          'soon': true,
+          'coverage': 1.0,
+          'available': [
+            {
+              'ingredient_code': 'ING-BAYAM',
+              'name': 'Bayam',
+              'grams': '150',
+              'required_grams': '150',
+            },
+          ],
+          'missing_ingredients': const [],
+          'missing': const [],
+          'unknown_expiry': false,
+        },
+      },
+      {
+        'recipe_code': 'RCP-TUMIS',
+        'name': 'Tumis Kangkung',
+        'meal_type': 'makan_malam',
+        'guidance': true,
+        'cost': 11000,
+        'stock_match': {
+          'complete': false,
+          'max_servings': 2,
+          'soon': false,
+          'coverage': 0.75,
+          'available': const [],
+          'missing_ingredients': [
+            {'ingredient_code': 'ING-A', 'name': 'A', 'grams': '10'},
+            {'ingredient_code': 'ING-B', 'name': 'B', 'grams': '5'},
+          ],
+          'missing': const [],
+          'unknown_expiry': false,
+        },
+      },
+    ] else
+      {
+        'recipe_code': 'RCP-SUP',
+        'name': 'Sup Bayam',
+        'meal_type': 'makan_siang',
+        'guidance': true,
+        'cost': 9000,
+        'stock_match': null,
+      },
   ],
 };
 
@@ -121,9 +155,8 @@ void main() {
         if (request.url.path == '/api/dashboard/summary/') {
           return _json(_sampleSummary());
         }
-        if (request.url.path == '/api/pantry/recipes/') {
-          expect(request.url.queryParameters['servings'], '2');
-          return _json(_samplePantryRecipes());
+        if (request.url.path == '/api/recipes/') {
+          return _json(_sampleRecipes(request));
         }
         return _json({}, 404);
       });
@@ -139,10 +172,15 @@ void main() {
       expect(provider.summary!.stockGroups.soon.single.quantity, 150.0);
       expect(provider.summary!.stockGroups.soon.single.quantityText, '150 g');
       expect(provider.summary!.stockGroups.expired.single.quantityText, '1.5 liter');
-      expect(provider.summary!.cookingCount, 4);
-      expect(provider.summary!.myRecipeCount, 3);
-      expect(provider.suggestions.length, 2);
-      expect(provider.suggestions.first.complete, isTrue);
+      // Resep cocok stok di depan dan tidak muncul lagi dari katalog.
+      expect(
+        [for (final recipe in provider.recommendedRecipes) recipe.recipeCode],
+        ['RCP-SUP', 'RCP-TUMIS'],
+      );
+      expect(
+        provider.recommendedRecipes.first.stockMatch?.complete,
+        isTrue,
+      );
     });
 
     test('tetap berhasil memuat dashboard meski saran resep gagal', () async {
@@ -160,7 +198,7 @@ void main() {
 
       expect(provider.error, isNull);
       expect(provider.summary, isNotNull);
-      expect(provider.suggestions, isEmpty);
+      expect(provider.recommendedRecipes, isEmpty);
     });
   });
 
@@ -176,8 +214,8 @@ void main() {
         if (request.url.path == '/api/dashboard/summary/') {
           return _json(_sampleSummary());
         }
-        if (request.url.path == '/api/pantry/recipes/') {
-          return _json(_samplePantryRecipes());
+        if (request.url.path == '/api/recipes/') {
+          return _json(_sampleRecipes(request));
         }
         return _json({}, 404);
       });
@@ -236,8 +274,8 @@ void main() {
           if (request.url.path == '/api/dashboard/summary/') {
             return _json(_sampleSummary());
           }
-          if (request.url.path == '/api/pantry/recipes/') {
-            return _json({'recipes': const [], 'servings': 2});
+          if (request.url.queryParameters['stock'] == 'best') {
+            return _json({'count': 0, 'servings': 2, 'results': const []});
           }
           if (request.url.path == '/api/recipes/') {
             return _json({
@@ -353,8 +391,8 @@ void main() {
         if (request.url.path == '/api/dashboard/summary/') {
           return _json(_sampleSummary());
         }
-        if (request.url.path == '/api/pantry/recipes/') {
-          return _json(_samplePantryRecipes());
+        if (request.url.path == '/api/recipes/') {
+          return _json(_sampleRecipes(request));
         }
         return _json({}, 404);
       });

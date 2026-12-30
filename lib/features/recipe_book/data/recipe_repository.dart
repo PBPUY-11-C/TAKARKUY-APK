@@ -2,7 +2,7 @@ import 'package:takarkuy_apk/core/api/api_client.dart';
 
 import 'recipe_models.dart';
 
-/// Pintu tunggal Modul 4 (Recipe Book & Cooking Tracker) ke endpoint `/api/recipes/...` di Django.
+/// Pintu tunggal Modul 4 (Recipe Book) ke endpoint `/api/recipes/...` di Django.
 /// Semua kegagalan jaringan, autentikasi, atau validasi dilempar sebagai [ApiException].
 class RecipeRepository {
   RecipeRepository(this._api);

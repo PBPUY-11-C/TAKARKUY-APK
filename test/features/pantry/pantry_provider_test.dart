@@ -288,61 +288,6 @@ void main() {
     expect(server.requests.length, count);
   });
 
-  test('loadMovements membaca riwayat pergerakan stok dari server', () async {
-    final server = _Server()
-      ..reply = (request) {
-        expect(request.url.path, '/api/pantry/items/1/movements/');
-        return _json({
-          'movements': [
-            {
-              'kind': 'Masuk',
-              'before': '0.000000',
-              'after': '620.000000',
-              'created_at': '2026-11-29T08:00:00Z',
-              'snapshot': <String, dynamic>{},
-            },
-          ],
-        });
-      };
-    final provider = server.provider();
-
-    final rows = await provider.loadMovements('1');
-    expect(rows.single.kind, 'Masuk');
-    expect(rows.single.before, '0');
-    expect(rows.single.after, '620');
-  });
-
-  test('loadRecipeMatches mengirim servings dan mem-parse hasil ide menu', () async {
-    final server = _Server()
-      ..reply = (request) {
-        expect(request.url.path, '/api/pantry/recipes/');
-        expect(request.url.queryParameters['servings'], '4');
-        return _json({
-          'servings': 4,
-          'recipes': [
-            {
-              'recipe_code': 'RCP-AYAM',
-              'name': 'Sop Ayam',
-              'complete': true,
-              'max_servings': 4,
-              'soon': true,
-              'coverage': 1.0,
-              'available': 3,
-              'missing_ingredients': 0,
-              'missing': const [],
-              'unknown_expiry': false,
-            },
-          ],
-        });
-      };
-    final provider = server.provider();
-
-    final recipes = await provider.loadRecipeMatches(servings: 4);
-    expect(recipes.single.recipeCode, 'RCP-AYAM');
-    expect(recipes.single.complete, isTrue);
-    expect(recipes.single.coveragePercent, 100);
-  });
-
   test('scanReceipt mengirim multipart field image ke /api/pantry/receipt/scan/', () async {
     final server = _Server()
       ..reply = (request) {

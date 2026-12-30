@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -107,5 +108,43 @@ void main() {
     favorites = [favorites.first];
     await provider.loadFavorites();
     expect(provider.recipes.map((r) => r.recipeCode), ['RCP-01']);
+  });
+
+  test('balasan filter lama yang datang terlambat tidak menimpa filter baru', () async {
+    final gates = <String?, Completer<void>>{};
+    final client = MockClient((request) async {
+      final params = request.url.queryParameters;
+      final key = params['page'] ?? params['meal'];
+      await (gates[key] = Completer<void>()).future;
+      return _json({
+        ...catalogPage1,
+        'results': [
+          {'recipe_code': 'RCP-$key', 'name': 'Resep $key', 'meal_type': 'sarapan'},
+        ],
+      });
+    });
+    final provider = RecipeBookProvider(
+      RecipeRepository(ApiClient(client: client, baseUrl: 'https://api.test')),
+    );
+    Future<void> reply(String? key) async {
+      await pumpEventQueue();
+      gates[key]!.complete();
+      await pumpEventQueue();
+    }
+
+    provider.setMealFilter('sarapan');
+    provider.setMealFilter('makan_siang');
+    await reply('makan_siang');
+    await reply('sarapan');
+    expect(provider.recipes.map((r) => r.recipeCode), ['RCP-makan_siang']);
+
+    // "Muat lagi" yang masih berjalan juga dibuang saat filter diganti.
+    provider.loadNextBatch();
+    provider.setMealFilter('makan_malam');
+    await reply('makan_malam');
+    await reply('2');
+    expect(provider.recipes.map((r) => r.recipeCode), ['RCP-makan_malam']);
+    expect(provider.query.meal, 'makan_malam');
+    expect(provider.loadingMore, isFalse);
   });
 }

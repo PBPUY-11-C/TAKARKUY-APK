@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/utils/format_utils.dart';
 import 'package:takarkuy_apk/core/widgets/takar_aurora_background.dart';
 import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
 import 'package:takarkuy_apk/core/widgets/takar_card.dart';
@@ -21,32 +22,15 @@ class InputManualPage extends StatefulWidget {
   const InputManualPage({
     super.key,
     this.returnPayloadOnly = false,
-    this.repository,
   });
 
   final bool returnPayloadOnly;
-  final PantryRepository? repository;
 
   @override
   State<InputManualPage> createState() => _InputManualPageState();
 }
 
 class _InputManualPageState extends State<InputManualPage> {
-  static const _months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'Mei',
-    'Jun',
-    'Jul',
-    'Agu',
-    'Sep',
-    'Okt',
-    'Nov',
-    'Des',
-  ];
-
   final _name = TextEditingController();
   final _quantity = TextEditingController();
   PantryOption _category = PantryOptions.categories.first;
@@ -63,9 +47,6 @@ class _InputManualPageState extends State<InputManualPage> {
     _quantity.dispose();
     super.dispose();
   }
-
-  String _formatDate(DateTime d) =>
-      '${d.day} ${_months[d.month - 1]} ${d.year}';
 
   Future<void> _pickUnitSheet() async {
     if (_saving) return;
@@ -202,14 +183,14 @@ class _InputManualPageState extends State<InputManualPage> {
       'unit': _unit.code,
       'location': _location.code,
       if (_expiresOn != null)
-        'estimated_expires_on': pantryDate(_expiresOn!),
+        'estimated_expires_on': apiDate(_expiresOn!),
     };
 
     final api = context.read<ApiClient?>();
     final hasRouter = GoRouter.maybeOf(context) != null;
     final shouldSaveDirectly =
         !widget.returnPayloadOnly &&
-        (widget.repository != null || (hasRouter && api != null));
+        hasRouter && api != null;
 
     if (!shouldSaveDirectly) {
       Navigator.pop(context, itemPayload);
@@ -218,8 +199,7 @@ class _InputManualPageState extends State<InputManualPage> {
 
     setState(() => _saving = true);
     try {
-      final repo = widget.repository ?? PantryRepository(api!);
-      await repo.create({
+      await PantryRepository(api).create({
         'source': 'manual',
         'items': [itemPayload],
       });
@@ -425,7 +405,7 @@ class _InputManualPageState extends State<InputManualPage> {
                                           Text(
                                             _expiresOn == null
                                                 ? 'Otomatis'
-                                                : _formatDate(_expiresOn!),
+                                                : formatShortDate(_expiresOn!),
                                             style: TextStyle(
                                               fontSize: 14,
                                               fontWeight: FontWeight.w700,

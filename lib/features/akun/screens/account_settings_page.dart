@@ -248,9 +248,15 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
     try {
       final path = '/api/auth/${_setting.endpoint}/';
       // Ganti kata sandi adalah aksi (POST); profil & preferensi diubah sebagian (PATCH).
-      await (_setting == AccountSetting.password
+      final response = await (_setting == AccountSetting.password
           ? api.post(path, body)
           : api.patch(path, body));
+      if (_changingPassword &&
+          response is Map &&
+          response['token'] is String &&
+          (response['token'] as String).isNotEmpty) {
+        await auth?.replaceToken(response['token'] as String);
+      }
       // Server menaikkan `version` setiap simpan, termasuk ganti kata sandi.
       await auth?.loadProfile();
       if (mounted) Navigator.maybePop(context, true);

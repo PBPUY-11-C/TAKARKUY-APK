@@ -238,6 +238,13 @@ void main() {
     expect(form.needsReplaceConfirmation, isFalse);
   });
 
+  test('form yang ditutup saat masih menyusun tidak memicu error', () async {
+    final form = _Server().provider();
+    final result = form.submit();
+    form.dispose();
+    expect(await result, isNotNull);
+  });
+
   test('format input rupiah menambah titik ribuan dan membuang selain angka', () {
     const formatter = RupiahInputFormatter();
     TextEditingValue type(String text) =>

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/features/recipe_book/data/recipe_models.dart';
 import 'package:takarkuy_apk/features/recipe_book/data/recipe_repository.dart';
+import 'package:takarkuy_apk/features/recipe_book/widgets/recipe_visual.dart';
 
 import '../data/plan_models.dart';
 import '../data/planner_repository.dart';
@@ -32,7 +33,7 @@ class PlanDetailProvider extends ChangeNotifier {
   String? error;
   bool busy = false;
 
-  /// Foto resep untuk setiap `recipeCode` di jadwal makan (dimuat paralel dari API resep).
+  /// Foto dari API resep per `recipeCode`; resep yang punya foto bawaan aplikasi tidak diminta ke server.
   Map<String, RecipePhoto> get mealPhotos => Map.unmodifiable(_mealPhotos);
 
   /// Pesan gagal dari simpan atau hapus, ditampilkan di lembar simpan atau SnackBar.
@@ -61,7 +62,7 @@ class PlanDetailProvider extends ChangeNotifier {
     for (final day in loaded.schedule) {
       for (final meal in day.meals) {
         final code = meal.recipeCode.trim();
-        if (code.isNotEmpty && !_mealPhotos.containsKey(code)) {
+        if (code.isNotEmpty && !_mealPhotos.containsKey(code) && RecipeAssetPhotos.instance.assetFor(code) == null) {
           codes.add(code);
         }
       }

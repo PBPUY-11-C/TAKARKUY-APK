@@ -13,27 +13,21 @@ String _toStr(Object? value, [String fallback = '']) =>
 /// Satu tempat pasar/belanja bahan dari `GET /api/dashboard/markets/`.
 class MarketPlace {
   const MarketPlace({
-    required this.id,
     required this.name,
-    required this.kind,
     required this.region,
     required this.address,
     this.lat,
     this.lon,
     this.sourceUrl = '',
-    this.note = '',
     this.distanceKm,
   });
 
-  final String id;
   final String name;
-  final String kind;
   final String region;
   final String address;
   final double? lat;
   final double? lon;
   final String sourceUrl;
-  final String note;
   final double? distanceKm;
 
   /// URL peta yang aman dibuka di browser/aplikasi peta.
@@ -58,15 +52,12 @@ class MarketPlace {
   }
 
   factory MarketPlace.fromJson(Map<String, dynamic> json) => MarketPlace(
-    id: _toStr(json['id']),
     name: _toStr(json['name'], 'Pasar'),
-    kind: _toStr(json['kind']),
     region: _toStr(json['region']),
     address: _toStr(json['address']),
     lat: _toNullableDouble(json['lat']),
     lon: _toNullableDouble(json['lon']),
     sourceUrl: _toStr(json['source_url']),
-    note: _toStr(json['note']),
     distanceKm: _toNullableDouble(json['distance_km']),
   );
 }
@@ -77,15 +68,11 @@ class MarketSearchResult {
     required this.places,
     required this.source,
     required this.message,
-    this.reviewedOn,
-    this.cached = false,
   });
 
   final List<MarketPlace> places;
   final String source;
   final String message;
-  final String? reviewedOn;
-  final bool cached;
 
   factory MarketSearchResult.fromJson(Map<String, dynamic> json) {
     final rawPlaces = json['places'];
@@ -100,10 +87,6 @@ class MarketSearchResult {
       places: places,
       source: _toStr(json['source'], 'curated'),
       message: _toStr(json['message']),
-      reviewedOn: json['reviewed_on'] is String
-          ? json['reviewed_on'] as String
-          : null,
-      cached: json['cached'] == true,
     );
   }
 }

@@ -139,7 +139,6 @@ class RecipeDetailProvider extends ChangeNotifier {
             tracked: item.tracked,
             commonStaple: item.commonStaple,
             optional: item.optional,
-            estimated: item.estimated,
             missingGrams: item.missingGrams * ratio,
           ),
       ],

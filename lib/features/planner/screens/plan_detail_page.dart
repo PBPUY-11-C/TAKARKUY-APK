@@ -7,6 +7,7 @@ import 'package:takarkuy_apk/core/router/app_router.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
 import 'package:takarkuy_apk/core/widgets/takar_aurora_background.dart';
 import 'package:takarkuy_apk/core/theme/app_theme.dart';
+import 'package:takarkuy_apk/core/utils/format_utils.dart';
 import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
 import 'package:takarkuy_apk/core/widgets/async_state_view.dart';
 import 'package:takarkuy_apk/core/widgets/motion.dart';
@@ -18,7 +19,6 @@ import 'package:takarkuy_apk/features/recipe_book/widgets/recipe_visual.dart';
 
 import '../data/plan_models.dart';
 import '../data/planner_repository.dart';
-import '../planner_format.dart';
 import '../providers/plan_detail_provider.dart';
 import '../widgets/nutrition_ring.dart';
 import '../widgets/planner_pill.dart';
@@ -668,6 +668,7 @@ class _MealCard extends StatelessWidget {
               height: 64,
               child: RecipeVisual(
                 recipeName: meal.name,
+                recipeCode: meal.recipeCode,
                 apiPhoto: photo,
                 compact: true,
               ),

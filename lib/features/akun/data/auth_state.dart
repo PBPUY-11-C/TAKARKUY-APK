@@ -135,6 +135,17 @@ class AuthState extends ChangeNotifier {
     }
   }
 
+  /// Memakai token baru dari server (ganti kata sandi mencabut token lama).
+  Future<void> replaceToken(String token) async {
+    _token = token;
+    api.token = token;
+    final preferences = await _preferences();
+    // Hanya sesi "Ingat saya" yang menyimpan token di perangkat.
+    if (preferences?.getString(_tokenKey) != null) {
+      await preferences!.setString(_tokenKey, token);
+    }
+  }
+
   Future<bool> logout() async {
     _startRequest();
     try {

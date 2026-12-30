@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 
 import 'package:takarkuy_apk/core/api/api_client.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
+import 'package:takarkuy_apk/core/utils/format_utils.dart';
 import 'package:takarkuy_apk/core/widgets/app_snackbar.dart';
 import 'package:takarkuy_apk/core/widgets/motion.dart';
 import 'package:takarkuy_apk/core/widgets/status_pill.dart';
@@ -40,14 +41,12 @@ class ScanReceiptPage extends StatefulWidget {
     this.pickPhoto,
     this.enableCamera = true,
     this.returnPayloadOnly = false,
-    this.initialStageReview = false,
   });
 
   final PantryRepository? repository;
   final ReceiptPhotoPicker? pickPhoto;
   final bool enableCamera;
   final bool returnPayloadOnly;
-  final bool initialStageReview;
 
   @override
   State<ScanReceiptPage> createState() => _ScanReceiptPageState();
@@ -60,7 +59,6 @@ class _ReceiptRow {
     String unitCode = 'g',
     this.originalName = '',
     this.ingredientCode,
-    this.method = '',
   }) : initialName = name,
        nameController = TextEditingController(text: name),
        quantityController = TextEditingController(text: quantity),
@@ -69,7 +67,6 @@ class _ReceiptRow {
   final String originalName;
   final String initialName;
   final String? ingredientCode;
-  final String method;
   final TextEditingController nameController;
   final TextEditingController quantityController;
   PantryOption? unit;
@@ -103,7 +100,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
   bool _cameraUnavailable = false;
   bool _flashOn = false;
 
-  late bool _reviewStage = widget.initialStageReview;
+  bool _reviewStage = false;
   bool _scanning = false;
   bool _saving = false;
   String? _receiptName;
@@ -113,7 +110,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
   @override
   void initState() {
     super.initState();
-    if (widget.enableCamera && !widget.initialStageReview) {
+    if (widget.enableCamera) {
       _initCamera();
     } else {
       _cameraUnavailable = true;
@@ -313,7 +310,6 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
               unitCode: item.unit,
               originalName: item.raw,
               ingredientCode: item.ingredientCode,
-              method: item.method,
             ),
         ]);
       setState(() {
@@ -371,24 +367,6 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
     setState(() => _rows.add(_ReceiptRow()));
   }
 
-  String _dateLabel(DateTime d) {
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'Mei',
-      'Jun',
-      'Jul',
-      'Agu',
-      'Sep',
-      'Okt',
-      'Nov',
-      'Des',
-    ];
-    return '${d.day} ${months[d.month - 1]} ${d.year}';
-  }
-
   Future<void> _save() async {
     if (_saving || _rows.isEmpty) return;
     var ok = true;
@@ -416,7 +394,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
           'quantity': qty,
           'unit': r.unit!.code,
           'starting_on':
-              _purchasedOn == null ? null : pantryDate(_purchasedOn!),
+              _purchasedOn == null ? null : apiDate(_purchasedOn!),
           if (r.originalName.isNotEmpty) 'original_name': r.originalName,
           if (!edited && r.ingredientCode != null)
             'ingredient_code': r.ingredientCode,
@@ -841,7 +819,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
                                       child: Text(
                                         _purchasedOn == null
                                             ? 'Pilih tanggal belanja'
-                                            : _dateLabel(_purchasedOn!),
+                                            : formatShortDate(_purchasedOn!),
                                         style: TextStyle(
                                           fontSize: 14,
                                           color: _purchasedOn == null

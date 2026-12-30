@@ -1,10 +1,9 @@
 /// Model data Planner, dibaca dari JSON API `/api/planner/`.
 library;
 
-int _int(Object? value) => value is num ? value.round() : int.tryParse('$value') ?? 0;
+import 'package:takarkuy_apk/core/utils/format_utils.dart';
 
-String _date(DateTime date) =>
-    '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+int _int(Object? value) => value is num ? value.round() : int.tryParse('$value') ?? 0;
 
 /// Satu rencana di daftar Rencana Saya.
 class PlanSummary {
@@ -49,7 +48,7 @@ class PlanSummary {
         'id': id,
         'title': title,
         'status': status,
-        'starts_on': _date(startsOn),
+        'starts_on': apiDate(startsOn),
         'version': version,
         'budget': '$budget',
         'total': total,
@@ -73,7 +72,6 @@ class PlanSummary {
 /// Satu menu dalam jadwal harian.
 class PlanMeal {
   const PlanMeal({
-    required this.type,
     required this.label,
     required this.name,
     required this.recipeCode,
@@ -83,7 +81,6 @@ class PlanMeal {
   });
 
   factory PlanMeal.fromJson(Map<String, dynamic> json) => PlanMeal(
-        type: json['type'] as String,
         label: json['label'] as String? ?? json['type'] as String,
         name: json['name'] as String,
         recipeCode: json['recipe_code'] as String,
@@ -92,7 +89,6 @@ class PlanMeal {
         servings: _int(json['servings']),
       );
 
-  final String type;
   final String label;
   final String name;
   final String recipeCode;
@@ -183,9 +179,6 @@ class PlanDetail {
     required this.summary,
     required this.days,
     required this.servings,
-    required this.mealTypes,
-    required this.targets,
-    required this.rice,
     required this.withinBudget,
     required this.schedule,
     required this.shoppingGroups,
@@ -199,9 +192,6 @@ class PlanDetail {
       summary: PlanSummary.fromJson(json),
       days: _int(inputs['days']),
       servings: _int(inputs['servings']),
-      mealTypes: List<String>.from(inputs['meal_types'] as List),
-      targets: List<String>.from(inputs['targets'] as List),
-      rice: inputs['rice'] as String? ?? 'no',
       withinBudget: result['within_budget'] == true,
       schedule: [for (final day in result['schedule'] as List? ?? []) PlanDay.fromJson(day as Map<String, dynamic>)],
       shoppingGroups: [
@@ -214,9 +204,6 @@ class PlanDetail {
   final PlanSummary summary;
   final int days;
   final int servings;
-  final List<String> mealTypes;
-  final List<String> targets;
-  final String rice;
   final bool withinBudget;
   final List<PlanDay> schedule;
   final List<ShoppingGroup> shoppingGroups;
@@ -258,6 +245,3 @@ class PlanInput {
         'exclude_ingredients': excludeIngredients.join(', '),
       };
 }
-
-/// Format tanggal `yyyy-mm-dd` yang diterima API.
-String apiDate(DateTime date) => _date(date);

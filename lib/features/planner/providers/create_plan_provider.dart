@@ -55,6 +55,7 @@ class CreatePlanProvider extends ChangeNotifier {
   /// True setelah server menolak karena masih ada draft; form menunggu persetujuan mengganti.
   bool needsReplaceConfirmation = false;
   PlanSummary? _draft;
+  bool _disposed = false;
 
   PlanInput get input => PlanInput(
         budget: budget,
@@ -142,11 +143,11 @@ class CreatePlanProvider extends ChangeNotifier {
     submitError = _validate();
     shortfall = null;
     if (submitError != null) {
-      notifyListeners();
+      _notify();
       return null;
     }
     submitting = true;
-    notifyListeners();
+    _notify();
     try {
       PlanDetail plan;
       if (replaceDraft) {
@@ -171,7 +172,7 @@ class CreatePlanProvider extends ChangeNotifier {
       return null;
     } finally {
       submitting = false;
-      notifyListeners();
+      _notify();
     }
   }
 
@@ -198,7 +199,17 @@ class CreatePlanProvider extends ChangeNotifier {
 
   void _update(void Function() change) {
     change();
-    notifyListeners();
+    _notify();
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }
 

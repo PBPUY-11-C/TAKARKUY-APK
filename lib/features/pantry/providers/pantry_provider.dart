@@ -10,8 +10,7 @@ import 'package:takarkuy_apk/core/utils/optimistic.dart';
 import '../data/pantry_models.dart';
 import '../data/pantry_repository.dart';
 
-/// State halaman Stok Dapur: memuat, gagal, cache offline, filter, urutan, ubah, hapus dengan Batal,
-/// riwayat pergerakan, dan ide menu dari stok.
+/// State halaman Stok Dapur: memuat, gagal, cache offline, filter, urutan, ubah, dan hapus dengan Batal.
 class PantryProvider extends ChangeNotifier {
   PantryProvider(
     this._repo, {
@@ -162,12 +161,6 @@ class PantryProvider extends ChangeNotifier {
     _restore(pending.item, pending.index);
     _notify();
   }
-
-  Future<List<PantryMovement>> loadMovements(String itemId) =>
-      _repo.movements(itemId);
-
-  Future<List<PantryRecipeMatch>> loadRecipeMatches({int servings = 2}) =>
-      _repo.recipeMatches(servings: servings);
 
   void clearActionError() => actionError = null;
 

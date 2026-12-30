@@ -2,7 +2,9 @@ name: Tests (Flutter)
 
 on:
   push:
+    branches-ignore: [main] # push ke main dites lewat workflow rilis
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read

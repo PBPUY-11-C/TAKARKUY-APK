@@ -1,4 +1,4 @@
-/// Model data Modul 4 (Recipe Book & Cooking Tracker), disamakan langsung dengan kontrak
+/// Model data Modul 4 (Recipe Book), disamakan langsung dengan kontrak
 /// JSON `/api/recipes/...` pada backend Django TAKARKUY.
 library;
 
@@ -73,104 +73,29 @@ class RecipePhoto {
   };
 }
 
-/// Ringkasan jumlah gram satu bahan (dipakai pada kecocokan stok, kekurangan stok, dan riwayat masak).
-class StockIngredientAmount {
-  const StockIngredientAmount({
-    required this.ingredientCode,
-    required this.grams,
-    this.rawGrams,
-    this.name,
-    this.requiredGrams,
-  });
-
-  factory StockIngredientAmount.fromJson(Map<String, dynamic> json) =>
-      StockIngredientAmount(
-        ingredientCode: json['ingredient_code'] as String? ?? '',
-        name: json['name'] as String?,
-        grams: _double(json['grams']),
-        rawGrams: json['grams']?.toString(),
-        requiredGrams: _nullableDouble(json['required_grams']),
-      );
-
-  final String ingredientCode;
-  final String? name;
-  final double grams;
-
-  /// String desimal mentah dari server. Server membandingkan Decimal persis, jadi nilai
-  /// ini dikirim balik apa adanya (dibulatkan sedikit saja memicu HTTP 409).
-  final String? rawGrams;
-  final double? requiredGrams;
-
-  String get _gramsPayload => rawGrams ?? formatGrams(grams);
-
-  Map<String, dynamic> toJson() => {
-    'ingredient_code': ingredientCode,
-    if (name != null) 'name': name,
-    'grams': _gramsPayload,
-    if (requiredGrams != null) 'required_grams': formatGrams(requiredGrams!),
-  };
-}
-
-/// Informasi kecocokan resep terhadap stok Pantry pengguna (`stock_match`).
+/// Kecocokan resep terhadap stok Pantry pengguna (`stock_match`).
 class StockMatch {
-  const StockMatch({
-    required this.complete,
-    required this.maxServings,
-    required this.soon,
-    required this.coverage,
-    required this.unknownExpiry,
-    this.available = const [],
-    this.missingIngredients = const [],
-  });
+  const StockMatch({required this.complete, this.missingIngredients = const []});
 
-  factory StockMatch.fromJson(Map<String, dynamic> json) {
-    final rawMissing =
-        (json['missing_ingredients'] ?? json['missing']) as List?;
-    final rawAvailable = json['available'] as List?;
-    return StockMatch(
-      complete: json['complete'] as bool? ?? false,
-      maxServings: _int(json['max_servings']),
-      soon: json['soon'] as bool? ?? false,
-      coverage: _double(json['coverage']),
-      unknownExpiry: json['unknown_expiry'] as bool? ?? false,
-      available: [
-        if (rawAvailable != null)
-          for (final row in rawAvailable)
-            StockIngredientAmount.fromJson(
-              Map<String, dynamic>.from(row as Map),
-            ),
-      ],
-      missingIngredients: [
-        if (rawMissing != null)
-          for (final row in rawMissing)
-            StockIngredientAmount.fromJson(
-              Map<String, dynamic>.from(row as Map),
-            ),
-      ],
-    );
-  }
+  factory StockMatch.fromJson(Map<String, dynamic> json) => StockMatch(
+    complete: json['complete'] as bool? ?? false,
+    missingIngredients: [
+      for (final row
+          in (json['missing_ingredients'] ?? json['missing']) as List? ??
+              const [])
+        '${(row as Map)['name'] ?? row['ingredient_code'] ?? ''}',
+    ],
+  );
 
   final bool complete;
-  final int maxServings;
 
-  /// True bila salah satu bahan memakai stok yang segera kedaluwarsa (<= 2 hari).
-  final bool soon;
-
-  /// Rasio cakupan stok Pantry terhadap kebutuhan resep (`0.0` sampai `1.0`).
-  final double coverage;
-  final bool unknownExpiry;
-  final List<StockIngredientAmount> available;
-  final List<StockIngredientAmount> missingIngredients;
+  /// Nama bahan yang stoknya kurang.
+  final List<String> missingIngredients;
 
   Map<String, dynamic> toJson() => {
     'complete': complete,
-    'max_servings': maxServings,
-    'soon': soon,
-    'coverage': coverage,
-    'unknown_expiry': unknownExpiry,
-    'available': [for (final item in available) item.toJson()],
     'missing_ingredients': [
-      for (final item in missingIngredients) item.toJson(),
+      for (final name in missingIngredients) {'name': name},
     ],
   };
 }
@@ -233,7 +158,6 @@ class RecipePage {
     required this.count,
     required this.page,
     required this.hasNext,
-    required this.servings,
     required this.results,
   });
 
@@ -241,7 +165,6 @@ class RecipePage {
     count: _int(json['count']),
     page: _int(json['page'], 1),
     hasNext: json['has_next'] as bool? ?? false,
-    servings: _int(json['servings'], 1),
     results: [
       for (final row in (json['results'] as List? ?? const []))
         RecipeSummary.fromJson(Map<String, dynamic>.from(row as Map)),
@@ -251,14 +174,12 @@ class RecipePage {
   final int count;
   final int page;
   final bool hasNext;
-  final int servings;
   final List<RecipeSummary> results;
 
   Map<String, dynamic> toJson() => {
     'count': count,
     'page': page,
     'has_next': hasNext,
-    'servings': servings,
     'results': [for (final item in results) item.toJson()],
   };
 }
@@ -272,7 +193,6 @@ class RecipeQuery {
     this.guidanceOnly = false,
     this.maxPrice,
     this.stock,
-    this.servings,
     this.page = 1,
     this.limit,
   });
@@ -287,7 +207,6 @@ class RecipeQuery {
 
   /// `'complete'`, `'soon'`, `'best'`, atau `null`.
   final String? stock;
-  final int? servings;
   final int page;
   final int? limit;
 
@@ -296,25 +215,20 @@ class RecipeQuery {
     String? meal,
     bool clearMeal = false,
     bool? favoritesOnly,
-    bool? guidanceOnly,
     int? maxPrice,
     bool clearMaxPrice = false,
     String? stock,
     bool clearStock = false,
-    int? servings,
-    bool clearServings = false,
     int? page,
-    int? limit,
   }) => RecipeQuery(
     query: query ?? this.query,
     meal: clearMeal ? null : (meal ?? this.meal),
     favoritesOnly: favoritesOnly ?? this.favoritesOnly,
-    guidanceOnly: guidanceOnly ?? this.guidanceOnly,
+    guidanceOnly: guidanceOnly,
     maxPrice: clearMaxPrice ? null : (maxPrice ?? this.maxPrice),
     stock: clearStock ? null : (stock ?? this.stock),
-    servings: clearServings ? null : (servings ?? this.servings),
     page: page ?? this.page,
-    limit: limit ?? this.limit,
+    limit: limit,
   );
 
   Map<String, String> toQueryParameters() {
@@ -328,7 +242,6 @@ class RecipeQuery {
     if (guidanceOnly) params['guidance'] = '1';
     if (maxPrice != null && maxPrice! > 0) params['max_price'] = '$maxPrice';
     if (stock != null && stock!.isNotEmpty) params['stock'] = stock!;
-    if (servings != null && servings! >= 1) params['servings'] = '$servings';
     if (page > 1) params['page'] = '$page';
     if (limit != null && limit! > 0) params['limit'] = '$limit';
     return params;
@@ -351,7 +264,6 @@ class RecipeIngredient {
     required this.tracked,
     this.commonStaple = false,
     this.optional = false,
-    this.estimated = false,
     this.missingGrams = 0,
   });
 
@@ -363,7 +275,6 @@ class RecipeIngredient {
         tracked: json['tracked'] as bool? ?? false,
         commonStaple: json['common_staple'] as bool? ?? false,
         optional: json['optional'] as bool? ?? false,
-        estimated: json['estimated'] as bool? ?? false,
         missingGrams: _double(json['missing']),
       );
 
@@ -373,7 +284,6 @@ class RecipeIngredient {
   final bool tracked;
   final bool commonStaple;
   final bool optional;
-  final bool estimated;
   final double missingGrams;
 
   bool get hasShortage => tracked && missingGrams > 0;
@@ -385,7 +295,6 @@ class RecipeIngredient {
     'tracked': tracked,
     'common_staple': commonStaple,
     'optional': optional,
-    'estimated': estimated,
     'missing': formatGrams(missingGrams),
   };
 }
@@ -527,8 +436,6 @@ class FavoriteRecipeItem {
   const FavoriteRecipeItem({
     required this.recipeCode,
     required this.name,
-    required this.available,
-    this.createdAt,
     this.photo,
   });
 
@@ -536,10 +443,6 @@ class FavoriteRecipeItem {
       FavoriteRecipeItem(
         recipeCode: json['recipe_code'] as String? ?? '',
         name: json['name'] as String? ?? '',
-        available: json['available'] as bool? ?? true,
-        createdAt: json['created_at'] is String
-            ? DateTime.tryParse(json['created_at'] as String)
-            : null,
         photo: json['photo'] is Map
             ? RecipePhoto.fromJson(Map<String, dynamic>.from(json['photo'] as Map))
             : null,
@@ -547,15 +450,11 @@ class FavoriteRecipeItem {
 
   final String recipeCode;
   final String name;
-  final bool available;
-  final DateTime? createdAt;
   final RecipePhoto? photo;
 
   Map<String, dynamic> toJson() => {
     'recipe_code': recipeCode,
     'name': name,
-    'available': available,
-    if (createdAt != null) 'created_at': createdAt!.toIso8601String(),
     if (photo != null) 'photo': photo!.toJson(),
   };
 }

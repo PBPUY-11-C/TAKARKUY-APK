@@ -76,39 +76,6 @@ PantryRepository fakeRepository(
     if (request.method == 'GET' && request.url.path == '/api/pantry/items/') {
       return _json([for (final it in items) it.toJson()]);
     }
-    if (request.method == 'GET' && request.url.path.endsWith('/movements/')) {
-      return _json({
-        'movements': [
-          {
-            'kind': 'Masuk',
-            'before': '0',
-            'after': '620',
-            'created_at': '2026-11-22T09:00:00Z',
-            'snapshot': <String, dynamic>{},
-          },
-        ],
-      });
-    }
-    if (request.method == 'GET' && request.url.path == '/api/pantry/recipes/') {
-      return _json({
-        'servings': 2,
-        'recipes': [
-          {
-            'recipe_code': 'RCP-SUP',
-            'name': 'Sup Ayam Jagung',
-            'complete': true,
-            'max_servings': 3,
-            'soon': true,
-            'coverage': 1.0,
-            'available': 2,
-            'missing_ingredients': 0,
-            'missing': const [],
-            'unknown_expiry': false,
-          },
-        ],
-      });
-    }
-
     final match = RegExp(
       r'/items/([^/]+)/(update|delete)/$',
     ).firstMatch(request.url.path);

@@ -27,7 +27,7 @@ import '../providers/dashboard_provider.dart';
 export 'market_locator_page.dart';
 
 /// Beranda utama TAKARKUY (Modul 5), terhubung ke `/api/dashboard/summary/`
-/// dan `/api/pantry/recipes/?servings=2`.
+/// dan `/api/recipes/`.
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key, this.repository});
 
@@ -212,7 +212,6 @@ class _DashboardViewState extends State<_DashboardView> {
                       const SizedBox(height: 10),
                       _RecommendedRecipeGridSection(
                         recipes: dashboard.recommendedRecipes,
-                        suggestions: dashboard.suggestions,
                         onOpenRecipe: (code) =>
                             _pushSub(context, AppRoutes.resepDetail(code)),
                         onBrowseRecipes: () => _goTab(context, AppRoutes.resep),
@@ -1180,22 +1179,16 @@ class _UrgentStockSection extends StatelessWidget {
 class _RecommendedRecipeGridSection extends StatelessWidget {
   const _RecommendedRecipeGridSection({
     required this.recipes,
-    required this.suggestions,
     required this.onOpenRecipe,
     required this.onBrowseRecipes,
   });
 
   final List<RecipeSummary> recipes;
-  final List<DashboardRecipeSuggestion> suggestions;
   final ValueChanged<String> onOpenRecipe;
   final VoidCallback onBrowseRecipes;
 
   @override
   Widget build(BuildContext context) {
-    final suggestionMap = {
-      for (final item in suggestions) item.recipeCode: item,
-    };
-
     final cards = <Widget>[];
     final seenHeroCodes = <String>{};
 
@@ -1203,13 +1196,9 @@ class _RecommendedRecipeGridSection extends StatelessWidget {
       final visible = recipes.take(12).toList();
       for (var index = 0; index < visible.length; index++) {
         final item = visible[index];
-        final pantryMatch = suggestionMap[item.recipeCode];
         final stockMatch = item.stockMatch;
-        final isComplete =
-            (stockMatch?.complete == true) || (pantryMatch?.complete == true);
-        final missingCount = stockMatch != null
-            ? stockMatch.missingIngredients.length
-            : (pantryMatch?.missingIngredients ?? 0);
+        final isComplete = stockMatch?.complete == true;
+        final missingCount = stockMatch?.missingIngredients.length ?? 0;
 
         final (statusLabel, statusTone, statusIcon) = isComplete
             ? ('Semua bahan tersedia', StatusPillTone.safe, Icons.check_circle)
@@ -1234,6 +1223,7 @@ class _RecommendedRecipeGridSection extends StatelessWidget {
         final price = item.cost != null ? formatRupiah(item.cost!) : null;
         final photo = RecipeVisual(
           recipeName: item.name,
+          recipeCode: item.recipeCode,
           mealType: item.mealType,
           apiPhoto: item.photo,
           compact: true,
@@ -1250,36 +1240,6 @@ class _RecommendedRecipeGridSection extends StatelessWidget {
               statusLabel: statusLabel,
               statusTone: statusTone,
               statusIcon: statusIcon,
-              imageWidget: addHero
-                  ? Hero(tag: 'recipe-photo-${item.recipeCode}', child: photo)
-                  : photo,
-              onTap: () => onOpenRecipe(item.recipeCode),
-            ),
-          ),
-        );
-      }
-    } else if (suggestions.isNotEmpty) {
-      final visible = suggestions.take(12).toList();
-      for (var index = 0; index < visible.length; index++) {
-        final item = visible[index];
-        final isComplete = item.complete;
-        final statusLabel = isComplete
-            ? 'Semua bahan tersedia'
-            : 'Kurang ${item.missingIngredients} bahan';
-        final photo = RecipeVisual(recipeName: item.name, compact: true);
-        final addHero = seenHeroCodes.add(item.recipeCode);
-        cards.add(
-          StaggeredFadeSlide(
-            index: index % 4,
-            child: RecipeGridCard(
-              title: item.name,
-              subtitle:
-                  'Cocok ${item.coveragePercent}% - maks. ${item.maxServings} porsi',
-              statusLabel: statusLabel,
-              statusTone: isComplete
-                  ? StatusPillTone.safe
-                  : StatusPillTone.warn,
-              statusIcon: isComplete ? Icons.check_circle : Icons.add_circle,
               imageWidget: addHero
                   ? Hero(tag: 'recipe-photo-${item.recipeCode}', child: photo)
                   : photo,
@@ -1634,6 +1594,7 @@ class _FavoriteRecipesSheetState extends State<_FavoriteRecipesSheet> {
                                   height: 52,
                                   child: RecipeVisual(
                                     recipeName: item.name,
+                                    recipeCode: item.recipeCode,
                                     apiPhoto: item.photo,
                                     compact: true,
                                   ),
@@ -1673,30 +1634,6 @@ class _FavoriteRecipesSheetState extends State<_FavoriteRecipesSheet> {
   }
 }
 
-const _indoDaysFull = [
-  'Senin',
-  'Selasa',
-  'Rabu',
-  'Kamis',
-  'Jumat',
-  'Sabtu',
-  'Minggu',
-];
-const _indoMonths = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'Mei',
-  'Jun',
-  'Jul',
-  'Agu',
-  'Sep',
-  'Okt',
-  'Nov',
-  'Des',
-];
-
 IconData _mealTimeIcon(String label) {
   final lower = label.toLowerCase();
   if (lower.contains('sarapan') || lower.contains('pagi')) {
@@ -1727,7 +1664,7 @@ const _indoMonthsFull = [
 ];
 
 String _formatIndoFullDate(DateTime date) =>
-    '${_indoDaysFull[date.weekday - 1]}, ${date.day} ${_indoMonthsFull[date.month - 1]} ${date.year}';
+    '${weekdayNames[date.weekday - 1]}, ${date.day} ${_indoMonthsFull[date.month - 1]} ${date.year}';
 
 String _formatIndoShortDate(DateTime date) =>
-    '${_indoDaysFull[date.weekday - 1]}, ${date.day} ${_indoMonths[date.month - 1]}';
+    '${weekdayNames[date.weekday - 1]}, ${date.day} ${shortMonthNames[date.month - 1]}';

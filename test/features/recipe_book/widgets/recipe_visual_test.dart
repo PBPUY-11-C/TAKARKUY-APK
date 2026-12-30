@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:takarkuy_apk/features/recipe_book/data/recipe_models.dart';
+import 'package:takarkuy_apk/features/recipe_book/data/recipe_photo_catalog.dart';
 import 'package:takarkuy_apk/features/recipe_book/widgets/recipe_visual.dart';
 
 void main() {
@@ -41,18 +42,13 @@ void main() {
       );
     });
 
-    test('foto terverifikasi dipakai per kode, termasuk dari nama yang cocok 100%', () {
+    test('foto terverifikasi dipakai per kode', () {
       final byCode = resolveRecipeVisual(
         recipeName: 'Asam Padeh Ikan Tongkol',
         recipeCode: 'RCP-MDL-0790',
       );
       expect(byCode.imageUrl, contains('Asam_padeh_ikan_1.jpg'));
       expect(byCode.creditLabel, 'Foto: Onyaso (CC BY-SA 4.0)');
-      expect(byCode.isIllustrative, isFalse);
-
-      // Dashboard/Planner tidak mengirim recipeCode: tetap foto yang sama.
-      final byName = resolveRecipeVisual(recipeName: 'asam padeh ikan tongkol');
-      expect(byName.imageUrl, byCode.imageUrl);
     });
 
     test('tidak ada foto kembar dari kata kunci mirip', () {
@@ -139,61 +135,46 @@ void main() {
       });
 
       RecipeAssetPhotos.instance.debugSetPhotos(mapped);
-      final local = resolveRecipeVisual(recipeName: 'Ayam Bakar Taliwang');
+      final local = resolveRecipeVisual(recipeName: 'Ayam Bakar Taliwang', recipeCode: 'RCP-MDL-1157');
       expect(local.assetPath, 'assets/images/recipes/RCP-MDL-1157.png');
       expect(local.hasPhoto, isTrue);
       expect(local.creditLabel, isNull);
 
-      final rendang = resolveRecipeVisual(recipeName: 'Rendang Daging Sapi');
+      final rendang = resolveRecipeVisual(recipeName: 'Rendang Daging Sapi', recipeCode: 'RCP-MDL-0550');
       expect(rendang.assetPath, 'assets/images/recipes/202.jpg');
 
-      final last = resolveRecipeVisual(recipeName: 'Woku Telur Tahu Tempe');
+      final last = resolveRecipeVisual(recipeName: 'Woku Telur Tahu Tempe', recipeCode: 'RCP-MDL-0090');
       expect(last.assetPath, 'assets/images/recipes/297.jpg');
     });
 
-    test('seluruh 297 kode katalog lengkap dan konsisten dengan tabel nama', () {
-      expect(firstCatalogRecipeCodes, hasLength(297));
-      expect(firstCatalogRecipeCodes.toSet(), hasLength(297));
-      expect(
-        exactCodeByCanonicalName.values.toSet(),
-        firstCatalogRecipeCodes.toSet(),
-      );
-      for (final key in exactCodeByCanonicalName.keys) {
-        expect(canonicalRecipeName(key), key);
-      }
-      expect(
-        canonicalRecipeName('Nasi + Ayam, Ubi Kukus, dan Tumis Bayam'),
-        'nasi ayam ubi kukus dan tumis bayam',
-      );
-      expect(
-        resolveRecipeCode(recipeName: 'Nasi + Ayam, Ubi Kukus, dan Tumis Bayam'),
-        'RCP-MVP-080',
-      );
+    test('tabel katalog berisi 297 kode unik', () {
+      expect(catalogRecipeCodes, hasLength(297));
+      expect(catalogRecipeCodes.toSet(), hasLength(297));
     });
 
     test('118 foto bundel langsung tersedia sinkron sejak startup (untuk Beranda)', () {
       RecipeAssetPhotos.instance.debugReset();
       expect(RecipeAssetPhotos.instance.photosByCode.value, hasLength(118));
-      final taliwang = resolveRecipeVisual(recipeName: 'Ayam Bakar Taliwang');
+      final taliwang = resolveRecipeVisual(recipeName: 'Ayam Bakar Taliwang', recipeCode: 'RCP-MDL-1157');
       expect(taliwang.hasAssetPhoto, isTrue);
       expect(taliwang.assetPath, 'assets/images/recipes/5.jpg');
-      final rendang = resolveRecipeVisual(recipeName: 'Rendang Daging Sapi');
+      final rendang = resolveRecipeVisual(recipeName: 'Rendang Daging Sapi', recipeCode: 'RCP-MDL-0550');
       expect(rendang.hasAssetPhoto, isTrue);
       expect(rendang.assetPath, startsWith('assets/images/recipes/202.'));
       expect(
-        resolveRecipeVisual(recipeName: 'Jeruk dan Melon').assetPath,
+        resolveRecipeVisual(recipeName: 'Jeruk dan Melon', recipeCode: 'RCP-MVP-024').assetPath,
         'assets/images/recipes/93.jpg',
       );
       expect(
-        resolveRecipeVisual(recipeName: 'Nasi Goreng Sayur Telur').assetPath,
+        resolveRecipeVisual(recipeName: 'Nasi Goreng Sayur Telur', recipeCode: 'RCP-MVP-027').assetPath,
         'assets/images/recipes/148.jpg',
       );
       expect(
-        resolveRecipeVisual(recipeName: 'Dadar Kentang Telur Kubis').assetPath,
+        resolveRecipeVisual(recipeName: 'Dadar Kentang Telur Kubis', recipeCode: 'RCP-MVP-050').assetPath,
         'assets/images/recipes/59.jpg',
       );
       expect(
-        resolveRecipeVisual(recipeName: 'Nasi Gurih Santan').assetPath,
+        resolveRecipeVisual(recipeName: 'Nasi Gurih Santan', recipeCode: 'RCP-MDL-0023').assetPath,
         'assets/images/recipes/151.jpg',
       );
     });

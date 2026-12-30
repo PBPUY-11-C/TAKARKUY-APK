@@ -224,6 +224,32 @@ void main() {
     });
   }
 
+  for (final newToken in [null, 'token-baru']) {
+    testWidgets('ganti kata sandi, token balasan: $newToken', (tester) async {
+      final requests = <http.Request>[];
+      await pumpSetting(tester, AccountSetting.password, (request) async {
+        requests.add(request);
+        if (request.method == 'GET') return json(profileWith(version: 4));
+        return json({'status': true, 'token': ?newToken});
+      });
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setString('takarkuy.auth.token', 'test-token');
+      for (final (key, value) in [
+        ('old_password', 'sandi-lama'),
+        ('new_password1', 'TestBaru34!'),
+        ('new_password2', 'TestBaru34!'),
+      ]) {
+        await tester.enterText(find.byKey(ValueKey('account-$key')), value);
+      }
+      await tapText(tester, 'Simpan Kata Sandi');
+
+      final expected = newToken ?? 'test-token';
+      expect(requests.last.url.path, '/api/auth/profile/');
+      expect(requests.last.headers['authorization'], 'Token $expected');
+      expect(preferences.getString('takarkuy.auth.token'), expected);
+    });
+  }
+
   testWidgets(
     '409: Muat ulang profil memanggil loadProfile dan menyegarkan form',
     (tester) async {

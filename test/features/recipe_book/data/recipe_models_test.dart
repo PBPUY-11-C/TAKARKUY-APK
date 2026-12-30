@@ -75,7 +75,6 @@ void main() {
       final page = RecipePage.fromJson(json);
       expect(page.count, 273);
       expect(page.hasNext, isTrue);
-      expect(page.servings, 2);
       expect(page.results, hasLength(2));
 
       final first = page.results.first;
@@ -83,9 +82,8 @@ void main() {
       expect(first.mealLabel, 'Makan Siang');
       expect(first.cost, 26500);
       expect(first.photo?.creator, 'Onyaso');
-      expect(first.stockMatch?.soon, isTrue);
-      expect(first.stockMatch?.coverage, 0.75);
-      expect(first.stockMatch?.available.single.requiredGrams, 500);
+      expect(first.stockMatch?.complete, isFalse);
+      expect(first.stockMatch?.missingIngredients, hasLength(1));
 
       // Aturan domain Modul 4: harga tidak tersedia tidak boleh berubah menjadi 0.
       final second = page.results[1];
@@ -96,6 +94,10 @@ void main() {
       final restored = RecipePage.fromJson(page.toJson());
       expect(restored.results.first.name, 'Asam Padeh Ikan Tongkol');
       expect(restored.results[1].cost, isNull);
+      expect(
+        restored.results.first.stockMatch?.missingIngredients,
+        first.stockMatch?.missingIngredients,
+      );
     });
   });
 
@@ -111,7 +113,6 @@ void main() {
         guidanceOnly: true,
         maxPrice: 30000,
         stock: 'soon',
-        servings: 3,
         page: 2,
         limit: 12,
       );
@@ -124,7 +125,6 @@ void main() {
         'guidance': '1',
         'max_price': '30000',
         'stock': 'soon',
-        'servings': '3',
         'page': '2',
         'limit': '12',
       });
@@ -136,7 +136,7 @@ void main() {
     });
   });
 
-  group('RecipeDetail & StockIngredientAmount', () {
+  group('RecipeDetail', () {
     test(
       'RecipeDetail memetakan bahan, gizi, langkah, favorit, dan copyWith',
       () {
@@ -200,21 +200,5 @@ void main() {
         expect(cached.favorite, isFalse);
       },
     );
-
-    test('rawGrams menjaga desimal presisi tinggi dari server untuk cache', () {
-      final missing = StockIngredientAmount.fromJson({
-        'ingredient_code': 'ING-BAWANG',
-        'grams': '12.3456789012345',
-      });
-      expect(missing.rawGrams, '12.3456789012345');
-      expect(missing.grams, closeTo(12.3456789, 1e-6));
-      expect(missing.toJson()['grams'], '12.3456789012345');
-      final cached = StockIngredientAmount.fromJson(missing.toJson());
-      expect(cached.toJson()['grams'], '12.3456789012345');
-
-      // Dibuat lokal tanpa nilai server: tetap diformat dari angka.
-      const local = StockIngredientAmount(ingredientCode: 'ING-X', grams: 250);
-      expect(local.toJson()['grams'], '250');
-    });
   });
 }

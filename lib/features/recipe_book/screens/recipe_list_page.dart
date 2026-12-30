@@ -19,8 +19,8 @@ import '../providers/recipe_book_provider.dart';
 import '../widgets/recipe_visual.dart';
 import 'recipe_detail_page.dart';
 
-/// Halaman utama Modul 4 (Recipe Book & Cooking Tracker):
-/// pencarian ber-debounce, filter waktu makan/favorit/stok/harga, riwayat masak,
+/// Halaman utama Modul 4 (Recipe Book):
+/// pencarian ber-debounce, filter waktu makan/favorit/stok/harga,
 /// dukungan cache offline, serta layout 2-panel responsif untuk layar Tablet.
 class RecipeListPage extends StatelessWidget {
   const RecipeListPage({super.key});

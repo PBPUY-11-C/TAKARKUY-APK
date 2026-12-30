@@ -24,7 +24,7 @@ import 'widgets/search_modal.dart';
 export 'data/pantry_models.dart';
 
 /// Halaman Stok Dapur (Modul 2): daftar stok dari API, tambah (Pindai Struk / Input Manual),
-/// filter kedaluwarsa, ide menu, riwayat pergerakan, ubah, dan hapus dengan Batal.
+/// filter kedaluwarsa, ubah, dan hapus dengan Batal.
 class PantryPage extends StatelessWidget {
   const PantryPage({super.key, this.repository, this.clock});
 

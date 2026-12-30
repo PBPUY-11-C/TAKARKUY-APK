@@ -65,33 +65,6 @@ class PantryRepository {
     'operation_key': newOperationKey(),
   });
 
-  /// Riwayat pergerakan stok (`GET /api/pantry/items/<id>/movements/`).
-  Future<List<PantryMovement>> movements(String itemId) async {
-    final data = await _api.get('$_base$itemId/movements/');
-    final rows = data is Map && data['movements'] is List
-        ? data['movements'] as List
-        : const [];
-    return [
-      for (final row in rows)
-        if (row is Map)
-          PantryMovement.fromJson(Map<String, dynamic>.from(row)),
-    ];
-  }
-
-  /// Ide menu dari stok pantry (`GET /api/pantry/recipes/?servings=1..10`).
-  Future<List<PantryRecipeMatch>> recipeMatches({int servings = 2}) async {
-    final clamped = servings.clamp(1, 10);
-    final data = await _api.get('/api/pantry/recipes/?servings=$clamped');
-    final rows = data is Map && data['recipes'] is List
-        ? data['recipes'] as List
-        : const [];
-    return [
-      for (final row in rows)
-        if (row is Map)
-          PantryRecipeMatch.fromJson(Map<String, dynamic>.from(row)),
-    ];
-  }
-
   /// Memindai foto struk belanja (`POST /api/pantry/receipt/scan/`, multipart field `image`).
   Future<List<ScannedReceiptItem>> scanReceipt({
     required List<int> bytes,
@@ -104,7 +77,7 @@ class PantryRepository {
       bytes: bytes,
       filename: filename,
       contentType: contentType,
-      // OCR AI lewat GATER bisa 5–60 dtk karena antrean; server memberi batas 90 dtk.
+      // Baca foto dengan AI di server bisa lama; jangan putus sebelum server selesai.
       requestTimeout: const Duration(seconds: 100),
     );
     final rows = data is Map && data['items'] is List
