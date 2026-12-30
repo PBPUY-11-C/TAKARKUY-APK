@@ -18,16 +18,17 @@ class PlanCard extends StatelessWidget {
 
   ButtonStyle get _detailStyle => FilledButton.styleFrom(
     backgroundColor: AppColors.green,
-    foregroundColor: AppColors.surface,
-    minimumSize: const Size(0, 36),
+    foregroundColor: AppColors.onGreen,
+    minimumSize: const Size(0, 40),
     padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
     visualDensity: VisualDensity.compact,
     shape: const StadiumBorder(),
     elevation: 0,
-    textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, 
-      fontSize: 13,
-      fontWeight: FontWeight.w700,
+    textStyle: const TextStyle(
+      fontFamily: AppTheme.fontFamily,
+      fontSize: 13.5,
+      fontWeight: FontWeight.w800,
       letterSpacing: 0.1,
     ),
   );

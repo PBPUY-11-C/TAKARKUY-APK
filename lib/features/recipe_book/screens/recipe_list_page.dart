@@ -292,7 +292,7 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
                 ),
                 labelStyle: TextStyle(
                   color: activeMeal == 'semua'
-                      ? AppColors.surface
+                      ? AppColors.onGreen
                       : AppColors.ink,
                   fontWeight: activeMeal == 'semua'
                       ? FontWeight.w700
@@ -308,24 +308,24 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
                       : Icons.favorite_border_rounded,
                   size: 16,
                   color: provider.query.favoritesOnly
-                      ? AppColors.surface
-                      : AppColors.danger,
+                      ? AppColors.pinkText
+                      : AppColors.pinkText,
                 ),
                 label: const Text('Favorit'),
                 selected: provider.query.favoritesOnly,
                 showCheckmark: false,
-                selectedColor: AppColors.green,
+                selectedColor: AppColors.pinkSoft,
                 backgroundColor: AppColors.surface,
                 side: BorderSide(
                   color: provider.query.favoritesOnly
-                      ? AppColors.green
+                      ? AppColors.pink
                       : AppColors.border,
                 ),
                 labelStyle: TextStyle(
                   color: provider.query.favoritesOnly
-                      ? AppColors.surface
+                      ? AppColors.pinkText
                       : AppColors.ink,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w700,
                 ),
                 onSelected: provider.setFavoritesOnly,
               ),
@@ -344,7 +344,7 @@ class _RecipeBookViewState extends State<_RecipeBookView> {
                   ),
                   labelStyle: TextStyle(
                     color: activeMeal == value
-                        ? AppColors.surface
+                        ? AppColors.onGreen
                         : AppColors.ink,
                     fontWeight: activeMeal == value
                         ? FontWeight.w700
@@ -673,7 +673,7 @@ class _AdvancedFilterSheetState extends State<_AdvancedFilterSheet> {
                     color: _stock == value ? AppColors.green : AppColors.border,
                   ),
                   labelStyle: TextStyle(
-                    color: _stock == value ? AppColors.surface : AppColors.ink,
+                    color: _stock == value ? AppColors.onGreen : AppColors.ink,
                     fontWeight: FontWeight.w600,
                   ),
                   onSelected: (_) => setState(() => _stock = value),

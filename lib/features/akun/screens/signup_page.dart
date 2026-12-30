@@ -283,7 +283,7 @@ class _SignupPageState extends State<SignupPage> {
                                   loading: loading,
                                   onPressed: _submit,
                                   background: AppColors.green,
-                                  foreground: AppColors.surface,
+                                  foreground: AppColors.onGreen,
                                 ),
                               ],
                             ),

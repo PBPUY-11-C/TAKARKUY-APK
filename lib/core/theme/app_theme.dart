@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'app_colors.dart' show AppRadius;
 import 'app_palette.dart';
 
-/// Tema dasar seluruh aplikasi: AppBar, tombol, input, kartu, chip, dan SnackBar langsung
-/// berwarna TAKARKUY tanpa perlu diatur ulang di tiap modul.
+/// Tema dasar seluruh aplikasi — Kue Lapis Modern:
+/// AppBar, tombol (52px), input, kartu, chip, dan SnackBar langsung memakai token TAKARKUY.
 abstract final class AppTheme {
   static const fontFamily = 'Plus Jakarta Sans';
   static final ThemeData light = _build(AppPalette.light);
@@ -15,9 +15,9 @@ abstract final class AppTheme {
       brightness: p.brightness,
       seedColor: p.green,
       primary: p.green,
-      onPrimary: p.surface,
-      secondary: p.lime,
-      onSecondary: p.green,
+      onPrimary: p.onGreen,
+      secondary: p.pink,
+      onSecondary: p.ink,
       surface: p.surface,
       onSurface: p.ink,
       error: p.danger,
@@ -29,7 +29,6 @@ abstract final class AppTheme {
       colorScheme: scheme,
       fontFamily: fontFamily,
       scaffoldBackgroundColor: p.canvas,
-      // Header bersih di atas kanvas, tanpa blok hijau tua di tab utama.
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
         foregroundColor: p.ink,
@@ -39,7 +38,7 @@ abstract final class AppTheme {
         centerTitle: false,
         titleTextStyle: TextStyle(
           fontFamily: fontFamily,
-          fontSize: 20,
+          fontSize: 21,
           fontWeight: FontWeight.w800,
           letterSpacing: -0.4,
           color: p.ink,
@@ -47,34 +46,42 @@ abstract final class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
+          backgroundColor: p.green,
+          foregroundColor: p.onGreen,
           minimumSize: ctaSize,
           shape: pill,
+          elevation: 0,
           textStyle: const TextStyle(
             fontFamily: fontFamily,
-            fontWeight: FontWeight.w700,
+            fontSize: 15,
+            fontWeight: FontWeight.w800,
           ),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: p.green,
-          foregroundColor: p.surface,
+          foregroundColor: p.onGreen,
           minimumSize: ctaSize,
           shape: pill,
+          elevation: 0,
           textStyle: const TextStyle(
             fontFamily: fontFamily,
-            fontWeight: FontWeight.w700,
+            fontSize: 15,
+            fontWeight: FontWeight.w800,
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: p.green,
-          side: BorderSide(color: p.line),
+          backgroundColor: p.surface,
+          side: BorderSide(color: p.line, width: 1.4),
           minimumSize: ctaSize,
           shape: pill,
           textStyle: const TextStyle(
             fontFamily: fontFamily,
+            fontSize: 15,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -91,13 +98,17 @@ abstract final class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: p.surface,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
         border: OutlineInputBorder(
           borderRadius: inputRadius,
-          borderSide: BorderSide(color: p.line),
+          borderSide: BorderSide(color: p.line, width: 1.4),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: inputRadius,
-          borderSide: BorderSide(color: p.line),
+          borderSide: BorderSide(color: p.line, width: 1.4),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: inputRadius,
@@ -109,14 +120,14 @@ abstract final class AppTheme {
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.card),
-          side: BorderSide(color: p.border),
+          side: BorderSide(color: p.border, width: 1.4),
         ),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: p.surface,
         selectedColor: p.green,
         secondarySelectedColor: p.green,
-        checkmarkColor: p.surface,
+        checkmarkColor: p.onGreen,
         labelStyle: TextStyle(
           fontFamily: fontFamily,
           color: p.ink,
@@ -124,10 +135,10 @@ abstract final class AppTheme {
         ),
         secondaryLabelStyle: TextStyle(
           fontFamily: fontFamily,
-          color: p.surface,
+          color: p.onGreen,
           fontWeight: FontWeight.w700,
         ),
-        side: BorderSide(color: p.border),
+        side: BorderSide(color: p.border, width: 1.2),
         shape: pill,
       ),
       snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),

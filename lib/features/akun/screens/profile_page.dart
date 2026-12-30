@@ -341,7 +341,7 @@ class _ProfileSummary extends StatelessWidget {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.fromBorderSide(
-                          BorderSide(color: AppColors.green, width: 2),
+                          BorderSide(color: AppColors.pink, width: 2.5),
                         ),
                       ),
                       child: BrandAvatar(
@@ -367,7 +367,7 @@ class _ProfileSummary extends StatelessWidget {
                         child: Icon(
                           Icons.edit_rounded,
                           size: 14,
-                          color: AppColors.surface,
+                          color: AppColors.onGreen,
                         ),
                       ),
                     ),

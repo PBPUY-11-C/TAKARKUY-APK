@@ -423,7 +423,7 @@ class _PantryViewState extends State<_PantryView> {
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                  color: selected ? AppColors.surface : AppColors.ink,
+                  color: selected ? AppColors.onGreen : AppColors.ink,
                 ),
               ),
             ),

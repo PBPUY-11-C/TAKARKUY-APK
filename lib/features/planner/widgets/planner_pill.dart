@@ -33,7 +33,7 @@ class PlannerPill extends StatelessWidget {
       labelStyle: TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w700,
-        color: selected ? AppColors.surface : AppColors.ink,
+        color: selected ? AppColors.onGreen : AppColors.ink,
       ),
       onSelected: (_) => onSelected(),
     );

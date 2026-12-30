@@ -4,8 +4,9 @@ import 'package:takarkuy_apk/core/theme/app_colors.dart';
 import 'package:takarkuy_apk/core/widgets/status_pill.dart';
 import 'package:takarkuy_apk/core/widgets/takar_card.dart';
 
-/// Kartu resep grid 2 kolom: foto inset, judul (maks 2 baris), label waktu makan,
-/// harga di baris sendiri, dan pill status stok (hanya bila tersedia).
+/// Kartu resep grid 2 kolom bergaya Kue Lapis Modern:
+/// bingkai foto lembut dengan badge harga kuning mengambang (`.price-pill`),
+/// judul (maks 2 baris), label waktu makan, dan pill status stok bila tersedia.
 class RecipeGridCard extends StatelessWidget {
   const RecipeGridCard({
     super.key,
@@ -31,8 +32,13 @@ class RecipeGridCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasStatus = statusLabel != null && statusLabel!.trim().isNotEmpty;
+    final trimmedPrice = price?.trim() ?? '';
+    final hasPrice = trimmedPrice.isNotEmpty;
+    final isNumericPrice =
+        trimmedPrice.startsWith('Rp') || trimmedPrice.startsWith('-Rp');
+
     return TakarCard(
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(10),
       onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -40,18 +46,36 @@ class RecipeGridCard extends StatelessWidget {
         children: [
           AspectRatio(
             aspectRatio: 4 / 3,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadius.inset),
-              child:
-                  imageWidget ??
-                  ColoredBox(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
                     color: AppColors.soft,
-                    child: Icon(
-                      Icons.restaurant_menu,
-                      color: AppColors.green,
-                      size: 32,
-                    ),
+                    borderRadius: BorderRadius.circular(AppRadius.inset),
+                    border: Border.all(color: AppColors.border),
                   ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(AppRadius.inset),
+                    child:
+                        imageWidget ??
+                        ColoredBox(
+                          color: AppColors.soft,
+                          child: Icon(
+                            Icons.restaurant_menu,
+                            color: AppColors.green,
+                            size: 32,
+                          ),
+                        ),
+                  ),
+                ),
+                if (hasPrice && isNumericPrice)
+                  Positioned(
+                    top: 6,
+                    right: 6,
+                    child: PricePill(label: trimmedPrice),
+                  ),
+              ],
             ),
           ),
           Padding(
@@ -64,8 +88,8 @@ class RecipeGridCard extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w800,
                     color: AppColors.ink,
                     height: 1.25,
                   ),
@@ -75,18 +99,22 @@ class RecipeGridCard extends StatelessWidget {
                   subtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 13, color: AppColors.muted),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.muted,
+                  ),
                 ),
-                if (price != null && price!.trim().isNotEmpty) ...[
+                if (hasPrice && !isNumericPrice) ...[
                   const SizedBox(height: 4),
                   Text(
-                    price!,
+                    trimmedPrice,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: 12.5,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.ink,
+                      color: AppColors.muted,
                     ),
                   ),
                 ],

@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
 import 'package:takarkuy_apk/core/widgets/motion.dart';
 
-/// Kartu putih standar: radius 20, garis tepi halus, bayangan lembut; membal halus saat diketuk.
+/// Kartu standar Kue Lapis Modern: radius 20, border tegas halus 1.4px, bayangan lembut;
+/// membal halus saat diketuk.
 class TakarCard extends StatelessWidget {
   const TakarCard({
     super.key,
@@ -18,6 +19,7 @@ class TakarCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
+
   /// Bawaan `AppColors.surface` (mengikuti Mode Gelap).
   final Color? color;
   final Color? borderColor;
@@ -37,7 +39,10 @@ class TakarCard extends StatelessWidget {
           color: color ?? AppColors.surface,
           shape: RoundedRectangleBorder(
             borderRadius: radius,
-            side: BorderSide(color: borderColor ?? AppColors.border),
+            side: BorderSide(
+              color: borderColor ?? AppColors.border,
+              width: 1.4,
+            ),
           ),
           clipBehavior: Clip.antiAlias,
           child: Padding(padding: padding, child: child),

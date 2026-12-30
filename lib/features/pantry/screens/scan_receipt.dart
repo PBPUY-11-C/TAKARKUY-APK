@@ -526,9 +526,9 @@ class _ScanReceiptPageState extends State<ScanReceiptPage>
                         CameraPreview(_cameraController!)
                       else
                         Container(
-                          decoration: BoxDecoration(
+                          decoration: const BoxDecoration(
                             gradient: LinearGradient(
-                              colors: [AppColors.ink, AppColors.green],
+                              colors: [Color(0xFF0A130E), Color(0xFF16261F)],
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
                             ),
@@ -541,7 +541,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage>
                               Icon(
                                 Icons.receipt_long_outlined,
                                 size: 48,
-                                color: AppColors.lime,
+                                color: AppColors.yellow,
                               ),
                               const SizedBox(height: 12),
                               Text(
@@ -551,9 +551,9 @@ class _ScanReceiptPageState extends State<ScanReceiptPage>
                                     ? 'Kamera nggak tersedia di HP ini.\nPilih foto struk dari Galeri di bawah, ya.'
                                     : 'Menyiapkan kamera…',
                                 textAlign: TextAlign.center,
-                                style: TextStyle(
+                                style: const TextStyle(
                                   fontSize: 14,
-                                  color: AppColors.surface,
+                                  color: Colors.white,
                                 ),
                               ),
                             ],
@@ -696,8 +696,8 @@ class _ScanReceiptPageState extends State<ScanReceiptPage>
                       scale: 0.9,
                       onTap: _captureOrPickCamera,
                       child: Container(
-                        width: 74,
-                        height: 74,
+                        width: 76,
+                        height: 76,
                         padding: const EdgeInsets.all(5),
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
@@ -711,11 +711,11 @@ class _ScanReceiptPageState extends State<ScanReceiptPage>
                         child: Container(
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: AppColors.surface,
+                            color: AppColors.yellow,
                           ),
                           child: Icon(
                             Icons.camera_alt_outlined,
-                            color: AppColors.green,
+                            color: AppColors.yellowInk,
                             size: 28,
                           ),
                         ),
@@ -1227,11 +1227,11 @@ class _ScanGlowState extends State<_ScanGlow>
       height: 3,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: AppColors.lime,
+          color: AppColors.yellow,
           borderRadius: const BorderRadius.all(Radius.circular(2)),
           boxShadow: [
             BoxShadow(
-              color: AppColors.lime.withValues(alpha: 0.6),
+              color: AppColors.yellow.withValues(alpha: 0.6),
               blurRadius: 14,
               spreadRadius: 2,
             ),
@@ -1259,8 +1259,8 @@ class _ReceiptBracketPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = AppColors.surface.withValues(alpha: 0.9)
-      ..strokeWidth = 3.5
+      ..color = AppColors.yellow
+      ..strokeWidth = 3.8
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
 

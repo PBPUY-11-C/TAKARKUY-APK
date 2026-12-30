@@ -340,16 +340,25 @@ class _CreatePlanViewState extends State<_CreatePlanView> {
               FilledButton(
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.green,
-                  foregroundColor: AppColors.surface,
-                  minimumSize: const Size.fromHeight(56),
+                  foregroundColor: AppColors.onGreen,
+                  minimumSize: const Size.fromHeight(54),
                 ),
                 onPressed: form.submitting ? null : () => _submit(form),
                 child: form.submitting
                     ? SizedBox.square(
                         dimension: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.surface),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.4,
+                          color: AppColors.onGreen,
+                        ),
                       )
-                    : const Text('Susun Rencana', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                    : const Text(
+                        'Susun Rencana',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
               ),
             ],
           ),
@@ -409,7 +418,7 @@ class _SingleRowPills extends StatelessWidget {
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
                 color: isSelected(choices[i].$1)
-                    ? AppColors.surface
+                    ? AppColors.onGreen
                     : AppColors.ink,
               ),
               onSelected: (_) => onSelected(choices[i].$1),
@@ -457,7 +466,7 @@ class _DaySelector extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
-                            color: d == days ? AppColors.surface : AppColors.ink,
+                            color: d == days ? AppColors.onGreen : AppColors.ink,
                           ),
                         ),
                       ),

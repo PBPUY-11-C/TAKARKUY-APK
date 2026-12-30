@@ -168,7 +168,7 @@ class _AppearanceCard extends StatelessWidget {
           SwitchListTile(
             value: appearance.isDark,
             onChanged: appearance.setDark,
-            activeThumbColor: AppColors.surface,
+            activeThumbColor: AppColors.onGreen,
             activeTrackColor: AppColors.green,
             secondary: Icon(
               appearance.isDark ? Icons.dark_mode : Icons.light_mode_outlined,

@@ -80,14 +80,14 @@ class _MenuPageState extends State<MenuPage>
     final midGap = (screenHeight * 0.068).clamp(16.0, 68.0);
 
     final bgColors = isDark
-        ? const [Color(0xFF163325), Color(0xFF0B1511)]
-        : const [Color(0xFFE4FF65), Color(0xFFAEE841)];
-    final headlineColor = isDark ? const Color(0xFFEDF5F0) : AppColors.ink;
-    final ctaBg = isDark ? const Color(0xFFD4F45A) : AppColors.green;
-    final ctaFg = isDark ? const Color(0xFF0F3D2E) : Colors.white;
+        ? const [Color(0xFF261D24), Color(0xFF16261F), Color(0xFF0E1512)]
+        : const [Color(0xFFFFE5F1), Color(0xFFEBF8F1), Color(0xFFFAFBF9)];
+    final headlineColor = isDark ? const Color(0xFFFAF4F7) : AppColors.ink;
+    final ctaBg = AppColors.green;
+    final ctaFg = AppColors.onGreen;
     final contourColor = isDark
-        ? const Color(0xFFD4F45A).withValues(alpha: 0.16)
-        : const Color(0xFF0F3D2E).withValues(alpha: 0.14);
+        ? const Color(0xFFFF9BC8).withValues(alpha: 0.16)
+        : const Color(0xFF007043).withValues(alpha: 0.12);
 
     final dotDrop = CurvedAnimation(
       parent: _intro,
@@ -276,7 +276,7 @@ class _BrandMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accentColor = isDark ? const Color(0xFFD4F45A) : AppColors.green;
+    final accentColor = isDark ? AppColors.pink : AppColors.green;
     return Column(
       children: [
         Padding(

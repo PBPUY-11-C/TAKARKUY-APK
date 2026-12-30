@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
 
-/// Latar belakang Botanical Aurora Gradient untuk mode terang & gelap TAKARKUY.
-/// Menggunakan 3 radial glow lembut di atas `AppColors.canvas` tanpa `BackdropFilter`
-/// agar tetap 60fps, ringan, dan menjaga kontras WCAG AA di belakang kartu solid.
+/// Latar belakang Kue Lapis Modern Aurora untuk mode terang & gelap TAKARKUY:
+/// sangat lembut (#FFF1F7 jambu + #EBF8F1 mint di atas kanvas #FAFBF9 di mode terang,
+/// serta velvet rose-emerald di atas #0E1512 di mode gelap) tanpa `BackdropFilter`.
 class TakarAuroraBackground extends StatelessWidget {
   const TakarAuroraBackground({super.key, required this.child});
 
@@ -27,7 +27,7 @@ class TakarAuroraBackground extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    // Glow kanan atas: sage-mint (terang) / emerald dalam (gelap).
+                    // Glow kanan atas: soft mint (terang) / velvety emerald (gelap).
                     DecoratedBox(
                       decoration: BoxDecoration(
                         gradient: RadialGradient(
@@ -35,7 +35,7 @@ class TakarAuroraBackground extends StatelessWidget {
                           radius: 1.05,
                           colors: [
                             AppColors.auroraTopRight.withValues(
-                              alpha: isDark ? 0.65 : 0.72,
+                              alpha: isDark ? 0.55 : 0.62,
                             ),
                             AppColors.auroraTopRight.withValues(alpha: 0.0),
                           ],
@@ -43,15 +43,15 @@ class TakarAuroraBackground extends StatelessWidget {
                         ),
                       ),
                     ),
-                    // Glow kiri atas: lime-cream hangat (terang) / moss-lime redup (gelap).
+                    // Glow kiri atas: soft jambu pink (terang) / calibrated dark rose (gelap).
                     DecoratedBox(
                       decoration: BoxDecoration(
                         gradient: RadialGradient(
                           center: const Alignment(-0.92, -0.78),
-                          radius: 0.92,
+                          radius: 0.96,
                           colors: [
                             AppColors.auroraTopLeft.withValues(
-                              alpha: isDark ? 0.55 : 0.52,
+                              alpha: isDark ? 0.48 : 0.78,
                             ),
                             AppColors.auroraTopLeft.withValues(alpha: 0.0),
                           ],
@@ -59,15 +59,15 @@ class TakarAuroraBackground extends StatelessWidget {
                         ),
                       ),
                     ),
-                    // Glow bawah tengah: pale botanical teal (terang) / deep pine teal (gelap).
+                    // Glow bawah tengah: soft mint tenang.
                     DecoratedBox(
                       decoration: BoxDecoration(
                         gradient: RadialGradient(
-                          center: const Alignment(0.15, 0.78),
+                          center: const Alignment(0.15, 0.80),
                           radius: 1.05,
                           colors: [
                             AppColors.auroraBottom.withValues(
-                              alpha: isDark ? 0.60 : 0.65,
+                              alpha: isDark ? 0.50 : 0.65,
                             ),
                             AppColors.auroraBottom.withValues(alpha: 0.0),
                           ],

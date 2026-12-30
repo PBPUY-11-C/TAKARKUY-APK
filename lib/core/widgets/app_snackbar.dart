@@ -6,9 +6,9 @@ import 'package:flutter/services.dart';
 import 'package:takarkuy_apk/core/theme/app_colors.dart';
 import 'package:takarkuy_apk/core/widgets/motion.dart';
 
-/// Toast mengambang bergaya TAKARKUY dengan 3 tipe (sukses / error / info):
-/// pesan singkat tampil di tengah layar; toast dengan tombol aksi ("Urungkan")
-/// tetap mengambang rapi di dekat jangkauan ibu jari.
+/// Toast mengambang bergaya Kue Lapis Modern (sukses / error / info):
+/// selalu duduk rapi di atas floating bottom navigation bar (margin bawah 92dp)
+/// agar tidak pernah menimpa tab navigasi.
 void showAppSnackBar(
   BuildContext context,
   String message, {
@@ -17,11 +17,7 @@ void showAppSnackBar(
   String? actionLabel,
   VoidCallback? onAction,
 }) {
-  final size = MediaQuery.maybeSizeOf(context);
-  final height = size?.height ?? 720;
-  final bottomMargin = actionLabel == null
-      ? (height * 0.42).clamp(120.0, 380.0)
-      : 20.0;
+  const bottomMargin = 86.0;
 
   final _ToastType type = error
       ? _ToastType.error
@@ -41,14 +37,19 @@ void showAppSnackBar(
     _ToastType.info => AppColors.ink,
   };
   final fg = switch (type) {
-    _ToastType.success => AppColors.surface,
+    _ToastType.success => AppColors.onGreen,
     _ToastType.error => Colors.white,
     _ToastType.info => AppColors.surface,
   };
+  final actionColor = switch (type) {
+    _ToastType.success => AppColors.isDark ? AppColors.onGreen : AppColors.yellow,
+    _ToastType.error => Colors.white,
+    _ToastType.info => AppColors.yellow,
+  };
   final borderColor = switch (type) {
-    _ToastType.success => AppColors.lime.withValues(alpha: 0.35),
-    _ToastType.error => Colors.white.withValues(alpha: 0.16),
-    _ToastType.info => AppColors.surface.withValues(alpha: 0.14),
+    _ToastType.success => AppColors.yellow.withValues(alpha: 0.35),
+    _ToastType.error => Colors.white.withValues(alpha: 0.2),
+    _ToastType.info => AppColors.surface.withValues(alpha: 0.16),
   };
 
   ScaffoldMessenger.of(context)
@@ -61,10 +62,10 @@ void showAppSnackBar(
         // Bawaan Flutter: toast bertombol tidak pernah hilang, padahal "Urungkan" hanya berlaku 4 detik.
         persist: false,
         backgroundColor: bg,
-        margin: EdgeInsets.fromLTRB(24, 0, 24, bottomMargin),
+        margin: const EdgeInsets.fromLTRB(18, 0, 18, bottomMargin),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(18),
           side: BorderSide(color: borderColor),
         ),
         content: Row(
@@ -77,7 +78,7 @@ void showAppSnackBar(
                 style: TextStyle(
                   color: fg,
                   fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
@@ -87,7 +88,7 @@ void showAppSnackBar(
             ? null
             : SnackBarAction(
                 label: actionLabel,
-                textColor: AppColors.lime,
+                textColor: actionColor,
                 onPressed: onAction ?? () {},
               ),
       ),
@@ -110,7 +111,11 @@ class _AnimatedToastIcon extends StatelessWidget {
         duration: TakarMotion.of(context, const Duration(milliseconds: 250)),
         curve: Curves.easeOutBack,
         builder: (_, scale, child) => Transform.scale(scale: scale, child: child),
-        child: Icon(Icons.check_circle_rounded, size: 20, color: AppColors.lime),
+        child: Icon(
+          Icons.check_circle_rounded,
+          size: 20,
+          color: AppColors.isDark ? fg : AppColors.yellow,
+        ),
       ),
       _ToastType.error => TweenAnimationBuilder<double>(
         tween: Tween(begin: 0.0, end: 1.0),
